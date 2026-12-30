@@ -322,7 +322,11 @@
       if (!modal || !card) return;
 
       const rankColor = opts.rank === 'S' ? '#d9483b' : opts.rank === 'A' ? '#d98218' : '#3ea86b';
-      const rankLabel = opts.rank === 'S' ? '完美潛行 S' : opts.rank === 'A' ? '偷吃高手 A' : '驚險過關 B';
+      const rankLabel = opts.rankLabel || (opts.rank === 'S' ? '完美潛行 S' : opts.rank === 'A' ? '偷吃高手 A' : '驚險過關 B');
+      const modalTitle = opts.title || '下課鐘響！偷吃成功 🎉';
+      const retryLabel = opts.retryLabel || '🍗 再玩一次';
+      const emptyHeartsHint = opts.emptyHeartsHint || '下次試著點同學頭像分享，會有意外互動喔！';
+      const extraHtml = opts.extraHtml || '';
 
       let heartsHtml = '';
       const gains = opts.affinityGains || {};
@@ -335,17 +339,18 @@
           return '<div class="heart-chip"><img src="' + c.img + '" alt="' + c.name + '"><span>' + c.name + '</span><span style="color:#e24a42;">' + hCount + '</span></div>';
         }).join('') + '</div>';
       } else {
-        heartsHtml = '<p class="modal-sub" style="margin:6px 0 12px;">下次試著點同學頭像分享，會有意外互動喔！</p>';
+        heartsHtml = '<p class="modal-sub" style="margin:6px 0 12px;">' + emptyHeartsHint + '</p>';
       }
 
       card.innerHTML =
         '<div style="display:inline-block;padding:3px 12px;border-radius:999px;border:2px solid #5b4338;background:#fff1be;font-size:12px;font-weight:900;color:' + rankColor + ';">' + rankLabel + '</div>' +
-        '<h2 class="modal-title" style="margin-top:6px;">下課鐘響！偷吃成功 🎉</h2>' +
+        '<h2 class="modal-title" style="margin-top:6px;">' + modalTitle + '</h2>' +
+        extraHtml +
         '<div style="font-size:28px;font-weight:900;color:#493730;margin:4px 0;">' + Math.round(opts.score) + ' <span style="font-size:14px;color:#7e6558;">分</span></div>' +
         '<p class="modal-sub" style="margin-bottom:6px;">' + (opts.summary || '老師完全沒發現你在底下大快朵頤！') + '</p>' +
         heartsHtml +
         '<div class="result-actions">' +
-          '<button class="btn btn-primary" id="btnRetryRound">🍗 再玩一次</button>' +
+          '<button class="btn btn-primary" id="btnRetryRound">' + retryLabel + '</button>' +
           '<div class="result-actions-row">' +
             '<button class="btn" id="btnGoHome" style="white-space:nowrap;">🏫 回首頁</button>' +
             '<button class="btn btn-sky" id="btnNextRand">🎲 下一個隨機</button>' +

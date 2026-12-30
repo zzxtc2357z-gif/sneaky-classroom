@@ -45,6 +45,9 @@
     sfx_rustle: false,            // 拆零食包裝沙沙聲
     sfx_straw_pop: false,         // 手搖杯插吸管「啵」一聲（第三節預留）
     sfx_hide: false,              // 快速藏進抽屜聲
+    sfx_book_slam: false,         // 急忙闔上課本「啪」一聲（第二節）
+    sfx_powder_puff: false,       // 粉撲輕拍撲粉聲（第二節）
+    sfx_lipstick_pop: false,      // 拔開／塗口紅「啵」一聲（第二節）
     sfx_fan: false,               // 搧風散味聲
     sfx_paper_plane: false,       // 射紙飛機／偷運動破風聲（第六、七節預留）
     sfx_card: false,              // 出牌／抽鬼牌刷牌聲（第四節預留）
@@ -113,7 +116,7 @@
    */
   const GAMES = [
     { id: 'game01', period: '第一節', title: '吃東西', icon: '🍗', desc: '偷吃零食＋分享連坐', href: 'game01.html', built: true, bgmSlot: 'bgm_game01' },
-    { id: 'game02', period: '第二節', title: '化妝', icon: '💄', desc: '課本後偷完妝', href: 'game02.html', built: false, bgmSlot: 'bgm_game02' },
+    { id: 'game02', period: '第二節', title: '化妝', icon: '💄', desc: '課本後偷完妝', href: 'game02.html', built: true, bgmSlot: 'bgm_game02' },
     { id: 'game03', period: '第三節', title: '喝飲料', icon: '🧋', desc: '偷插吸管不啵聲', href: 'game03.html', built: false, bgmSlot: 'bgm_game03' },
     { id: 'game04', period: '第四節', title: '打牌', icon: '🃏', desc: '桌下抽鬼牌／比大小', href: 'game04.html', built: false, bgmSlot: 'bgm_game04' },
     { id: 'game05', period: '第五節', title: '傳紙條', icon: '💌', desc: '古早戀愛選項告白', href: 'game05.html', built: false, bgmSlot: 'bgm_game05' },
@@ -365,6 +368,9 @@
     slurp() { playSfxSlot('sfx_slurp', () => playTone(320, 0.14, 'sine', 0.09, 760)); },
     strawPop() { playSfxSlot('sfx_straw_pop', () => playTone(260, 0.08, 'triangle', 0.16, 680)); },
     hide() { playSfxSlot('sfx_hide', () => playTone(380, 0.11, 'sine', 0.1, 170)); },
+    bookSlam() { playSfxSlot('sfx_book_slam', () => { playNoise(0.09, 520, 0.2, 0.8); playTone(145, 0.08, 'triangle', 0.15, 72); }); },
+    powderPuff() { playSfxSlot('sfx_powder_puff', () => playNoise(0.11, 2200, 0.06, 1.1)); },
+    lipstickPop() { playSfxSlot('sfx_lipstick_pop', () => playTone(340, 0.07, 'sine', 0.14, 720)); },
     fan() { playSfxSlot('sfx_fan', () => playNoise(0.18, 700, 0.09, 0.8)); },
     paperPlane() { playSfxSlot('sfx_paper_plane', () => playNoise(0.22, 1200, 0.08, 1.0)); },
     card() { playSfxSlot('sfx_card', () => playNoise(0.05, 2400, 0.1, 1.5)); },

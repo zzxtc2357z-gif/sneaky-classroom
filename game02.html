@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>第二節・化妝｜課堂上偷偷摸摸</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* ===== Game 02: 化妝 Specific Styles ===== */
+    .makeup-desk-layer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 41%;
+      min-height: 215px;
+      max-height: 290px;
+      pointer-events: auto;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      touch-action: none;
+    }
+
+    .desk-surface-bg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 82%;
+      background: linear-gradient(180deg, #e7b982 0%, #d49f66 65%, #c58e54 100%);
+      border-top: 3.5px solid var(--outline);
+      box-shadow: inset 0 6px 0 rgba(255, 238, 206, 0.45);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .desk-hands-mini {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      opacity: 0.28;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Open state: standing book + mirror canvas + step card */
+    .makeup-station {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      padding: 4px 8px 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    .makeup-station.hidden-book {
+      opacity: 0;
+      transform: translateY(34px) scale(0.92);
+      pointer-events: none;
+    }
+
+    .book-shield-col {
+      flex: 0 0 auto;
+      width: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    .book-shield-img {
+      width: 74px;
+      height: auto;
+      filter: drop-shadow(0 4px 3px rgba(60, 38, 22, 0.28));
+      transform: translateY(4px);
+    }
+
+    .mirror-frame {
+      position: relative;
+      flex: 0 0 auto;
+      width: min(176px, 44vw);
+      height: min(176px, 44vw);
+      max-height: calc(100% - 8px);
+      aspect-ratio: 1 / 1;
+      background: linear-gradient(155deg, #ffd6e6 0%, #f8b3cf 100%);
+      border: 3.5px solid var(--outline);
+      border-radius: 22px;
+      padding: 6px;
+      box-shadow: 0 5px 0 rgba(73, 55, 48, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mirror-frame::before {
+      content: '✦';
+      position: absolute;
+      top: -9px;
+      left: 12px;
+      background: #fff6c9;
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      width: 20px;
+      height: 20px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #d98218;
+      pointer-events: none;
+    }
+
+    .mirror-frame.glaring {
+      box-shadow: 0 0 18px 5px rgba(255, 236, 130, 0.95), 0 5px 0 rgba(73, 55, 48, 0.28);
+      animation: pulseAlert 0.45s infinite;
+    }
+
+    .mirror-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      overflow: hidden;
+      border: 2.5px solid var(--outline);
+      background: radial-gradient(circle at 30% 25%, #fffef8 0%, #f4ede2 100%);
+      touch-action: none;
+    }
+
+    #makeupCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .mirror-lock-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(73, 55, 48, 0.58);
+      color: #fffef8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      gap: 4px;
+      z-index: 6;
+    }
+
+    .mirror-lock-overlay.hidden {
+      display: none;
+    }
+
+    /* Right side step card */
+    .step-card {
+      flex: 1 1 0;
+      min-width: 96px;
+      max-width: 128px;
+      background: rgba(255, 251, 240, 0.96);
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      padding: 6px 7px;
+      box-shadow: 0 3px 0 rgba(73, 55, 48, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .step-tool-img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 1px rgba(73, 55, 48, 0.2));
+    }
+
+    .step-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .step-hint {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .step-prog-track {
+      width: 100%;
+      height: 10px;
+      background: #eadfce;
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .step-prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff99b6, #ff6b94);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .step-meta-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 4px;
+      margin-top: 1px;
+    }
+
+    .step-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid var(--outline);
+      background: #f0e6d6;
+      font-size: 9px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-soft);
+    }
+
+    .step-dot.done {
+      background: #8be0a4;
+      color: #1c5c34;
+    }
+
+    .step-dot.active {
+      background: #ffd95e;
+      color: var(--ink);
+      transform: scale(1.1);
+    }
+
+    /* Flat book hidden overlay */
+    .flat-book-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-14px) scale(0.96);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    .flat-book-overlay.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .flat-book-img {
+      width: min(210px, 56vw);
+      height: auto;
+      filter: drop-shadow(0 5px 3px rgba(60, 38, 22, 0.25));
+    }
+
+    .flat-book-pill {
+      margin-top: 4px;
+      background: rgba(255, 250, 236, 0.96);
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--ink);
+      box-shadow: 0 2px 0 rgba(73, 55, 48, 0.2);
+    }
+
+    /* Ceiling glare flash mishap */
+    .glare-beam {
+      position: absolute;
+      left: 50%;
+      top: 4%;
+      transform: translateX(-50%);
+      width: 78%;
+      height: 22%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(255, 252, 200, 0.95) 0%, rgba(255, 230, 120, 0.55) 45%, rgba(255, 230, 120, 0) 75%);
+      pointer-events: none;
+      z-index: 16;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .glare-beam.active {
+      opacity: 1;
+      animation: glarePulse 0.5s infinite alternate;
+    }
+
+    @keyframes glarePulse {
+      from { transform: translateX(-50%) scale(0.94); opacity: 0.72; }
+      to   { transform: translateX(-50%) scale(1.06); opacity: 1; }
+    }
+
+    .glare-banner {
+      position: absolute;
+      left: 50%;
+      top: 6px;
+      transform: translateX(-50%);
+      background: #fff1a8;
+      border: 2.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #8c3d00;
+      box-shadow: 0 3px 0 rgba(73, 55, 48, 0.22);
+      z-index: 24;
+      white-space: nowrap;
+      display: none;
+    }
+
+    .glare-banner.show {
+      display: inline-block;
+      animation: pulseAlert 0.45s infinite;
+    }
+
+    /* Powder puff cloud particle */
+    .powder-cloud {
+      position: absolute;
+      left: 50%;
+      bottom: 34%;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 75px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 250, 244, 0.92) 0%, rgba(255, 242, 230, 0.55) 55%, rgba(255, 242, 230, 0) 78%);
+      pointer-events: none;
+      z-index: 22;
+      opacity: 0;
+    }
+
+    .powder-cloud.poof {
+      animation: puffPoof 1.1s ease-out forwards;
+    }
+
+    @keyframes puffPoof {
+      0%   { opacity: 0.95; transform: translateX(-50%) scale(0.5); }
+      45%  { opacity: 0.85; transform: translateX(-50%) translateY(-28px) scale(1.35); }
+      100% { opacity: 0;    transform: translateX(-50%) translateY(-64px) scale(1.75); }
+    }
+
+    /* Target classmate leaning sideways in Mode 2 */
+    .seat-mate.target-mate {
+      z-index: 16;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .seat-mate.target-mate img {
+      width: 78px;
+      height: 78px;
+    }
+
+    .seat-mate.target-mate.lean-left {
+      transform: translateX(24px) rotate(15deg) scale(1.06);
+    }
+
+    .seat-mate.target-mate.lean-right {
+      transform: translateX(-24px) rotate(-15deg) scale(1.06);
+    }
+
+    .target-risk-wrap {
+      width: 68px;
+      height: 7px;
+      background: #ece0cf;
+      border: 1.5px solid var(--outline);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 2px;
+    }
+
+    .target-risk-fill {
+      height: 100%;
+      width: 0%;
+      background: #f59a3d;
+      transition: width 0.1s linear;
+    }
+
+    .target-risk-fill.hot {
+      background: #e23838;
+    }
+
+    /* Mode & Classmate picker cards */
+    .mode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .mode-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 12px;
+      background: #fffef9;
+      border: 2.5px solid var(--outline);
+      border-radius: 16px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.16);
+      transition: transform 0.08s ease;
+      width: 100%;
+    }
+
+    .mode-card:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(91, 67, 56, 0.16);
+    }
+
+    .mode-card img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      flex: 0 0 auto;
+    }
+
+    .mode-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mode-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .mode-title-row strong {
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .mode-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      background: var(--pastel-pink);
+      border: 1.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 1px 7px;
+      white-space: nowrap;
+    }
+
+    .mode-desc {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    .mate-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mate-pick-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 7px;
+      background: #fffef9;
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.15);
+      transition: transform 0.08s ease;
+    }
+
+    .mate-pick-card:active {
+      transform: translateY(2px);
+    }
+
+    .mate-pick-card img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+    }
+
+    .mate-pick-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .mate-pick-line {
+      font-size: 10px;
+      color: var(--ink-soft);
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    /* Result portrait snapshot */
+    .result-portrait-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 6px 0 4px;
+    }
+
+    .result-portrait-img {
+      width: 108px;
+      height: 108px;
+      border-radius: 18px;
+      border: 3px solid var(--outline);
+      background: #fffef8;
+      object-fit: contain;
+      box-shadow: 0 4px 0 rgba(73, 55, 48, 0.2);
+    }
+
+    .result-makeup-caption {
+      margin-top: 5px;
+      display: inline-block;
+      background: #ffe7f0;
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 2px 11px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #a12b5a;
+    }
+
+    .mate-name {
+      margin-top: 2px;
+      background: rgba(255, 252, 244, 0.94);
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--ink);
+      white-space: nowrap;
+      box-shadow: 0 2px 0 rgba(73, 55, 48, 0.18);
+    }
+
+    .control-main .btn {
+      flex: 1;
+      flex-direction: column;
+      gap: 1px;
+      padding: 7px 6px;
+      line-height: 1.15;
+    }
+
+    .control-main .btn small {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    /* Action button alert state for mishaps */
+    .btn.urgent {
+      background: linear-gradient(180deg, #ffe566, #ffb833) !important;
+      color: #5b2700 !important;
+      animation: pulseAlert 0.45s infinite;
+    }
+
+    .tut-step {
+      background: #fff8e6;
+      border: 2px solid var(--outline);
+      border-radius: 14px;
+      padding: 9px 11px;
+      margin: 7px 0;
+      text-align: left;
+      font-size: 12.5px;
+      line-height: 1.48;
+    }
+
+    .tut-step strong {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+      color: var(--ink);
+    }
+
+    .floating-fx {
+      position: absolute;
+      left: 50%;
+      top: 40%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 0 var(--outline), 0 0 6px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      animation: floatHeart 0.95s ease-out forwards;
+      z-index: 28;
+      white-space: nowrap;
+    }
+
+    @media (max-height: 760px) {
+      .makeup-desk-layer {
+        height: 43%;
+        min-height: 200px;
+      }
+      .mirror-frame {
+        width: min(156px, 41vw);
+        height: min(156px, 41vw);
+      }
+      .book-shield-col {
+        width: 60px;
+      }
+      .book-shield-img {
+        width: 62px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell game-shell">
+    <!-- Thin Top HUD Strip -->
+    <div class="hud-bar">
+      <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
+      <div class="hud-pill">⏱ <span id="hudTimer">85s</span></div>
+      <div class="hud-pill">💄 <span id="hudStep">1/4</span></div>
+
+      <div class="hud-meters">
+        <div class="meter-box">
+          <div class="meter-label"><span>動靜</span></div>
+          <div class="meter-track"><div class="meter-fill noise" id="meterNoise"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label"><span>反光</span></div>
+          <div class="meter-track"><div class="meter-fill smell" id="meterSmell"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label"><span>可疑</span></div>
+          <div class="meter-track"><div class="meter-fill suspicion" id="meterSusp"></div></div>
+        </div>
+      </div>
+
+      <button class="hud-icon-btn" id="btnHelp" title="玩法說明">?</button>
+    </div>
+
+    <!-- Main Classroom Stage -->
+    <div class="classroom-stage" id="classroomStage">
+      <img class="classroom-bg" src="assets/classroom/classroom_bg.webp" alt="教室背景">
+      <div class="danger-vignette" id="dangerVignette"></div>
+
+      <!-- Ceiling sunlight glare mishap -->
+      <div class="glare-beam" id="glareBeam"></div>
+      <div class="glare-banner" id="glareBanner">✨ 鏡子反光照到天花板了！快按「避反光」或「闔書」！</div>
+
+      <!-- Powder puff cloud FX -->
+      <div class="powder-cloud" id="powderCloud"></div>
+
+      <!-- Teacher Layer -->
+      <div class="teacher-layer" id="teacherLayer">
+        <div class="teacher-eye-badge safe" id="teacherEyeBadge"><span>😌</span><span>閉眼・安全</span></div>
+        <img class="teacher-sprite" id="teacherSprite" src="assets/characters/teacher_back.webp" alt="班導">
+        <div class="teacher-speech" id="teacherSpeech"></div>
+      </div>
+
+      <!-- Classmates Layer -->
+      <div class="classmates-layer" id="classmatesLayer"></div>
+
+      <!-- Desk & Makeup Mirror Zone -->
+      <div class="makeup-desk-layer" id="deskLayer">
+        <div class="desk-surface-bg"></div>
+        <img class="desk-hands-mini" src="assets/classroom/desk_hands.webp" alt="">
+
+        <!-- Open Makeup Station -->
+        <div class="makeup-station" id="makeupStation">
+          <div class="book-shield-col">
+            <img class="book-shield-img" src="assets/makeup/book_standing.webp" alt="立起的課本">
+          </div>
+
+          <div class="mirror-frame" id="mirrorFrame">
+            <div class="mirror-canvas-wrap">
+              <canvas id="makeupCanvas" width="240" height="240"></canvas>
+              <div class="mirror-lock-overlay hidden" id="mirrorLockOverlay">
+                <div style="font-size:22px;">💄</div>
+                <div id="mirrorLockText">口紅滾到桌下了！<br>快點下方「撿口紅」</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-card">
+            <img class="step-tool-img" id="stepToolImg" src="assets/makeup/tool_foundation.webp" alt="工具">
+            <div class="step-name" id="stepName">① 拍粉底</div>
+            <div class="step-hint" id="stepHint">在臉上來回塗勻</div>
+            <div class="step-prog-track"><div class="step-prog-fill" id="stepProgFill"></div></div>
+            <div class="step-meta-row">
+              <span id="stepPct">0%</span>
+              <span id="neatBadge">工整 100%</span>
+            </div>
+            <div class="step-dots" id="stepDots">
+              <span class="step-dot active">1</span>
+              <span class="step-dot">2</span>
+              <span class="step-dot">3</span>
+              <span class="step-dot">4</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slammed Flat Textbook Overlay -->
+        <div class="flat-book-overlay" id="flatBookOverlay">
+          <img class="flat-book-img" src="assets/makeup/book_flat.webp" alt="攤平的課本">
+          <div class="flat-book-pill">📖 假裝認真讀書中…（按 Space 或「打開」繼續）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Thumb Dock + Fixed Rightmost Emergency 闔書！ Button (matching game01) -->
+    <div class="control-dock">
+      <div class="control-main">
+        <button class="btn btn-primary" id="btnAssist">
+          <span>✨ 穩手描妝</span>
+          <small>按住 / E 描線</small>
+        </button>
+        <button class="btn btn-sky" id="btnMishap">
+          <span>🌬️ 吹散粉霧</span>
+          <small>降反光 / F</small>
+        </button>
+      </div>
+      <button class="btn-hide-fixed" id="btnHide" aria-label="闔上課本">
+        <span>闔書！</span>
+        <small>Space/下滑</small>
+      </button>
+    </div>
+
+    <!-- Mode Picker Modal (Start) -->
+    <div class="modal-backdrop" id="modeModal">
+      <div class="modal-card">
+        <div style="font-size:12px;font-weight:900;color:#c04d78;">第二節・化妝</div>
+        <h2 class="modal-title">今天要怎麼偷化妝？</h2>
+        <p class="modal-sub">把課本立起來當掩護！選好模式馬上開畫，別被班導抓到喔。</p>
+        <div class="mode-list" id="modeList"></div>
+      </div>
+    </div>
+
+    <!-- Classmate Picker Modal (Mode 2) -->
+    <div class="modal-backdrop hidden" id="mateModal">
+      <div class="modal-card">
+        <div style="font-size:12px;font-weight:900;color:#c04d78;">幫心儀的人化妝</div>
+        <h2 class="modal-title">要幫哪位同學化妝？</h2>
+        <p class="modal-sub">對方要歪頭靠過來，動作越大越容易被看到，但成功好感大暴漲！</p>
+        <div class="mate-grid" id="mateGrid"></div>
+        <button class="btn" id="btnBackMode" style="width:100%;margin-top:10px;">← 返回選擇模式</button>
+      </div>
+    </div>
+
+    <!-- First-time / Help Tutorial Modal -->
+    <div class="modal-backdrop hidden" id="tutorialModal">
+      <div class="modal-card">
+        <h2 class="modal-title">💄 偷化妝小抄</h2>
+        <div class="tut-step">
+          <strong>1. 四步驟依序完妝</strong>
+          粉底（臉上來回塗勻）→ 畫眉 → 眼線 → 口紅（沿鏡子虛線拖曳描畫）。電腦也可按住 <strong>E / Enter</strong> 穩手微調！
+        </div>
+        <div class="tut-step">
+          <strong>2. 老師回頭就「闔書！」</strong>
+          點右下紅色<strong>「闔書！」</strong>、按 <strong>Space / ↓</strong> 或往下滑馬上把課本蓋平！注意：<strong>正在畫到一半急著闔書會手抖畫歪（暈妝）</strong>喔！
+        </div>
+        <div class="tut-step">
+          <strong>3. 突發狀況 &amp; 連坐規則</strong>
+          遇到<strong>鏡子反光</strong>或<strong>口紅滾到桌下</strong>，快按中間鈕或 <strong>F</strong> 處理！幫同學化妝時若對方被老師抓到，兩人會一起<strong>連坐罰站</strong>！
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:8px;" id="btnTutDone">懂了，開始完妝！</button>
+      </div>
+    </div>
+
+    <!-- Result / Punish Modal (populated by ClassroomEngine) -->
+    <div class="modal-backdrop hidden" id="resultModal">
+      <div class="modal-card" id="resultCard"></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="classroom.js"></script>
+  <script>
+    (function () {
+      const { CAST, Save, SFX, BGM, showToast } = window.Sneaky;
+
+      BGM.init('bgm_game02');
+
+      // ===== Steps & Cosmetics Config =====
+      const STEPS = [
+        {
+          id: 'foundation',
+          label: '① 拍粉底',
+          short: '粉底',
+          hint: '在臉上五區來回拍勻',
+          toolImg: 'assets/makeup/tool_foundation.webp',
+          type: 'rub',
+          color: 'rgba(255, 240, 224, 0.24)',
+          blushColor: 'rgba(255, 168, 184, 0.16)',
+          lineWidth: 22,
+          tolerance: 42,
+          noiseRate: 11,
+          glareRate: 6
+        },
+        {
+          id: 'brow',
+          label: '② 畫眉毛',
+          short: '畫眉',
+          hint: '沿著眉上虛線描兩邊',
+          toolImg: 'assets/makeup/tool_brow.webp',
+          type: 'trace',
+          color: 'rgba(92, 58, 40, 0.88)',
+          lineWidth: 5.5,
+          tolerance: 18,
+          noiseRate: 8,
+          glareRate: 5
+        },
+        {
+          id: 'eyeliner',
+          label: '③ 畫眼線',
+          short: '眼線',
+          hint: '沿眼尾細虛線小心描',
+          toolImg: 'assets/makeup/tool_eyeliner.webp',
+          type: 'trace',
+          color: 'rgba(28, 22, 26, 0.94)',
+          lineWidth: 4.2,
+          tolerance: 14,
+          noiseRate: 9,
+          glareRate: 8
+        },
+        {
+          id: 'lipstick',
+          label: '④ 塗口紅',
+          short: '口紅',
+          hint: '沿嘴唇虛線塗上唇色',
+          toolImg: 'assets/makeup/tool_lipstick.webp',
+          type: 'trace',
+          color: 'rgba(226, 56, 86, 0.9)',
+          lineWidth: 8.5,
+          tolerance: 16,
+          noiseRate: 10,
+          glareRate: 6
+        }
+      ];
+
+      // Classmate mode comedy metadata & head crop regions on their 650px sprites
+      const MATE_META = {
+        nanshen: {
+          tag: '高好感 ♥♥',
+          riskMult: 1.05,
+          desc: '「幫我擦口紅…？算了，快點別被看到」',
+          crop: { sx: 0.14, sy: 0.01, sw: 0.72, sh: 0.48 },
+          lines: [
+            '「粉撲好癢…別拍太重啦」',
+            '「我眉毛本來就很濃了吧？」',
+            '「等下，畫眼線別戳到我眼睛！」',
+            '「塗口紅…被籃球隊看到就完了（臉紅）」'
+          ],
+          winLine: '男神照了照鏡子居然小聲說「…好像還蠻適合的？」'
+        },
+        nushen: {
+          tag: '高好感 ♥♥',
+          riskMult: 1.0,
+          desc: '「眼線要畫細一點喔，不然姊妹們會笑～」',
+          crop: { sx: 0.16, sy: 0.01, sw: 0.68, sh: 0.48 },
+          lines: [
+            '「這個色號很自然耶～不錯喔」',
+            '「眉尾幫我拉長一點點！」',
+            '「手不要抖喔～眼線是靈魂！」',
+            '「哇這支口紅顏色超顯白！」'
+          ],
+          winLine: '女神對著鏡子左右端詳，眼睛閃閃發光地給了你一個飛吻！'
+        },
+        badminton: {
+          tag: '熱血 ♥♥',
+          riskMult: 1.15,
+          desc: '「眉毛要畫得有殺氣！畫完去練球！」',
+          crop: { sx: 0.20, sy: 0.02, sw: 0.64, sh: 0.50 },
+          lines: [
+            '「這粉防汗嗎？打球會不會掉！」',
+            '「再粗一點！要有王者的劍眉！」',
+            '「這眼線畫起來像戰士塗裝耶！」',
+            '「塗口紅去殺球一定超帥！放學來羽球社！」'
+          ],
+          winLine: '羽球社長頂著完妝的臉熱血大喊，差點又把老師引過來！'
+        },
+        xueba: {
+          tag: '邊讀書 ♥♥',
+          riskMult: 0.95,
+          desc: '「（邊背單字）別塗到我眼鏡上就好…」',
+          crop: { sx: 0.14, sy: 0.01, sw: 0.72, sh: 0.47 },
+          lines: [
+            '「abandon…放棄…你拍粉時我還能背五個單字」',
+            '「眉毛對稱率目前約 87.3%…」',
+            '「小心鏡片！那副眼鏡很貴的！」',
+            '「口紅成分是蜂蠟與色素…嗯，質感不錯」'
+          ],
+          winLine: '學霸推了推眼鏡，邊默背古文邊小聲說「謝謝，其實滿好看的。」'
+        },
+        clown: {
+          tag: '戲精 ♥♥',
+          riskMult: 1.12,
+          desc: '「來！給我最浮誇的舞台妝！（擺 Pose）」',
+          crop: { sx: 0.13, sy: 0.01, sw: 0.74, sh: 0.48 },
+          lines: [
+            '「拍多一點！我要白到像京劇小生！」',
+            '「幫我畫成蠟筆小新我也完全 OK！」',
+            '「（突然擺出超戲劇嘟嘴 Pose）」',
+            '「紅唇配上我的捲毛，根本巨星降臨！」'
+          ],
+          winLine: '搞笑王對著全班偷偷比了個愛心，差點害鄰座全部笑場！'
+        },
+        fengji: {
+          tag: '高風險 ♥♥',
+          riskMult: 1.25,
+          desc: '「上課不准——喂你拿眉筆靠近幹嘛！」',
+          crop: { sx: 0.22, sy: 0.02, sw: 0.62, sh: 0.48 },
+          lines: [
+            '「我、我才不是默許！記你一筆喔！」',
+            '「唔…其實這支眉筆畫起來還蠻順的…」',
+            '「喂！手穩一點啦！（耳朵紅了）」',
+            '「這、這顏色…下課前我要擦掉喔！（偷照鏡子）」'
+          ],
+          winLine: '風紀股長嘴上說要記你違規，卻偷偷把鏡子收進口袋多看了兩眼！'
+        }
+      };
+
+      // ===== DOM Refs =====
+      const hudStep = document.getElementById('hudStep');
+      const classroomStage = document.getElementById('classroomStage');
+      const classmatesLayer = document.getElementById('classmatesLayer');
+      const makeupStation = document.getElementById('makeupStation');
+      const flatBookOverlay = document.getElementById('flatBookOverlay');
+      const mirrorFrame = document.getElementById('mirrorFrame');
+      const mirrorLockOverlay = document.getElementById('mirrorLockOverlay');
+      const mirrorLockText = document.getElementById('mirrorLockText');
+      const canvas = document.getElementById('makeupCanvas');
+      const ctx = canvas.getContext('2d');
+      const stepToolImg = document.getElementById('stepToolImg');
+      const stepName = document.getElementById('stepName');
+      const stepHint = document.getElementById('stepHint');
+      const stepProgFill = document.getElementById('stepProgFill');
+      const stepPct = document.getElementById('stepPct');
+      const neatBadge = document.getElementById('neatBadge');
+      const stepDots = document.getElementById('stepDots');
+      const glareBeam = document.getElementById('glareBeam');
+      const glareBanner = document.getElementById('glareBanner');
+      const powderCloud = document.getElementById('powderCloud');
+
+      const btnAssist = document.getElementById('btnAssist');
+      const btnMishap = document.getElementById('btnMishap');
+      const btnHide = document.getElementById('btnHide');
+
+      const modeModal = document.getElementById('modeModal');
+      const modeList = document.getElementById('modeList');
+      const mateModal = document.getElementById('mateModal');
+      const mateGrid = document.getElementById('mateGrid');
+      const tutorialModal = document.getElementById('tutorialModal');
+
+      // Offscreen persistent makeup layer (strokes + smears)
+      const paintCanvas = document.createElement('canvas');
+      paintCanvas.width = 240;
+      paintCanvas.height = 240;
+      const pctx = paintCanvas.getContext('2d');
+
+      // ===== Game State =====
+      let engine = null;
+      let gameMode = 'self'; // 'self' | 'mate'
+      let targetMateId = null;
+      let baseFaceImg = null;
+      let baseFaceLoaded = false;
+
+      let stepIdx = 0;
+      let isHidden = false;
+      let isDrawing = false;
+      let isAssistHeld = false;
+      let lastPt = null;
+      let pendingStartAfterTut = false;
+
+      // Guide checkpoints & accuracy tracking
+      let guidePaths = [];      // array of polylines [{x,y}[]] for current step
+      let guideHits = [];       // boolean per checkpoint
+      let onPathSamples = 0;
+      let offPathSamples = 0;
+      let smearCount = 0;
+      let smearTypes = [];
+      let neatness = 100;
+      let stepProgress = 0;     // 0..100
+      let animPhase = 0;
+
+      // Mishaps
+      let activeMishap = null;  // null | 'glare' | 'lipstick_roll'
+      let mishapCooldown = 7.5;
+      let sneezeDoneThisStep = false;
+
+      // Classmate Mode target risk & state
+      let targetRisk = 0;       // 0..100
+      let targetSide = 'right'; // 'left' | 'right'
+      let targetBubbleTimer = 0;
+
+      // ===== Helpers =====
+      function spawnFloat(text) {
+        const el = document.createElement('div');
+        el.className = 'floating-fx';
+        el.textContent = text;
+        classroomStage.appendChild(el);
+        setTimeout(() => el.remove(), 960);
+      }
+
+      function computeNeatness() {
+        const total = onPathSamples + offPathSamples;
+        const offRatio = total > 8 ? (offPathSamples / total) : 0;
+        const strokePenalty = Math.max(0, (offRatio - 0.14) * 95);
+        const smearPenalty = smearCount * 14;
+        neatness = Math.max(8, Math.min(100, Math.round(100 - strokePenalty - smearPenalty)));
+        neatBadge.textContent = '工整 ' + neatness + '%';
+        neatBadge.style.color = neatness >= 80 ? '#1c6b3b' : neatness >= 50 ? '#b86a00' : '#c9352b';
+      }
+
+      function buildGuidePathsForStep(idx) {
+        // Coordinates in 240x240 logical mirror canvas
+        const W = 240, H = 240;
+        const isMate = (gameMode === 'mate');
+        const yOff = isMate ? 8 : 0;
+
+        const lerpArc = (x0, y0, cx, cy, x1, y1, count) => {
+          const pts = [];
+          for (let i = 0; i <= count; i++) {
+            const t = i / count;
+            const mt = 1 - t;
+            pts.push({
+              x: mt * mt * x0 + 2 * mt * t * cx + t * t * x1,
+              y: mt * mt * y0 + 2 * mt * t * cy + t * t * y1
+            });
+          }
+          return pts;
+        };
+
+        const step = STEPS[idx];
+        if (step.id === 'foundation') {
+          // 5 face zones: forehead, left cheek, right cheek, nose, chin
+          const zones = [
+            { x: W * 0.50, y: H * 0.36 + yOff },
+            { x: W * 0.31, y: H * 0.62 + yOff },
+            { x: W * 0.69, y: H * 0.62 + yOff },
+            { x: W * 0.50, y: H * 0.56 + yOff },
+            { x: W * 0.50, y: H * 0.77 + yOff },
+            { x: W * 0.38, y: H * 0.44 + yOff },
+            { x: W * 0.62, y: H * 0.44 + yOff },
+            { x: W * 0.39, y: H * 0.71 + yOff },
+            { x: W * 0.61, y: H * 0.71 + yOff }
+          ];
+          guidePaths = [zones];
+          guideHits = zones.map(() => false);
+        } else if (step.id === 'brow') {
+          const leftBrow = lerpArc(W * 0.27, H * 0.44 + yOff, W * 0.35, H * 0.40 + yOff, W * 0.43, H * 0.43 + yOff, 7);
+          const rightBrow = lerpArc(W * 0.57, H * 0.43 + yOff, W * 0.65, H * 0.40 + yOff, W * 0.73, H * 0.44 + yOff, 7);
+          guidePaths = [leftBrow, rightBrow];
+          guideHits = new Array(leftBrow.length + rightBrow.length).fill(false);
+        } else if (step.id === 'eyeliner') {
+          const leftEye = lerpArc(W * 0.25, H * 0.51 + yOff, W * 0.34, H * 0.48 + yOff, W * 0.43, H * 0.52 + yOff, 8);
+          const rightEye = lerpArc(W * 0.57, H * 0.52 + yOff, W * 0.66, H * 0.48 + yOff, W * 0.75, H * 0.51 + yOff, 8);
+          guidePaths = [leftEye, rightEye];
+          guideHits = new Array(leftEye.length + rightEye.length).fill(false);
+        } else {
+          // lipstick
+          const lip = lerpArc(W * 0.41, H * 0.72 + yOff, W * 0.50, H * 0.76 + yOff, W * 0.59, H * 0.72 + yOff, 9);
+          guidePaths = [lip];
+          guideHits = new Array(lip.length).fill(false);
+        }
+        stepProgress = 0;
+        sneezeDoneThisStep = false;
+        renderStepUI();
+      }
+
+      function renderStepUI() {
+        const s = STEPS[stepIdx];
+        hudStep.textContent = (stepIdx + 1) + '/4';
+        stepToolImg.src = s.toolImg;
+        stepName.textContent = s.label;
+        stepHint.textContent = s.hint;
+        stepProgFill.style.width = stepProgress + '%';
+        stepPct.textContent = stepProgress + '%';
+        computeNeatness();
+
+        const dots = stepDots.querySelectorAll('.step-dot');
+        dots.forEach((d, i) => {
+          d.classList.remove('done', 'active');
+          if (i < stepIdx) d.classList.add('done');
+          else if (i === stepIdx) d.classList.add('active');
+        });
+      }
+
+      function renderCanvas() {
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        // Soft pastel mirror backdrop
+        const bgGrad = ctx.createRadialGradient(W * 0.35, H * 0.28, 12, W * 0.5, H * 0.5, W * 0.72);
+        bgGrad.addColorStop(0, '#fffdf6');
+        bgGrad.addColorStop(1, '#f3e7d8');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Draw base bare face
+        if (baseFaceImg && baseFaceLoaded) {
+          if (gameMode === 'self') {
+            const aspect = baseFaceImg.width / baseFaceImg.height;
+            let dw = W * 0.92, dh = dw / aspect;
+            if (dh > H * 0.94) { dh = H * 0.94; dw = dh * aspect; }
+            ctx.drawImage(baseFaceImg, (W - dw) / 2, (H - dh) / 2 + 4, dw, dh);
+          } else {
+            const meta = MATE_META[targetMateId];
+            const c = meta.crop;
+            const sx = baseFaceImg.width * c.sx;
+            const sy = baseFaceImg.height * c.sy;
+            const sw = baseFaceImg.width * c.sw;
+            const sh = baseFaceImg.height * c.sh;
+            ctx.drawImage(baseFaceImg, sx, sy, sw, sh, 8, 8, W - 16, H - 16);
+          }
+        }
+
+        // Composite persistent player makeup + smears
+        ctx.drawImage(paintCanvas, 0, 0);
+
+        // Draw animated dotted guide path for current step
+        const s = STEPS[stepIdx];
+        if (!s || (engine && engine.ended)) return;
+
+        ctx.save();
+        if (s.type === 'rub') {
+          const pts = guidePaths[0] || [];
+          pts.forEach((pt, i) => {
+            if (guideHits[i]) return;
+            const pulse = 1 + Math.sin(animPhase * 4 + i) * 0.14;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 13 * pulse, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(232, 92, 134, 0.78)';
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([4, 3]);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 200, 215, 0.28)';
+            ctx.fill();
+          });
+        } else {
+          let flatIdx = 0;
+          guidePaths.forEach((poly) => {
+            ctx.beginPath();
+            poly.forEach((pt, i) => {
+              if (i === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.strokeStyle = 'rgba(232, 74, 122, 0.72)';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.setLineDash([5, 5]);
+            ctx.lineDashOffset = -animPhase * 14;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Highlight unhit checkpoints as small glowing dots
+            poly.forEach((pt) => {
+              if (!guideHits[flatIdx]) {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+                ctx.fillStyle = '#ff5b8d';
+                ctx.fill();
+              }
+              flatIdx++;
+            });
+          });
+        }
+        ctx.restore();
+
+        // Mirror corner reflection sheen
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(16, 36);
+        ctx.lineTo(36, 16);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // ===== Drawing & Tracing Logic =====
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+          y: ((e.clientY - rect.top) / rect.height) * canvas.height
+        };
+      }
+
+      function applyMakeupStroke(fromPt, toPt) {
+        if (!engine || engine.ended || isHidden) return;
+        if (activeMishap === 'lipstick_roll') {
+          showToast('口紅滾到桌下了！快點下方「撿口紅」！', 1400);
+          return;
+        }
+        const s = STEPS[stepIdx];
+
+        // Paint onto persistent layer
+        pctx.save();
+        pctx.lineCap = 'round';
+        pctx.lineJoin = 'round';
+        if (s.id === 'foundation') {
+          pctx.fillStyle = s.color;
+          pctx.beginPath();
+          pctx.arc(toPt.x, toPt.y, s.lineWidth * 0.72, 0, Math.PI * 2);
+          pctx.fill();
+          // Subtle rosy blush on cheek area
+          if (toPt.y > 130 && toPt.y < 180 && (toPt.x < 95 || toPt.x > 145)) {
+            pctx.fillStyle = s.blushColor;
+            pctx.beginPath();
+            pctx.arc(toPt.x, toPt.y, 14, 0, Math.PI * 2);
+            pctx.fill();
+          }
+        } else {
+          pctx.strokeStyle = s.color;
+          pctx.lineWidth = s.lineWidth;
+          pctx.beginPath();
+          pctx.moveTo(fromPt.x, fromPt.y);
+          pctx.lineTo(toPt.x, toPt.y);
+          pctx.stroke();
+          if (s.id === 'lipstick') {
+            // Glossy highlight dot
+            pctx.fillStyle = 'rgba(255, 240, 245, 0.55)';
+            pctx.beginPath();
+            pctx.arc(toPt.x - 1, toPt.y - 1.5, 1.8, 0, Math.PI * 2);
+            pctx.fill();
+          }
+        }
+        pctx.restore();
+
+        // Check nearest guide checkpoint
+        let minDist = Infinity;
+        let flatIdx = 0;
+        let hitNew = false;
+        guidePaths.forEach((poly) => {
+          poly.forEach((pt) => {
+            const d = Math.hypot(toPt.x - pt.x, toPt.y - pt.y);
+            if (d < minDist) minDist = d;
+            if (d <= s.tolerance && !guideHits[flatIdx]) {
+              guideHits[flatIdx] = true;
+              hitNew = true;
+            }
+            flatIdx++;
+          });
+        });
+
+        if (minDist <= s.tolerance * 1.15) {
+          onPathSamples++;
+        } else {
+          offPathSamples++;
+        }
+
+        // Update progress (85% of checkpoints covered = 100% step done)
+        const hitCount = guideHits.filter(Boolean).length;
+        const needed = Math.max(1, Math.ceil(guideHits.length * 0.85));
+        stepProgress = Math.min(100, Math.round((hitCount / needed) * 100));
+
+        // Risk meters rise slightly while drawing
+        const mult = gameMode === 'mate' ? MATE_META[targetMateId].riskMult : 1;
+        engine.noise = Math.min(100, engine.noise + s.noiseRate * 0.045 * mult);
+        engine.smell = Math.min(100, engine.smell + s.glareRate * 0.03 * mult);
+        if (gameMode === 'mate') {
+          targetRisk = Math.min(100, targetRisk + 0.55 * mult);
+        }
+
+        // Occasional tactile SFX
+        if (hitNew) {
+          if (s.id === 'foundation') SFX.powderPuff();
+          else if (s.id === 'lipstick') SFX.lipstickPop();
+          else SFX.rustle();
+        }
+
+        // Powder puff sneeze mishap trigger on foundation ~55%
+        if (s.id === 'foundation' && !sneezeDoneThisStep && stepProgress >= 55 && Math.random() < 0.65) {
+          sneezeDoneThisStep = true;
+          triggerPowderSneeze();
+        }
+
+        // Check if teacher is looking right at you!
+        if (engine.isDangerous()) {
+          engine.suspicion = Math.min(100, engine.suspicion + 6.5);
+          if (engine.suspicion >= 82) {
+            engine.triggerCaught('老師都轉過來了，你還在鏡子前猛畫！', false);
+            return;
+          }
+        }
+
+        renderStepUI();
+
+        if (stepProgress >= 100) {
+          advanceStep();
+        }
+      }
+
+      function applySmearOnBookSlam() {
+        const s = STEPS[stepIdx];
+        smearCount++;
+        smearTypes.push(s.id);
+
+        pctx.save();
+        pctx.lineCap = 'round';
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        if (s.id === 'eyeliner') {
+          pctx.strokeStyle = 'rgba(22, 18, 22, 0.92)';
+          pctx.lineWidth = 6.5;
+          pctx.beginPath();
+          const sx = dir > 0 ? 158 : 82;
+          pctx.moveTo(sx, 122);
+          pctx.quadraticCurveTo(sx + dir * 28, 118, sx + dir * 56, 134);
+          pctx.stroke();
+          spawnFloat('💥 急著闔書！眼線飛到耳朵去了！');
+        } else if (s.id === 'lipstick') {
+          pctx.strokeStyle = 'rgba(224, 48, 82, 0.88)';
+          pctx.lineWidth = 11;
+          pctx.beginPath();
+          pctx.moveTo(120, 174);
+          pctx.quadraticCurveTo(120 + dir * 26, 170, 120 + dir * 52, 152);
+          pctx.stroke();
+          spawnFloat('💥 手一滑！口紅畫到臉頰上啦！');
+        } else if (s.id === 'brow') {
+          pctx.strokeStyle = 'rgba(92, 58, 40, 0.88)';
+          pctx.lineWidth = 7.5;
+          pctx.beginPath();
+          const sx = dir > 0 ? 150 : 90;
+          pctx.moveTo(sx, 102);
+          pctx.lineTo(sx + dir * 32, 74);
+          pctx.stroke();
+          spawnFloat('💥 急忙蓋書！眉毛歪成海鷗了！');
+        } else {
+          pctx.fillStyle = 'rgba(255, 250, 244, 0.65)';
+          pctx.beginPath();
+          pctx.arc(120 + dir * 36, 145, 24, 0, Math.PI * 2);
+          pctx.fill();
+          spawnFloat('💥 粉撲一壓！臉上白了一大塊！');
+        }
+        pctx.restore();
+        computeNeatness();
+      }
+
+      function advanceStep() {
+        isDrawing = false;
+        lastPt = null;
+        if (engine) engine._assistAcc = -0.3;
+        SFX.share();
+
+        if (gameMode === 'mate' && targetMateId) {
+          const meta = MATE_META[targetMateId];
+          showMateBubble(targetMateId, meta.lines[stepIdx] || '「好像滿不錯的！」');
+        }
+
+        if (stepIdx < STEPS.length - 1) {
+          stepIdx++;
+          spawnFloat('✨ ' + STEPS[stepIdx - 1].short + '完成！接著' + STEPS[stepIdx].short + '！');
+          buildGuidePathsForStep(stepIdx);
+          if (gameMode === 'mate' && targetMateId) {
+            const meta = MATE_META[targetMateId];
+            setTimeout(() => {
+              if (engine && !engine.ended) showMateBubble(targetMateId, meta.lines[stepIdx]);
+            }, 650);
+          }
+        } else {
+          finishVictory();
+        }
+      }
+
+      // ===== Mishaps =====
+      function triggerPowderSneeze() {
+        powderCloud.classList.remove('poof');
+        void powderCloud.offsetWidth;
+        powderCloud.classList.add('poof');
+        SFX.cough();
+        engine.noise = Math.min(100, engine.noise + 22);
+        engine.smell = Math.min(100, engine.smell + 16);
+
+        const mates = classmatesLayer.querySelectorAll('.seat-mate');
+        const speakerId = mates.length ? mates[0].dataset.mateId : null;
+        if (speakerId) {
+          showMateBubble(speakerId, '「哈啾！！誰在撲粉啦！」');
+        }
+        spawnFloat('💨 粉霧飄過去害鄰座打噴嚏了！');
+      }
+
+      function triggerMishap(type) {
+        if (!engine || engine.ended || activeMishap) return;
+        if (type === 'powder_sneeze') {
+          triggerPowderSneeze();
+          return;
+        }
+        if (type === 'glare') {
+          activeMishap = 'glare';
+          glareBeam.classList.add('active');
+          glareBanner.classList.add('show');
+          mirrorFrame.classList.add('glaring');
+          engine.smell = Math.min(100, engine.smell + 24);
+          SFX.alert();
+          spawnFloat('✨ 陽光射到鏡子反光了！');
+          updateMishapButton();
+        } else if (type === 'lipstick_roll') {
+          activeMishap = 'lipstick_roll';
+          isDrawing = false;
+          isAssistHeld = false;
+          mirrorLockOverlay.classList.remove('hidden');
+          mirrorLockText.innerHTML = '口紅滾到桌下了！<br>快按「撿口紅 (F)」';
+          SFX.rustle();
+          engine.noise = Math.min(100, engine.noise + 14);
+          spawnFloat('💄 糟糕！口紅滾到桌下去了！');
+          updateMishapButton();
+        }
+      }
+
+      function clearActiveMishap() {
+        if (!activeMishap) return;
+        if (activeMishap === 'glare') {
+          glareBeam.classList.remove('active');
+          glareBanner.classList.remove('show');
+          mirrorFrame.classList.remove('glaring');
+          engine.smell = Math.max(0, engine.smell - 28);
+          SFX.click();
+          spawnFloat('🪞 調好鏡子角度，反光消失了！');
+        } else if (activeMishap === 'lipstick_roll') {
+          mirrorLockOverlay.classList.add('hidden');
+          SFX.lipstickPop();
+          engine.noise = Math.min(100, engine.noise + 10);
+          spawnFloat('💄 成功從桌下撿回口紅！');
+          if (engine.isDangerous() && !isHidden) {
+            engine.suspicion = Math.min(100, engine.suspicion + 22);
+          }
+        }
+        activeMishap = null;
+        mishapCooldown = 9 + Math.random() * 6;
+        updateMishapButton();
+      }
+
+      function updateMishapButton() {
+        btnMishap.classList.remove('urgent');
+        if (activeMishap === 'glare') {
+          btnMishap.classList.add('urgent');
+          btnMishap.innerHTML = '<span>🪞 避反光！</span><small>按 F 調角度</small>';
+        } else if (activeMishap === 'lipstick_roll') {
+          btnMishap.classList.add('urgent');
+          btnMishap.innerHTML = '<span>💄 撿口紅！</span><small>按 F 彎腰撿</small>';
+        } else {
+          btnMishap.innerHTML = '<span>🌬️ 吹散粉霧</span><small>降反光 / F</small>';
+        }
+      }
+
+      // ===== Hide / Slam Textbook =====
+      function setHidden(hidden) {
+        if (!engine || engine.ended) return;
+        const wasHidden = isHidden;
+        if (hidden === wasHidden) return;
+
+        // Mid-stroke smear check when slamming book closed!
+        if (hidden && (isDrawing || isAssistHeld)) {
+          applySmearOnBookSlam();
+          isDrawing = false;
+          isAssistHeld = false;
+          lastPt = null;
+        }
+
+        isHidden = hidden;
+        if (hidden) {
+          SFX.bookSlam();
+          makeupStation.classList.add('hidden-book');
+          flatBookOverlay.classList.add('show');
+          btnHide.classList.add('active');
+          btnHide.innerHTML = '<span>打開！</span><small>Space繼續</small>';
+          // Slamming book stops mirror glare!
+          if (activeMishap === 'glare') {
+            glareBeam.classList.remove('active');
+            glareBanner.classList.remove('show');
+            mirrorFrame.classList.remove('glaring');
+            activeMishap = null;
+            updateMishapButton();
+          }
+        } else {
+          SFX.rustle();
+          makeupStation.classList.remove('hidden-book');
+          flatBookOverlay.classList.remove('show');
+          btnHide.classList.remove('active');
+          btnHide.innerHTML = '<span>闔書！</span><small>Space/下滑</small>';
+        }
+
+        updateTargetMateLean();
+      }
+
+      function updateTargetMateLean() {
+        if (gameMode !== 'mate' || !targetMateId) return;
+        const el = document.getElementById('mate_' + targetMateId);
+        if (!el) return;
+        el.classList.remove('lean-left', 'lean-right');
+        if (!isHidden) {
+          el.classList.add(targetSide === 'left' ? 'lean-left' : 'lean-right');
+        }
+      }
+
+      // ===== Classmates Rendering =====
+      function showMateBubble(mateId, text) {
+        const b = document.getElementById('bubble_' + mateId);
+        if (!b) return;
+        b.textContent = text;
+        b.classList.add('show');
+        clearTimeout(b._t);
+        b._t = setTimeout(() => b.classList.remove('show'), 2100);
+      }
+
+      function renderClassmates() {
+        classmatesLayer.innerHTML = '';
+        let seats = [];
+        if (gameMode === 'self') {
+          seats = [
+            { id: 'nanshen', style: 'left:4%;top:6%;' },
+            { id: 'nushen', style: 'right:4%;top:6%;' },
+            { id: 'clown', style: 'left:4%;top:50%;' },
+            { id: 'fengji', style: 'right:4%;top:50%;' }
+          ];
+        } else {
+          // Put chosen target right next to the player on the right front desk, others around
+          const others = Object.keys(CAST).filter((id) => id !== targetMateId).slice(0, 3);
+          targetSide = 'right';
+          seats = [
+            { id: others[0], style: 'left:4%;top:4%;' },
+            { id: others[1], style: 'right:4%;top:4%;' },
+            { id: others[2], style: 'left:4%;top:48%;' },
+            { id: targetMateId, style: 'right:5%;top:44%;', isTarget: true }
+          ];
+        }
+
+        seats.forEach((s) => {
+          const c = CAST[s.id];
+          if (!c) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = 'mate_' + s.id;
+          btn.dataset.mateId = s.id;
+          btn.className = 'seat-mate' + (s.isTarget ? ' target-mate' : '');
+          btn.style.cssText = s.style;
+          btn.innerHTML =
+            '<div class="mate-bubble" id="bubble_' + s.id + '"></div>' +
+            (s.isTarget
+              ? '<div class="target-risk-wrap"><div class="target-risk-fill" id="targetRiskFill"></div></div>'
+              : '') +
+            '<img src="' + c.img + '" alt="' + c.name + '">' +
+            '<span class="mate-name">' + (s.isTarget ? '💋 ' + c.name : c.name) + '</span>';
+
+          btn.onclick = () => {
+            if (!engine || engine.ended) return;
+            SFX.click();
+            if (s.isTarget) {
+              const meta = MATE_META[s.id];
+              showMateBubble(s.id, meta.lines[stepIdx] || '「快點畫完啦～」');
+            } else {
+              showMateBubble(s.id, '「噓～我幫你把風！」');
+            }
+          };
+          classmatesLayer.appendChild(btn);
+        });
+
+        updateTargetMateLean();
+      }
+
+      // ===== Victory & Funny Makeup Grading =====
+      function finishVictory() {
+        const gender = Save.getGender();
+        const baseScore = gameMode === 'mate' ? 1150 : 900;
+        const totalScore = Math.max(
+          350,
+          Math.round(baseScore + neatness * 4 + engine.timeLeft * 4 - smearCount * 55)
+        );
+
+        let rank = 'B';
+        let makeupTitle = '';
+        let summary = '';
+
+        if (neatness >= 85 && smearCount === 0) {
+          rank = 'S';
+          if (gameMode === 'mate') {
+            makeupTitle = '✨ 頂級神之手造型師 ✨';
+            summary = MATE_META[targetMateId].winLine;
+          } else {
+            makeupTitle = gender === 'f' ? '✨ 女神本人 ✨' : '✨ 校草本人 ✨';
+            summary = '底妝服貼、眼線零手抖！下課鐘響直接全班回頭看你！';
+          }
+        } else if (neatness >= 65) {
+          rank = 'A';
+          if (smearTypes.includes('eyeliner')) {
+            makeupTitle = '👀 迷人小煙燻妝';
+            summary = '雖然眼線有點小暈開，但意外有種隨性煙燻感！';
+          } else {
+            makeupTitle = '🌸 微醺偽素顏';
+            summary = '稍微有點手抖但瑕不掩瑜，老師完全沒發現你在課本後偷畫！';
+          }
+        } else if (neatness >= 42) {
+          rank = 'B';
+          makeupTitle = '🐼 熊貓眼警告';
+          summary = '急著闔書害眼線跟眉毛歪了一邊…同學憋笑憋到快內傷！';
+        } else {
+          rank = 'B';
+          makeupTitle = '🤡 馬戲團小丑妝';
+          summary = '口紅飛到臉頰、眼線畫到耳朵！但至少沒被老師抓去罰站！';
+        }
+
+        // Export live finished portrait snapshot (without guide lines)
+        const snap = document.createElement('canvas');
+        snap.width = 240;
+        snap.height = 240;
+        const sctx = snap.getContext('2d');
+        sctx.fillStyle = '#fffdf6';
+        sctx.fillRect(0, 0, 240, 240);
+        if (baseFaceImg && baseFaceLoaded) {
+          if (gameMode === 'self') {
+            const aspect = baseFaceImg.width / baseFaceImg.height;
+            let dw = 240 * 0.92, dh = dw / aspect;
+            if (dh > 240 * 0.94) { dh = 240 * 0.94; dw = dh * aspect; }
+            sctx.drawImage(baseFaceImg, (240 - dw) / 2, (240 - dh) / 2 + 4, dw, dh);
+          } else {
+            const c = MATE_META[targetMateId].crop;
+            sctx.drawImage(
+              baseFaceImg,
+              baseFaceImg.width * c.sx, baseFaceImg.height * c.sy,
+              baseFaceImg.width * c.sw, baseFaceImg.height * c.sh,
+              8, 8, 224, 224
+            );
+          }
+        }
+        sctx.drawImage(paintCanvas, 0, 0);
+        const snapUrl = snap.toDataURL('image/png');
+
+        // Affection gains
+        const affinityGains = {};
+        if (gameMode === 'mate' && targetMateId) {
+          affinityGains[targetMateId] = rank === 'S' ? 16 : rank === 'A' ? 13 : 10;
+        } else {
+          if (neatness >= 75) affinityGains.nushen = 5;
+          else affinityGains.clown = 5;
+        }
+
+        const rankLabel = rank === 'S'
+          ? '完妝神手 S'
+          : rank === 'A'
+            ? '偷妝高手 A'
+            : '驚險完妝 B';
+
+        engine.showVictoryModal({
+          score: totalScore,
+          rank,
+          rankLabel,
+          title: '下課鐘響！完妝成功 💄',
+          retryLabel: '💄 再畫一次',
+          emptyHeartsHint: '試試「幫心儀的人化妝」模式，好感度會大暴漲喔！',
+          extraHtml:
+            '<div class="result-portrait-wrap">' +
+              '<img class="result-portrait-img" src="' + snapUrl + '" alt="完妝成果">' +
+              '<div class="result-makeup-caption">' + makeupTitle + '（工整 ' + neatness + '%）</div>' +
+            '</div>',
+          summary,
+          affinityGains,
+          evidence: {
+            id: 'ev_lipstick_rollbook',
+            title: '口紅印在了點名簿上',
+            desc: '不知何時在班導的點名簿角落留下了一枚鮮紅口紅印'
+          }
+        });
+      }
+
+      // ===== Start Round =====
+      function loadBaseFaceAndStart() {
+        baseFaceLoaded = false;
+        baseFaceImg = new Image();
+        baseFaceImg.onload = () => {
+          baseFaceLoaded = true;
+          renderCanvas();
+        };
+        if (gameMode === 'self') {
+          baseFaceImg.src = Save.getGender() === 'f'
+            ? 'assets/makeup/face_f.webp'
+            : 'assets/makeup/face_m.webp';
+        } else {
+          baseFaceImg.src = CAST[targetMateId].img;
+        }
+
+        pctx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+        stepIdx = 0;
+        isHidden = false;
+        isDrawing = false;
+        isAssistHeld = false;
+        onPathSamples = 0;
+        offPathSamples = 0;
+        smearCount = 0;
+        smearTypes = [];
+        neatness = 100;
+        activeMishap = null;
+        mishapCooldown = 8.0;
+        targetRisk = 0;
+
+        makeupStation.classList.remove('hidden-book');
+        flatBookOverlay.classList.remove('show');
+        mirrorLockOverlay.classList.add('hidden');
+        glareBeam.classList.remove('active');
+        glareBanner.classList.remove('show');
+        mirrorFrame.classList.remove('glaring');
+        btnHide.classList.remove('active');
+          btnHide.innerHTML = '<span>闔書！</span><small>Space/下滑</small>';
+        updateMishapButton();
+
+        buildGuidePathsForStep(0);
+        renderClassmates();
+
+        if (!Save.hasSeenTutorial('game02')) {
+          pendingStartAfterTut = true;
+          tutorialModal.classList.remove('hidden');
+        } else {
+          startEngine();
+        }
+      }
+
+      function startEngine() {
+        BGM.play();
+        if (engine) engine.stop();
+        engine = new ClassroomEngine({
+          gameId: 'game02',
+          duration: 85,
+          difficulty: gameMode === 'mate' ? 1.15 : 1.0,
+          onTick(dt, eng) {
+            animPhase += dt;
+
+            // Keyboard / button assist steady tracing
+            if (isAssistHeld && !isHidden && activeMishap !== 'lipstick_roll') {
+              // Find first unhit checkpoint along current step
+              let flatIdx = 0;
+              let nextPt = null;
+              for (const poly of guidePaths) {
+                for (const pt of poly) {
+                  if (!guideHits[flatIdx]) {
+                    nextPt = pt;
+                    break;
+                  }
+                  flatIdx++;
+                }
+                if (nextPt) break;
+              }
+              if (nextPt) {
+                const jitter = (Math.random() - 0.5) * 2.5;
+                const cur = { x: nextPt.x + jitter, y: nextPt.y + jitter };
+                const jumped = !lastPt || Math.hypot(cur.x - lastPt.x, cur.y - lastPt.y) > 22;
+                const prev = jumped ? { x: cur.x - 2, y: cur.y } : lastPt;
+                // Pace assist tracing smoothly (~10 pts/sec)
+                if (!eng._assistAcc) eng._assistAcc = 0;
+                eng._assistAcc += dt;
+                if (eng._assistAcc >= 0.14) {
+                  eng._assistAcc = 0;
+                  applyMakeupStroke(prev, cur);
+                  lastPt = cur;
+                }
+              }
+            }
+
+            // Active glare mishap raises glare meter & suspicion if teacher looks
+            if (activeMishap === 'glare') {
+              eng.smell = Math.min(100, eng.smell + dt * 9);
+              if (eng.isDangerous() && !isHidden) {
+                eng.suspicion = Math.min(100, eng.suspicion + dt * 36);
+              }
+            }
+
+            // Teacher looking while mirror is up!
+            if (eng.isDangerous() && !isHidden) {
+              const rate = eng.state === 'PATROL' ? 42 : 30;
+              eng.suspicion = Math.min(100, eng.suspicion + dt * rate);
+              if (gameMode === 'mate') {
+                const mult = MATE_META[targetMateId].riskMult;
+                targetRisk = Math.min(100, targetRisk + dt * 34 * mult);
+              }
+            } else if (isHidden) {
+              eng.suspicion = Math.max(0, eng.suspicion - dt * 11);
+              if (gameMode === 'mate') {
+                targetRisk = Math.max(0, targetRisk - dt * 16);
+              }
+            } else if (gameMode === 'mate') {
+              // Leaning sideways slowly builds target visibility even while safe
+              targetRisk = Math.max(0, targetRisk - dt * 4);
+            }
+
+            // Update target risk bar in classmate mode
+            if (gameMode === 'mate') {
+              const fill = document.getElementById('targetRiskFill');
+              if (fill) {
+                fill.style.width = Math.min(100, targetRisk).toFixed(0) + '%';
+                fill.classList.toggle('hot', targetRisk >= 75);
+              }
+              if (targetRisk >= 100 && eng.isDangerous()) {
+                const mateName = CAST[targetMateId].name;
+                eng.triggerCaught(mateName + '歪頭靠過來被班導抓個正著！兩人一起連坐罰站！', true);
+                return;
+              }
+            }
+
+            // High glare/powder cloud alerts teacher
+            if (eng.smell >= 85 && eng.isDangerous()) {
+              eng.suspicion = Math.min(100, eng.suspicion + dt * 22);
+            }
+
+            if (eng.suspicion >= 100) {
+              if (activeMishap === 'glare') {
+                eng.triggerCaught('天花板上的鏡子反光把班導引過來了！', false);
+              } else {
+                eng.triggerCaught('班導一眼就看到課本後面的小鏡子！', false);
+              }
+              return;
+            }
+
+            // Random mishap scheduler
+            if (!activeMishap && !isHidden) {
+              mishapCooldown -= dt;
+              if (mishapCooldown <= 0) {
+                mishapCooldown = 10 + Math.random() * 6;
+                if (stepIdx >= 2 && Math.random() < 0.45) {
+                  triggerMishap('lipstick_roll');
+                } else {
+                  triggerMishap('glare');
+                }
+              }
+            }
+
+            renderCanvas();
+          },
+          onTimeout() {
+            SFX.fail();
+            engine.showPunishModal('下課鐘響了，妝還沒畫完就被班導收走鏡子！', false);
+          }
+        });
+        engine.start();
+
+        if (gameMode === 'mate' && targetMateId) {
+          showMateBubble(targetMateId, MATE_META[targetMateId].lines[0]);
+        }
+      }
+
+      // ===== Mode & Classmate Pickers =====
+      function renderPickers() {
+        const g = Save.getGender();
+        const selfFace = g === 'f' ? 'assets/makeup/face_f.webp' : 'assets/makeup/face_m.webp';
+        modeList.innerHTML = '';
+
+        const btnSelf = document.createElement('button');
+        btnSelf.type = 'button';
+        btnSelf.className = 'mode-card';
+        btnSelf.id = 'btnModeSelf';
+        btnSelf.innerHTML =
+          '<img src="' + selfFace + '" alt="自己完妝">' +
+          '<div class="mode-meta">' +
+            '<div class="mode-title-row"><strong>🪞 自己完妝</strong><span class="mode-badge">四步驟描線</span></div>' +
+            '<div class="mode-desc">立起課本偷照小鏡子，依序完成粉底、畫眉、眼線、口紅！</div>' +
+          '</div>';
+        btnSelf.onclick = () => {
+          SFX.click();
+          gameMode = 'self';
+          targetMateId = null;
+          modeModal.classList.add('hidden');
+          loadBaseFaceAndStart();
+        };
+        modeList.appendChild(btnSelf);
+
+        const btnMate = document.createElement('button');
+        btnMate.type = 'button';
+        btnMate.className = 'mode-card';
+        btnMate.id = 'btnModeMate';
+        btnMate.innerHTML =
+          '<img src="assets/makeup/tool_lipstick.webp" alt="幫心儀的人化妝">' +
+          '<div class="mode-meta">' +
+            '<div class="mode-title-row"><strong>💋 幫心儀的人化妝</strong><span class="mode-badge">高風險 ♥♥</span></div>' +
+            '<div class="mode-desc">選一位同學歪頭靠過來讓你畫！男神、學霸、風紀股長都能畫，被抓會連坐喔！</div>' +
+          '</div>';
+        btnMate.onclick = () => {
+          SFX.click();
+          modeModal.classList.add('hidden');
+          mateModal.classList.remove('hidden');
+        };
+        modeList.appendChild(btnMate);
+
+        // Classmate grid
+        mateGrid.innerHTML = '';
+        Object.keys(MATE_META).forEach((id) => {
+          const c = CAST[id];
+          const m = MATE_META[id];
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'mate-pick-card';
+          card.dataset.pickMate = id;
+          card.innerHTML =
+            '<img src="' + c.img + '" alt="' + c.name + '">' +
+            '<div class="mate-pick-name">' + c.name + ' <span style="font-size:10px;color:#d9486b;">' + m.tag + '</span></div>' +
+            '<div class="mate-pick-line">' + m.desc + '</div>';
+          card.onclick = () => {
+            SFX.click();
+            gameMode = 'mate';
+            targetMateId = id;
+            mateModal.classList.add('hidden');
+            loadBaseFaceAndStart();
+          };
+          mateGrid.appendChild(card);
+        });
+      }
+
+      document.getElementById('btnBackMode').onclick = () => {
+        SFX.click();
+        mateModal.classList.add('hidden');
+        modeModal.classList.remove('hidden');
+      };
+
+      // ===== Pointer Drawing on Mirror Canvas =====
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!engine || engine.ended || isHidden) return;
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        const pt = getCanvasPoint(e);
+        isDrawing = true;
+        lastPt = pt;
+        applyMakeupStroke(pt, pt);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing || !engine || engine.ended || isHidden) return;
+        e.preventDefault();
+        const pt = getCanvasPoint(e);
+        if (lastPt && Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y) >= 2.5) {
+          applyMakeupStroke(lastPt, pt);
+          lastPt = pt;
+        }
+      });
+
+      function stopDrawing() {
+        isDrawing = false;
+        lastPt = null;
+      }
+      canvas.addEventListener('pointerup', stopDrawing);
+      canvas.addEventListener('pointercancel', stopDrawing);
+
+      // ===== Bottom Action Bar Controls =====
+      function startAssist(e) {
+        if (e) e.preventDefault();
+        if (!engine || engine.ended) return;
+        if (isHidden) setHidden(false);
+        isAssistHeld = true;
+      }
+      function stopAssist() {
+        isAssistHeld = false;
+        lastPt = null;
+      }
+      btnAssist.addEventListener('pointerdown', startAssist);
+      window.addEventListener('pointerup', stopAssist);
+      window.addEventListener('pointercancel', stopAssist);
+
+      btnMishap.addEventListener('click', () => {
+        if (!engine || engine.ended) return;
+        if (activeMishap) {
+          clearActiveMishap();
+        } else {
+          SFX.fan();
+          engine.smell = Math.max(0, engine.smell - 24);
+          engine.suspicion = Math.max(0, engine.suspicion - 6);
+          spawnFloat('🌬️ 粉霧與反光降下來了！');
+        }
+      });
+
+      btnHide.addEventListener('click', () => {
+        if (!engine || engine.ended) return;
+        setHidden(!isHidden);
+      });
+
+      // Swipe down anywhere on desk (outside canvas stroke) to slam book flat
+      let swipeStartY = null;
+      const deskLayer = document.getElementById('deskLayer');
+      deskLayer.addEventListener('pointerdown', (e) => {
+        if (e.target === canvas) return;
+        swipeStartY = e.clientY;
+      });
+      deskLayer.addEventListener('pointermove', (e) => {
+        if (swipeStartY === null) return;
+        if (e.clientY - swipeStartY > 36 && !isHidden) {
+          setHidden(true);
+          swipeStartY = null;
+        }
+      });
+      window.addEventListener('pointerup', () => { swipeStartY = null; });
+
+      // ===== Keyboard Shortcuts =====
+      window.addEventListener('keydown', (e) => {
+        if (!engine || engine.ended) return;
+        if (e.code === 'Space' || e.code === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          if (!e.repeat) setHidden(!isHidden);
+        } else if (e.key === 'e' || e.key === 'E' || e.code === 'Enter') {
+          e.preventDefault();
+          if (!e.repeat) startAssist();
+        } else if (e.key === 'f' || e.key === 'F') {
+          if (!e.repeat) btnMishap.click();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'e' || e.key === 'E' || e.code === 'Enter') {
+          stopAssist();
+        }
+      });
+
+      // ===== HUD Navigation & Tutorial =====
+      document.getElementById('btnBackHome').onclick = () => {
+        SFX.click();
+        location.href = 'index.html';
+      };
+
+      document.getElementById('btnHelp').onclick = () => {
+        SFX.click();
+        if (engine) engine.setPaused(true);
+        tutorialModal.classList.remove('hidden');
+      };
+
+      document.getElementById('btnTutDone').onclick = () => {
+        SFX.click();
+        Save.markTutorialSeen('game02');
+        tutorialModal.classList.add('hidden');
+        if (pendingStartAfterTut) {
+          pendingStartAfterTut = false;
+          startEngine();
+        } else if (engine) {
+          engine.setPaused(false);
+        }
+      };
+
+      // Expose gentle test hooks for automated verification
+      window.__sneakyGame02 = {
+        getEngine: () => engine,
+        getState: () => ({
+          gameMode,
+          targetMateId,
+          stepIdx,
+          stepId: STEPS[stepIdx] ? STEPS[stepIdx].id : null,
+          stepProgress,
+          neatness,
+          smearCount,
+          isHidden,
+          activeMishap,
+          targetRisk
+        }),
+        triggerMishap
+      };
+
+      renderPickers();
+    })();
+  </script>
+</body>
+</html>
