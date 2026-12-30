@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>第一節：吃東西 — 課堂上偷偷摸摸</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c5b43'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%8D%97%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* Food on desk */
+    .desk-food-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+      margin-bottom: 4px;
+    }
+
+    .desk-food-stage.hidden-in-drawer {
+      transform: translateY(72px) scale(0.75);
+      opacity: 0.22;
+    }
+
+    .desk-food-img {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 4px rgba(65, 42, 24, 0.32));
+      transition: transform 0.08s ease;
+    }
+
+    .desk-food-img.chewing {
+      animation: chewBounce 0.22s infinite alternate;
+    }
+
+    @keyframes chewBounce {
+      from { transform: scale(1) rotate(-3deg); }
+      to   { transform: scale(1.09) rotate(3deg); }
+    }
+
+    .hidden-banner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(62, 168, 107, 0.94);
+      color: #fff;
+      border: 2.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 rgba(73, 55, 48, 0.25);
+      display: none;
+      z-index: 4;
+    }
+
+    .hidden-banner.show {
+      display: block;
+    }
+
+    /* Unwrap slider on desk */
+    .unwrap-box {
+      width: 88%;
+      max-width: 310px;
+      background: rgba(255, 253, 245, 0.95);
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      padding: 6px 10px;
+      box-shadow: 0 3px 0 rgba(73, 55, 48, 0.2);
+      text-align: center;
+    }
+
+    .unwrap-hint {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .unwrap-slider {
+      width: 100%;
+      height: 22px;
+      accent-color: #f0a429;
+      cursor: pointer;
+    }
+
+    /* Bite progress bar on desk */
+    .bite-progress-box {
+      width: 80%;
+      max-width: 260px;
+      background: rgba(255, 253, 245, 0.94);
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 3px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .bite-track {
+      flex: 1;
+      height: 10px;
+      background: #ece0cc;
+      border: 1.5px solid var(--outline);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bite-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffb84d 0%, #f27435 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* Action buttons in bottom dock */
+    .btn-chew {
+      flex: 1.35;
+      font-size: 17px;
+      padding: 10px 8px;
+      flex-direction: column;
+      gap: 1px;
+      line-height: 1.1;
+    }
+
+    .btn-chew small, .btn-fan small {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .btn-fan {
+      flex: 0.9;
+      font-size: 14px;
+      padding: 8px 6px;
+      flex-direction: column;
+      gap: 1px;
+      line-height: 1.1;
+    }
+
+    /* Food picker modal */
+    .food-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 4px;
+    }
+
+    .food-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fffdf6;
+      border: 2.5px solid var(--outline);
+      border-radius: 15px;
+      padding: 7px 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.16);
+      transition: transform 0.08s ease;
+    }
+
+    .food-card:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(91, 67, 56, 0.16);
+    }
+
+    .food-card img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      flex: 0 0 auto;
+    }
+
+    .food-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .food-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .food-name-row strong {
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .food-pts {
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--pastel-yellow);
+      border: 1.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 1px 7px;
+    }
+
+    .food-desc {
+      font-size: 11px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .food-tags {
+      display: flex;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    /* Tutorial steps */
+    .tut-step {
+      background: #fff8e6;
+      border: 2px solid var(--outline);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin: 8px 0;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .tut-step strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+      color: var(--ink);
+    }
+
+    .floating-fx {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 0 var(--outline), 0 0 6px rgba(0,0,0,0.35);
+      pointer-events: none;
+      animation: floatHeart 0.85s ease-out forwards;
+      z-index: 28;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell game-shell">
+    <!-- Thin Top HUD Strip -->
+    <div class="hud-bar">
+      <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
+      <div class="hud-pill">⏱ <span id="hudTimer">75s</span></div>
+      <div class="hud-pill">🍗 <span id="hudBites">0/6</span></div>
+      <div class="hud-meters">
+        <div class="meter-box">
+          <div class="meter-label"><span>聲音</span></div>
+          <div class="meter-track"><div class="meter-fill noise" id="meterNoise"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label"><span>味道</span></div>
+          <div class="meter-track"><div class="meter-fill smell" id="meterSmell"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label"><span>可疑</span></div>
+          <div class="meter-track"><div class="meter-fill suspicion" id="meterSusp"></div></div>
+        </div>
+      </div>
+      <button class="hud-icon-btn" id="btnHelp" title="玩法說明">?</button>
+    </div>
+
+    <!-- Classroom Viewport (3-tier portrait layout, zero scroll) -->
+    <div class="classroom-stage" id="classroomStage">
+      <img class="classroom-bg" src="assets/classroom/classroom_bg.webp" alt="教室背景">
+      <div class="danger-vignette" id="dangerVignette"></div>
+
+      <!-- Top third: Podium + Teacher + Eye indicator -->
+      <div class="teacher-layer" id="teacherLayer">
+        <div class="teacher-eye-badge safe" id="teacherEyeBadge"><span>😌</span><span>閉眼・安全</span></div>
+        <div class="teacher-speech" id="teacherSpeech"></div>
+        <img class="teacher-sprite writing" id="teacherSprite" src="assets/characters/teacher_back.webp" alt="班導">
+      </div>
+
+      <!-- Middle: Classmates on Left & Right (tap to share!) -->
+      <div class="classmates-layer" id="classmatesLayer"></div>
+
+      <!-- Bottom third: First-person desk + hands + thumb controls -->
+      <div class="desk-layer" id="deskLayer">
+        <img class="desk-art" src="assets/classroom/desk_hands.webp" alt="課桌與雙手">
+
+        <div class="desk-workarea" id="deskWorkarea">
+          <div class="hidden-banner" id="hiddenBanner">📦 已藏進抽屜（安全）</div>
+          <div class="desk-food-stage" id="deskFoodStage">
+            <img class="desk-food-img" id="deskFoodImg" src="assets/foods/chicken.webp" alt="食物">
+          </div>
+
+          <!-- Phase 1: Unwrap Slider -->
+          <div class="unwrap-box" id="unwrapBox">
+            <div class="unwrap-hint">
+              <span>🤏 慢慢左右拉開包裝</span>
+              <span id="unwrapPct">0%</span>
+            </div>
+            <input class="unwrap-slider" id="unwrapSlider" type="range" min="0" max="100" value="0" aria-label="拆包裝滑桿">
+          </div>
+
+          <!-- Phase 2: Bite Progress -->
+          <div class="bite-progress-box" id="biteBox" style="display:none;">
+            <span>這一口</span>
+            <div class="bite-track"><div class="bite-fill" id="biteFill"></div></div>
+            <span id="biteLeftText">剩 6 口</span>
+          </div>
+        </div>
+
+        <!-- Bottom Thumb Dock + Fixed Rightmost Emergency 藏！ Button -->
+        <div class="control-dock">
+          <div class="control-main">
+            <button class="btn btn-primary btn-chew" id="btnChew" disabled>
+              <span>😋 咬住吃</span>
+              <small id="chewSub">先拆開包裝</small>
+            </button>
+            <button class="btn btn-sky btn-fan" id="btnFan">
+              <span>💨 搧風</span>
+              <small>散味道</small>
+            </button>
+          </div>
+          <button class="btn-hide-fixed" id="btnHide" aria-label="藏進抽屜">
+            <span>藏！</span>
+            <small>或往下滑</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pre-Round Food Picker Modal -->
+    <div class="modal-backdrop" id="foodModal">
+      <div class="modal-card">
+        <div style="font-size:12px;font-weight:900;color:#d98218;">第一節・吃東西</div>
+        <h2 class="modal-title">今天偷吃什麼？</h2>
+        <p class="modal-sub">每種零食的聲音、味道和分數都不同，點一下馬上開吃！</p>
+        <div class="food-list" id="foodList"></div>
+      </div>
+    </div>
+
+    <!-- 3-Step First-Play Tutorial Overlay -->
+    <div class="modal-backdrop hidden" id="tutorialModal">
+      <div class="modal-card">
+        <h2 class="modal-title">🍗 偷吃三步驟</h2>
+        <div class="tut-step">
+          <strong>1. 看老師頭上的眼睛</strong>
+          😌 閉眼（綠）安全；出現「！」快收手；👁️ 張眼或下台巡視時千萬別動！
+        </div>
+        <div class="tut-step">
+          <strong>2. 慢拆包裝・按住「咬」</strong>
+          左右慢慢滑動撕開包裝（太快會沙沙響）；拆好後按住「咬住吃」，味道太重按「💨 搧風」。
+        </div>
+        <div class="tut-step">
+          <strong>3. 緊急「藏！」・點同學分享</strong>
+          隨時點右下紅色「藏！」或往下滑藏進抽屜！點左右同學頭像可分享加好感，但對方被抓你也會<strong>連坐罰站</strong>喔！
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:8px;" id="btnTutDone">懂了，開吃！</button>
+      </div>
+    </div>
+
+    <!-- Result / Punish Modal (populated by ClassroomEngine) -->
+    <div class="modal-backdrop hidden" id="resultModal">
+      <div class="modal-card" id="resultCard"></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="classroom.js"></script>
+  <script>
+    (function () {
+      const { CAST, Save, SFX, BGM, showToast } = window.Sneaky;
+
+      BGM.init('bgm_game01');
+
+      const FOODS = [
+        {
+          id: 'chicken',
+          name: '炸雞',
+          img: 'assets/foods/chicken.webp',
+          bites: 6,
+          noiseRate: 44,
+          smellRate: 16,
+          unwrapNoise: 22,
+          crunchy: true,
+          baseScore: 1100,
+          desc: '卡滋爆脆！風紀股長會一直偷瞄你的雞腿',
+          tags: ['🔊 聲音高', '💨 味道中'],
+          evidence: { id: 'ev_chicken', title: '考卷上的炸雞油手印', desc: '整張數學考卷透出金黃油光' }
+        },
+        {
+          id: 'luwei',
+          name: '滷味',
+          img: 'assets/foods/luwei.webp',
+          bites: 6,
+          noiseRate: 16,
+          smellRate: 34,
+          unwrapNoise: 16,
+          crunchy: false,
+          baseScore: 1150,
+          desc: '咬起來很安靜，但八角香氣狂飄',
+          tags: ['🔊 聲音低', '💨 味道高'],
+          evidence: { id: 'ev_luwei', title: '抽屜裡滴落的滷汁痕跡', desc: '木頭課桌抽屜瀰漫五香滷汁味' }
+        },
+        {
+          id: 'stinky_tofu',
+          name: '臭豆腐',
+          img: 'assets/foods/stinky_tofu.webp',
+          bites: 5,
+          noiseRate: 24,
+          smellRate: 52,
+          unwrapNoise: 18,
+          crunchy: false,
+          baseScore: 1450,
+          desc: '終極生化武器！連鄰座都會被燻到，分數最高',
+          tags: ['🔊 聲音中', '☣️ 味道極強'],
+          evidence: { id: 'ev_stinky_tofu', title: '飄進校長室的臭豆腐味', desc: '全校三樓都聞得到的傳說級香氣' }
+        },
+        {
+          id: 'seaweed',
+          name: '大片海苔',
+          img: 'assets/foods/seaweed.webp',
+          bites: 6,
+          noiseRate: 48,
+          smellRate: 6,
+          unwrapNoise: 32,
+          crunchy: true,
+          baseScore: 1050,
+          desc: '幾乎沒味道，但咬下去清脆響亮',
+          tags: ['🔊 聲音極高', '💨 無味'],
+          evidence: { id: 'ev_seaweed', title: '黏在椅背上的海苔碎屑', desc: '掃地時間怎麼掃都掃不完的海苔片' }
+        },
+        {
+          id: 'kuaikuai',
+          name: '乖乖',
+          img: 'assets/foods/kuaikuai.webp',
+          bites: 7,
+          noiseRate: 30,
+          smellRate: 10,
+          unwrapNoise: 46,
+          crunchy: true,
+          baseScore: 1000,
+          desc: '包裝袋超吵！撐過拆封就海闊天空',
+          tags: ['📦 拆袋超吵', '💨 味道低'],
+          evidence: { id: 'ev_kuaikuai', title: '塞在粉筆槽裡的綠色乖乖袋', desc: '不知為何老師電腦從此沒當機過' }
+        }
+      ];
+
+      const SEATED_MATES = [
+        { id: 'nanshen',   pos: 'seat-left-top',  noiseFactor: 0.45, eatDur: 4.5, react: '「謝啦，真香。」' },
+        { id: 'clown',     pos: 'seat-left-bot',  noiseFactor: 1.35, eatDur: 5.2, react: '「卡滋卡滋！爽啦！」' },
+        { id: 'nushen',    pos: 'seat-right-top', noiseFactor: 0.65, eatDur: 4.8, react: '「哇～你對我真好！」' },
+        { id: 'fengji',    pos: 'seat-right-bot', noiseFactor: 0.55, eatDur: 4.2, react: '「咳…僅此一次喔！」', isMonitor: true }
+      ];
+
+      let selectedFood = FOODS[0];
+      let engine = null;
+      let unwrapped = false;
+      let unwrapVal = 0;
+      let lastSliderVal = 0;
+      let bitesDone = 0;
+      let currentBitePct = 0;
+      let isChewing = false;
+      let isHidden = false;
+      let chewSfxTimer = 0;
+      let fengjiWarnCooldown = 0;
+      let sharedMates = {}; // { mateId: { timer, risk, maxDur, noiseFactor } }
+      let affinityGains = {}; // { mateId: pts }
+      let sharedCount = 0;
+      let pendingStartAfterTut = false;
+
+      // DOM refs
+      const foodModal = document.getElementById('foodModal');
+      const foodList = document.getElementById('foodList');
+      const tutorialModal = document.getElementById('tutorialModal');
+      const classmatesLayer = document.getElementById('classmatesLayer');
+      const deskFoodStage = document.getElementById('deskFoodStage');
+      const deskFoodImg = document.getElementById('deskFoodImg');
+      const hiddenBanner = document.getElementById('hiddenBanner');
+      const unwrapBox = document.getElementById('unwrapBox');
+      const unwrapSlider = document.getElementById('unwrapSlider');
+      const unwrapPct = document.getElementById('unwrapPct');
+      const biteBox = document.getElementById('biteBox');
+      const biteFill = document.getElementById('biteFill');
+      const biteLeftText = document.getElementById('biteLeftText');
+      const hudBites = document.getElementById('hudBites');
+      const btnChew = document.getElementById('btnChew');
+      const chewSub = document.getElementById('chewSub');
+      const btnFan = document.getElementById('btnFan');
+      const btnHide = document.getElementById('btnHide');
+      const classroomStage = document.getElementById('classroomStage');
+
+      function spawnFloat(text) {
+        const el = document.createElement('div');
+        el.className = 'floating-fx';
+        el.textContent = text;
+        classroomStage.appendChild(el);
+        setTimeout(() => el.remove(), 900);
+      }
+
+      function renderFoodPicker() {
+        foodList.innerHTML = '';
+        FOODS.forEach((f) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'food-card';
+          btn.dataset.foodId = f.id;
+          btn.innerHTML =
+            '<img src="' + f.img + '" alt="' + f.name + '">' +
+            '<div class="food-meta">' +
+              '<div class="food-name-row"><strong>' + f.name + '</strong><span class="food-pts">' + f.bites + '口・' + f.baseScore + '分</span></div>' +
+              '<div class="food-desc">' + f.desc + '</div>' +
+              '<div class="food-tags"><span>' + f.tags[0] + '</span><span>' + f.tags[1] + '</span></div>' +
+            '</div>';
+          btn.onclick = () => {
+            SFX.click();
+            selectedFood = f;
+            foodModal.classList.add('hidden');
+            if (!Save.hasSeenTutorial('game01')) {
+              pendingStartAfterTut = true;
+              tutorialModal.classList.remove('hidden');
+            } else {
+              startRound();
+            }
+          };
+          foodList.appendChild(btn);
+        });
+      }
+
+      function renderClassmates() {
+        classmatesLayer.innerHTML = '';
+        SEATED_MATES.forEach((m) => {
+          const c = CAST[m.id];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'seat-mate ' + m.pos;
+          btn.id = 'mate_' + m.id;
+          btn.innerHTML =
+            '<div class="mate-bubble" id="bubble_' + m.id + '"></div>' +
+            '<div class="mate-risk-wrap" id="riskWrap_' + m.id + '"><div class="mate-risk-fill" id="riskFill_' + m.id + '"></div></div>' +
+            '<img src="' + c.img + '" alt="' + c.name + '">' +
+            '<span class="mate-tag">' + c.name + '</span>';
+          btn.onclick = () => tryShareWith(m);
+          classmatesLayer.appendChild(btn);
+        });
+      }
+
+      function mateSay(mateId, text, ms) {
+        const el = document.getElementById('bubble_' + mateId);
+        if (!el) return;
+        el.textContent = text;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), ms || 1700);
+      }
+
+      function setHidden(flag) {
+        if (!engine || engine.ended) return;
+        isHidden = !!flag;
+        if (isHidden) {
+          isChewing = false;
+          deskFoodImg.classList.remove('chewing');
+          SFX.hide();
+        }
+        deskFoodStage.classList.toggle('hidden-in-drawer', isHidden);
+        hiddenBanner.classList.toggle('show', isHidden);
+        btnHide.classList.toggle('active', isHidden);
+        btnHide.querySelector('span').textContent = isHidden ? '拿出來' : '藏！';
+        btnHide.querySelector('small').textContent = isHidden ? '點一下恢復' : '或往下滑';
+      }
+
+      function updateBiteUI() {
+        const left = Math.max(0, selectedFood.bites - bitesDone);
+        hudBites.textContent = bitesDone + '/' + selectedFood.bites;
+        biteLeftText.textContent = '剩 ' + left + ' 口';
+        biteFill.style.width = Math.min(100, currentBitePct).toFixed(0) + '%';
+      }
+
+      function finishUnwrap() {
+        if (unwrapped) return;
+        unwrapped = true;
+        unwrapVal = 100;
+        unwrapSlider.value = '100';
+        unwrapPct.textContent = '100%';
+        unwrapBox.style.display = 'none';
+        biteBox.style.display = 'flex';
+        btnChew.disabled = false;
+        chewSub.textContent = '按住不放';
+        SFX.share();
+        spawnFloat('✨ 拆開了！開吃！');
+      }
+
+      function tryShareWith(mateDef) {
+        if (!engine || engine.ended || engine.paused) return;
+        if (!unwrapped) {
+          showToast('先把包裝拆開才能分享給同學喔！');
+          return;
+        }
+        if (isHidden) {
+          showToast('食物還在抽屜裡，先拿出來再分享！');
+          return;
+        }
+        if (sharedMates[mateDef.id]) {
+          showToast(CAST[mateDef.id].name + ' 還在吃剛剛那口！');
+          return;
+        }
+        // Special comedic rule for 風紀股長
+        if (mateDef.isMonitor) {
+          if (selectedFood.id === 'chicken') {
+            SFX.share();
+            engine.suspicion = Math.max(0, engine.suspicion - 35);
+            affinityGains.fengji = (affinityGains.fengji || 0) + 12;
+            sharedCount++;
+            mateSay('fengji', '「…這塊炸雞我就先沒收了！（嚼）」', 2200);
+            spawnFloat('風紀股長 ♥♥（收買成功！）');
+            sharedMates.fengji = { timer: 4.0, maxDur: 4.0, risk: 15, noiseFactor: 0.45 };
+            document.getElementById('riskWrap_fengji').classList.add('active');
+            return;
+          } else {
+            SFX.cough();
+            engine.suspicion = Math.min(100, engine.suspicion + 18);
+            mateSay('fengji', '「上課吃東西還敢分我？！」', 1800);
+            showToast('風紀股長只對「炸雞」動搖…！');
+            return;
+          }
+        }
+
+        // Special reaction: 女神 hates stinky tofu
+        if (mateDef.id === 'nushen' && selectedFood.id === 'stinky_tofu') {
+          SFX.cough();
+          mateSay('nushen', '「天啊好臭！！拿遠一點！」', 2000);
+          engine.noise = Math.min(100, engine.noise + 22);
+          showToast('女神被臭豆腐燻到尖叫了！');
+          return;
+        }
+
+        SFX.share();
+        sharedCount++;
+        const pts = mateDef.id === 'clown' ? 9 : 10;
+        affinityGains[mateDef.id] = (affinityGains[mateDef.id] || 0) + pts;
+        mateSay(mateDef.id, mateDef.react, 2000);
+        spawnFloat('分享給 ' + CAST[mateDef.id].name + ' ♥');
+
+        // Sharing also shares 1 bite if player has >1 bite left
+        if (bitesDone < selectedFood.bites - 1) {
+          bitesDone++;
+          updateBiteUI();
+        }
+
+        sharedMates[mateDef.id] = {
+          timer: mateDef.eatDur,
+          maxDur: mateDef.eatDur,
+          risk: 18,
+          noiseFactor: mateDef.noiseFactor
+        };
+        const rw = document.getElementById('riskWrap_' + mateDef.id);
+        if (rw) rw.classList.add('active');
+      }
+
+      function startRound() {
+        BGM.play();
+        unwrapped = false;
+        unwrapVal = 0;
+        lastSliderVal = 0;
+        bitesDone = 0;
+        currentBitePct = 0;
+        isChewing = false;
+        isHidden = false;
+        sharedMates = {};
+        affinityGains = {};
+        sharedCount = 0;
+
+        deskFoodImg.src = selectedFood.img;
+        deskFoodStage.classList.remove('hidden-in-drawer');
+        hiddenBanner.classList.remove('show');
+        btnHide.classList.remove('active');
+        btnHide.querySelector('span').textContent = '藏！';
+        btnHide.querySelector('small').textContent = '或往下滑';
+        unwrapSlider.value = '0';
+        unwrapPct.textContent = '0%';
+        unwrapBox.style.display = 'block';
+        biteBox.style.display = 'none';
+        btnChew.disabled = true;
+        chewSub.textContent = '先拆開包裝';
+        updateBiteUI();
+        renderClassmates();
+
+        if (selectedFood.id === 'chicken') {
+          setTimeout(() => mateSay('fengji', '「那是…炸雞嗎？（吞口水）」', 2200), 1200);
+        }
+
+        engine = new window.ClassroomEngine({
+          gameId: 'game01',
+          duration: 75,
+          difficulty: 1,
+          onTick(dt, eng) {
+            // 1. Chewing logic
+            if (isChewing && unwrapped && !isHidden) {
+              currentBitePct += dt * 78; // ~1.3s per bite
+              eng.noise = Math.min(100, eng.noise + selectedFood.noiseRate * dt);
+              eng.smell = Math.min(100, eng.smell + selectedFood.smellRate * dt);
+              chewSfxTimer -= dt;
+              if (chewSfxTimer <= 0) {
+                selectedFood.crunchy ? SFX.crunch() : SFX.softChew();
+                chewSfxTimer = 0.28;
+              }
+              if (currentBitePct >= 100) {
+                currentBitePct = 0;
+                bitesDone++;
+                spawnFloat('😋 吃完第 ' + bitesDone + ' 口！');
+                updateBiteUI();
+                if (bitesDone >= selectedFood.bites) {
+                  handleVictory();
+                  return;
+                }
+              } else {
+                biteFill.style.width = Math.min(100, currentBitePct).toFixed(0) + '%';
+              }
+            }
+
+            // Passive smell when unwrapped and NOT hidden
+            if (unwrapped && !isHidden) {
+              eng.smell = Math.min(100, eng.smell + selectedFood.smellRate * 0.26 * dt);
+            }
+
+            // 2. Teacher danger checks
+            if (eng.isDangerous()) {
+              const patrolBoost = eng.state === 'PATROL' ? (1 + eng.patrolDepth * 0.9) : 1;
+              if (!isHidden) {
+                // Exposed food on desk while teacher is scanning/patrolling!
+                const rate = isChewing ? 135 : 78;
+                eng.suspicion = Math.min(100, eng.suspicion + rate * patrolBoost * dt);
+                if (isChewing && eng.suspicion >= 55) {
+                  eng.triggerCaught('老師回頭剛好看到你大口啃著' + selectedFood.name + '！', false);
+                  return;
+                }
+                if (eng.suspicion >= 100) {
+                  eng.triggerCaught('桌上的' + selectedFood.name + '來不及藏進抽屜，被班導一眼鎖定！', false);
+                  return;
+                }
+              } else if (eng.state === 'PATROL' && eng.patrolDepth > 0.65 && eng.smell >= 80) {
+                eng.suspicion = Math.min(100, eng.suspicion + 48 * dt);
+                if (eng.suspicion >= 100) {
+                  eng.triggerCaught('老師走到你旁邊聞到濃濃的' + selectedFood.name + '味，當場打開你抽屜！', false);
+                  return;
+                }
+              }
+            }
+
+            // 3. 風紀股長 monitors smell!
+            if (eng.smell >= 55) {
+              const monitorRate = selectedFood.id === 'chicken' ? 8 : 14;
+              eng.suspicion = Math.min(100, eng.suspicion + monitorRate * dt);
+              fengjiWarnCooldown -= dt;
+              if (fengjiWarnCooldown <= 0) {
+                mateSay('fengji', selectedFood.id === 'chicken' ? '「好香…不對，我在執勤！」' : '「誰在教室吃重口味的東西？！」', 1700);
+                fengjiWarnCooldown = 3.2;
+              }
+              if (eng.suspicion >= 100) {
+                eng.triggerCaught('風紀股長受不了' + selectedFood.name + '的味道，直接舉手向老師舉報！', false);
+                return;
+              }
+            }
+
+            // 4. Shared classmates 連坐 risk bars
+            for (const [mateId, st] of Object.entries(sharedMates)) {
+              st.timer -= dt;
+              if (eng.isDangerous()) {
+                st.risk = Math.min(100, st.risk + (34 * st.noiseFactor) * dt);
+              } else {
+                st.risk = Math.max(0, st.risk - 14 * dt);
+              }
+              const fillEl = document.getElementById('riskFill_' + mateId);
+              if (fillEl) {
+                fillEl.style.width = st.risk.toFixed(0) + '%';
+                fillEl.style.background = st.risk >= 70 ? '#e23838' : '#ff8c42';
+              }
+              if (st.risk >= 100) {
+                eng.triggerCaught('你分給' + CAST[mateId].name + '的' + selectedFood.name + '被老師抓包了，兩人一起連坐罰站！', true);
+                return;
+              }
+              if (st.timer <= 0) {
+                delete sharedMates[mateId];
+                const wrapEl = document.getElementById('riskWrap_' + mateId);
+                if (wrapEl) wrapEl.classList.remove('active');
+                mateSay(mateId, '「呼～吃完了，謝啦！」', 1400);
+              }
+            }
+          },
+          onTimeout() {
+            SFX.fail();
+            engine.showPunishModal('下課鐘響前沒吃完，' + selectedFood.name + '冷掉了還被老師順手沒收…！', false);
+          }
+        });
+
+        engine.start();
+      }
+
+      function handleVictory() {
+        isChewing = false;
+        deskFoodImg.classList.remove('chewing');
+        const timeBonus = Math.round(engine.timeLeft * 8);
+        const shareBonus = sharedCount * 160;
+        const stealthPenalty = Math.round(engine.suspicion * 2);
+        const totalScore = Math.max(500, selectedFood.baseScore + timeBonus + shareBonus - stealthPenalty);
+        const rank = totalScore >= 1400 ? 'S' : totalScore >= 1150 ? 'A' : 'B';
+
+        // Small ambient affinity for nearby clown if nobody was shared with
+        if (sharedCount === 0) {
+          affinityGains.clown = (affinityGains.clown || 0) + 4;
+        }
+
+        engine.showVictoryModal({
+          score: totalScore,
+          rank,
+          foodId: selectedFood.id,
+          summary: '你成功把整份「' + selectedFood.name + '」偷偷解決完畢！' + (sharedCount > 0 ? '還順手收買了 ' + sharedCount + ' 位同學。' : ''),
+          affinityGains,
+          evidence: selectedFood.evidence
+        });
+      }
+
+      // ===== Controls Wiring =====
+      // 1. Unwrap slider (dragging fast spikes noise!)
+      unwrapSlider.addEventListener('input', () => {
+        if (!engine || engine.ended || unwrapped) return;
+        if (isHidden) {
+          setHidden(false);
+        }
+        const val = Number(unwrapSlider.value);
+        const delta = Math.abs(val - lastSliderVal);
+        lastSliderVal = val;
+        unwrapVal = Math.max(unwrapVal, val);
+        unwrapPct.textContent = unwrapVal + '%';
+
+        // Fast dragging creates loud wrapper rustle!
+        const speedMult = delta > 10 ? 2.4 : delta > 5 ? 1.35 : 0.45;
+        engine.noise = Math.min(100, engine.noise + selectedFood.unwrapNoise * speedMult * 0.25);
+        if (delta > 3) SFX.rustle();
+
+        if (engine.isDangerous() && delta > 2) {
+          engine.suspicion = Math.min(100, engine.suspicion + 28);
+          if (engine.suspicion >= 80) {
+            engine.triggerCaught('老師正看著你，你還在那邊沙沙拆包裝！', false);
+            return;
+          }
+        }
+
+        if (unwrapVal >= 100) {
+          finishUnwrap();
+        }
+      });
+
+      // 2. Hold to chew
+      function startChew(e) {
+        if (e) e.preventDefault();
+        if (!engine || engine.ended || !unwrapped) return;
+        if (isHidden) setHidden(false);
+        isChewing = true;
+        deskFoodImg.classList.add('chewing');
+      }
+      function stopChew() {
+        isChewing = false;
+        deskFoodImg.classList.remove('chewing');
+      }
+      btnChew.addEventListener('pointerdown', startChew);
+      window.addEventListener('pointerup', stopChew);
+      window.addEventListener('pointercancel', stopChew);
+
+      // 3. Fan smell away
+      btnFan.addEventListener('click', () => {
+        if (!engine || engine.ended) return;
+        SFX.fan();
+        engine.smell = Math.max(0, engine.smell - 24);
+        engine.suspicion = Math.max(0, engine.suspicion - 6);
+        spawnFloat('💨 味道散了一些！');
+        if (engine.isDangerous() && !isHidden) {
+          engine.suspicion = Math.min(100, engine.suspicion + 14);
+        }
+      });
+
+      // 4. Fixed rightmost emergency 「藏！」 button
+      btnHide.addEventListener('click', () => {
+        if (!engine || engine.ended) return;
+        setHidden(!isHidden);
+      });
+
+      // 5. Swipe down on desk to hide instantly
+      let swipeStartY = null;
+      const deskLayer = document.getElementById('deskLayer');
+      deskLayer.addEventListener('pointerdown', (e) => {
+        if (e.target === unwrapSlider) return;
+        swipeStartY = e.clientY;
+      });
+      deskLayer.addEventListener('pointermove', (e) => {
+        if (swipeStartY === null) return;
+        if (e.clientY - swipeStartY > 36 && !isHidden) {
+          setHidden(true);
+          swipeStartY = null;
+        }
+      });
+      window.addEventListener('pointerup', () => { swipeStartY = null; });
+
+      // 6. Desktop keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (!engine || engine.ended) return;
+        if (e.code === 'Space' || e.code === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          if (!e.repeat) setHidden(!isHidden);
+        } else if (e.key === 'e' || e.key === 'E' || e.code === 'Enter') {
+          if (unwrapped && !e.repeat) startChew();
+        } else if (e.key === 'f' || e.key === 'F') {
+          if (!e.repeat) btnFan.click();
+        } else if (!unwrapped && (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D')) {
+          const next = Math.min(100, Number(unwrapSlider.value) + 8);
+          unwrapSlider.value = String(next);
+          unwrapSlider.dispatchEvent(new Event('input'));
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'e' || e.key === 'E' || e.code === 'Enter') {
+          stopChew();
+        }
+      });
+
+      // 7. HUD Home & Tutorial buttons
+      document.getElementById('btnBackHome').onclick = () => {
+        SFX.click();
+        location.href = 'index.html';
+      };
+
+      document.getElementById('btnHelp').onclick = () => {
+        SFX.click();
+        if (engine) engine.setPaused(true);
+        tutorialModal.classList.remove('hidden');
+      };
+
+      document.getElementById('btnTutDone').onclick = () => {
+        SFX.click();
+        Save.markTutorialSeen('game01');
+        tutorialModal.classList.add('hidden');
+        if (pendingStartAfterTut) {
+          pendingStartAfterTut = false;
+          startRound();
+        } else if (engine) {
+          engine.setPaused(false);
+        }
+      };
+
+      // Expose gentle test hooks for automated verification without cheating game logic
+      window.__sneakyGame01 = {
+        getEngine: () => engine,
+        getState: () => ({ unwrapped, bitesDone, isHidden, selectedFood: selectedFood.id })
+      };
+
+      renderFoodPicker();
+      renderClassmates();
+    })();
+  </script>
+</body>
+</html>

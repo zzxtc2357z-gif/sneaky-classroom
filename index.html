@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>課堂上偷偷摸摸</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c5b43'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%8D%97%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    .home-top-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px 4px;
+      gap: 6px;
+    }
+
+    .home-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gender-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--paper-card);
+      border: 2.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 2px 10px 2px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2.5px 0 var(--outline);
+    }
+
+    .gender-chip img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      border-radius: 50%;
+      background: var(--pastel-peach);
+    }
+
+    /* Blackboard header with peeking chibi classmates */
+    .board-header {
+      flex: 0 0 auto;
+      margin: 4px 12px 8px;
+      background: linear-gradient(180deg, #32664b 0%, #244d38 100%);
+      border: 5px solid #b57b43;
+      border-radius: 18px;
+      box-shadow: 0 5px 0 rgba(73, 55, 48, 0.25), inset 0 0 18px rgba(0,0,0,0.22);
+      padding: 12px 10px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .board-title {
+      margin: 0;
+      text-align: center;
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--chalk);
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .board-sub {
+      margin: 3px 0 6px;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(253, 250, 240, 0.86);
+      letter-spacing: 1px;
+    }
+
+    .chalk-tray {
+      height: 6px;
+      background: #9a6432;
+      margin: 0 -10px;
+      border-top: 2px solid #754922;
+    }
+
+    .peek-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      gap: 2px;
+      padding: 2px 2px 0;
+    }
+
+    .peek-mate {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      transition: transform 0.14s ease;
+    }
+
+    .peek-mate:active {
+      transform: translateY(-4px) scale(1.06);
+    }
+
+    .peek-hearts {
+      font-size: 10px;
+      line-height: 1;
+      color: #ff8e9e;
+      text-shadow: 0 1px 0 rgba(0,0,0,0.45);
+      min-height: 11px;
+      margin-bottom: -2px;
+    }
+
+    .peek-mate img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      object-position: bottom;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.28));
+      margin-bottom: -4px;
+    }
+
+    /* School timetable container */
+    .home-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 2px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .timetable-card {
+      background: var(--paper-card);
+      border: 3px solid var(--outline);
+      border-radius: 18px;
+      padding: 8px;
+      box-shadow: 0 4px 0 rgba(91, 67, 56, 0.16);
+    }
+
+    .timetable-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 6px;
+      border-bottom: 2px dashed #dcd2be;
+      margin-bottom: 7px;
+    }
+
+    .timetable-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .timetable-head span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .timetable-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .period-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 9px;
+      background: #fffcf3;
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink);
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.16);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .period-cell:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(91, 67, 56, 0.16);
+    }
+
+    .period-cell.playable {
+      background: linear-gradient(180deg, #fffdf2 0%, #fff0c7 100%);
+    }
+
+    .period-cell.wip {
+      background: #f6f2e8;
+      opacity: 0.85;
+    }
+
+    .period-cell.span-full {
+      grid-column: 1 / -1;
+    }
+
+    .period-icon {
+      font-size: 23px;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+
+    .period-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .period-num {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      line-height: 1.1;
+    }
+
+    .period-name {
+      font-size: 14.5px;
+      font-weight: 900;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .period-desc {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stamp-done {
+      position: absolute;
+      right: 7px;
+      top: 6px;
+      padding: 1px 6px;
+      border: 2px solid var(--stamp-red);
+      border-radius: 6px;
+      color: var(--stamp-red);
+      font-size: 10px;
+      font-weight: 900;
+      transform: rotate(-10deg);
+      background: rgba(255, 250, 245, 0.9);
+      letter-spacing: 1px;
+    }
+
+    .badge-wip {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e6dfd1;
+      color: #7c6d61;
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+
+    .random-btn {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 16.5px;
+      border-radius: 16px;
+    }
+
+    /* Bottom graduation countdown bar */
+    .grad-bar {
+      flex: 0 0 auto;
+      background: rgba(255, 252, 242, 0.96);
+      border-top: 3px solid var(--outline);
+      padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .grad-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .grad-label {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .grad-pips {
+      display: flex;
+      gap: 4px;
+    }
+
+    .grad-pip {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: #e6dcc8;
+      border: 1.5px solid var(--outline);
+    }
+
+    .grad-pip.done {
+      background: #f5b938;
+    }
+
+    /* Gender picker modal */
+    .gender-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .gender-opt {
+      background: #fffdf6;
+      border: 3px solid var(--outline);
+      border-radius: 18px;
+      padding: 12px 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      box-shadow: 0 4px 0 var(--outline);
+      transition: transform 0.1s ease;
+    }
+
+    .gender-opt:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--outline);
+    }
+
+    .gender-opt.boy { background: linear-gradient(180deg, #fffdf8 0%, #e7f0ff 100%); }
+    .gender-opt.girl { background: linear-gradient(180deg, #fffdf8 0%, #ffe8ee 100%); }
+
+    .gender-opt img {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+    }
+
+    .gender-opt strong {
+      font-size: 16px;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <div class="home-top-bar">
+      <button class="btn btn-sm" id="btnSound" aria-label="音效開關">🔊 音效開</button>
+      <div class="home-top-actions">
+        <button class="gender-chip" id="btnGenderSwitch" title="切換學生性別">
+          <img id="genderMiniImg" src="assets/characters/player_m.webp" alt="玩家頭像">
+          <span id="genderMiniText">男同學</span>
+        </button>
+        <button class="btn btn-sm" id="btnReset" title="重置進度">重置</button>
+      </div>
+    </div>
+
+    <!-- Blackboard Header -->
+    <header class="board-header">
+      <h1 class="board-title">課堂上偷偷摸摸</h1>
+      <p class="board-sub">老師轉身寫黑板，就是我的主場！</p>
+      <div class="peek-row" id="peekRow"></div>
+      <div class="chalk-tray"></div>
+    </header>
+
+    <!-- School Timetable + Random Button -->
+    <main class="home-body">
+      <section class="timetable-card" aria-label="本週課表">
+        <div class="timetable-head">
+          <h2>📋 今日課表</h2>
+          <span>點選任一節課開始偷摸</span>
+        </div>
+        <div class="timetable-grid" id="timetableGrid"></div>
+      </section>
+
+      <button class="btn btn-primary random-btn" id="btnRandomGame">
+        🎲 隨機分配一節課
+      </button>
+    </main>
+
+    <!-- Bottom Graduation Countdown Bar -->
+    <footer class="grad-bar">
+      <div class="grad-left">
+        <div class="grad-label" id="gradLabel">🎓 畢業倒數 0／7</div>
+        <div class="grad-pips" id="gradPips"></div>
+      </div>
+      <button class="btn btn-sm btn-green" id="btnEndingEntry" disabled>樹下紙條</button>
+    </footer>
+
+    <!-- First-Visit / Switch Gender Modal -->
+    <div class="modal-backdrop hidden" id="genderModal">
+      <div class="modal-card">
+        <h2 class="modal-title">歡迎來到三年二班！</h2>
+        <p class="modal-sub">先選擇你的學生外型（之後隨時都能在右上角切換）</p>
+        <div class="gender-grid">
+          <button class="gender-opt boy" id="pickBoy">
+            <img src="assets/characters/player_m.webp" alt="男同學">
+            <strong>男同學</strong>
+          </button>
+          <button class="gender-opt girl" id="pickGirl">
+            <img src="assets/characters/player_f.webp" alt="女同學">
+            <strong>女同學</strong>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ending Placeholder Modal -->
+    <div class="modal-backdrop hidden" id="endingModal">
+      <div class="modal-card">
+        <div style="font-size:36px;">🌳💌</div>
+        <h2 class="modal-title">畢業前夕・樹下的紙條</h2>
+        <p class="modal-sub">你已完成全部七節偷偷摸摸課程！畢業樹下結局與全收集隱藏劇情將於後續更新開放，敬請期待！</p>
+        <button class="btn btn-primary" id="btnCloseEnding">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    (function () {
+      const { CAST, GAMES, Save, SFX, BGM, showToast } = window.Sneaky;
+
+      BGM.init('bgm_home');
+
+      const peekRow = document.getElementById('peekRow');
+      const timetableGrid = document.getElementById('timetableGrid');
+      const btnSound = document.getElementById('btnSound');
+      const btnGenderSwitch = document.getElementById('btnGenderSwitch');
+      const genderMiniImg = document.getElementById('genderMiniImg');
+      const genderMiniText = document.getElementById('genderMiniText');
+      const btnReset = document.getElementById('btnReset');
+      const btnRandomGame = document.getElementById('btnRandomGame');
+      const gradLabel = document.getElementById('gradLabel');
+      const gradPips = document.getElementById('gradPips');
+      const btnEndingEntry = document.getElementById('btnEndingEntry');
+      const genderModal = document.getElementById('genderModal');
+      const endingModal = document.getElementById('endingModal');
+
+      function renderSoundBtn() {
+        const on = Save.isSoundOn();
+        btnSound.textContent = on ? '🔊 音效開' : '🔇 靜音';
+      }
+
+      function renderGenderChip() {
+        const g = Save.getGender();
+        genderMiniImg.src = g === 'f' ? 'assets/characters/player_f.webp' : 'assets/characters/player_m.webp';
+        genderMiniText.textContent = g === 'f' ? '女同學' : '男同學';
+      }
+
+      function renderPeekingClassmates() {
+        peekRow.innerHTML = '';
+        Object.values(CAST).forEach((mate) => {
+          const hearts = Save.affinityHearts(mate.id);
+          const heartStr = hearts > 0 ? '♥'.repeat(hearts) : '♡';
+          const btn = document.createElement('button');
+          btn.className = 'peek-mate';
+          btn.type = 'button';
+          btn.innerHTML =
+            '<span class="peek-hearts">' + heartStr + '</span>' +
+            '<img src="' + mate.img + '" alt="' + mate.name + '">';
+          btn.onclick = () => {
+            SFX.click();
+            showToast(mate.name + '：' + mate.quip, 2300);
+          };
+          peekRow.appendChild(btn);
+        });
+      }
+
+      function renderTimetable() {
+        timetableGrid.innerHTML = '';
+        GAMES.forEach((g, idx) => {
+          const cleared = Save.isCleared(g.id);
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'period-cell ' + (g.built ? 'playable' : 'wip') + (idx === GAMES.length - 1 ? ' span-full' : '');
+          cell.dataset.gameId = g.id;
+
+          let badge = '';
+          if (cleared) {
+            badge = '<span class="stamp-done">完成</span>';
+          } else if (!g.built) {
+            badge = '<span class="badge-wip">製作中</span>';
+          }
+
+          cell.innerHTML =
+            '<div class="period-icon">' + g.icon + '</div>' +
+            '<div class="period-info">' +
+              '<div class="period-num">' + g.period + '</div>' +
+              '<div class="period-name">' + g.title + '</div>' +
+              '<div class="period-desc">' + g.desc + '</div>' +
+            '</div>' +
+            badge;
+
+          cell.onclick = () => {
+            SFX.click();
+            if (g.built) {
+              location.href = g.href;
+            } else {
+              showToast(g.period + '「' + g.title + '」製作中，敬請期待！');
+            }
+          };
+          timetableGrid.appendChild(cell);
+        });
+      }
+
+      function renderGraduationBar() {
+        const count = Save.getClearedCount();
+        gradPips.innerHTML = '';
+        for (let i = 0; i < 7; i++) {
+          const pip = document.createElement('div');
+          pip.className = 'grad-pip' + (i < count ? ' done' : '');
+          gradPips.appendChild(pip);
+        }
+        if (count >= 7) {
+          gradLabel.textContent = '🌳 畢業前夕・樹下的紙條已開啟！';
+          btnEndingEntry.disabled = false;
+          btnEndingEntry.textContent = '打開紙條';
+        } else {
+          gradLabel.textContent = '🎓 畢業倒數 ' + count + '／7';
+          btnEndingEntry.disabled = true;
+          btnEndingEntry.textContent = '全破開啟';
+        }
+      }
+
+      function renderAll() {
+        renderSoundBtn();
+        renderGenderChip();
+        renderPeekingClassmates();
+        renderTimetable();
+        renderGraduationBar();
+      }
+
+      btnSound.onclick = () => {
+        const next = !Save.isSoundOn();
+        Save.setSound(next);
+        renderSoundBtn();
+        if (next) {
+          SFX.click();
+          BGM.play();
+        } else {
+          BGM.pause();
+        }
+      };
+
+      btnGenderSwitch.onclick = () => {
+        SFX.click();
+        genderModal.classList.remove('hidden');
+      };
+
+      document.getElementById('pickBoy').onclick = () => {
+        Save.setGender('m');
+        SFX.click();
+        BGM.play();
+        genderModal.classList.add('hidden');
+        renderGenderChip();
+        showToast('已選擇：男同學！');
+      };
+
+      document.getElementById('pickGirl').onclick = () => {
+        Save.setGender('f');
+        SFX.click();
+        BGM.play();
+        genderModal.classList.add('hidden');
+        renderGenderChip();
+        showToast('已選擇：女同學！');
+      };
+
+      btnReset.onclick = () => {
+        SFX.click();
+        if (confirm('確定要重置所有通關紀錄、好感與性別設定嗎？')) {
+          Save.reset();
+          renderAll();
+          genderModal.classList.remove('hidden');
+          showToast('進度已重置！');
+        }
+      };
+
+      btnRandomGame.onclick = () => {
+        SFX.click();
+        const picked = Save.pickRandomBuiltGame();
+        location.href = picked.href;
+      };
+
+      btnEndingEntry.onclick = () => {
+        SFX.click();
+        endingModal.classList.remove('hidden');
+      };
+
+      document.getElementById('btnCloseEnding').onclick = () => {
+        SFX.click();
+        endingModal.classList.add('hidden');
+      };
+
+      renderAll();
+
+      // First visit: prompt gender selection
+      if (!Save.load().gender) {
+        genderModal.classList.remove('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>
