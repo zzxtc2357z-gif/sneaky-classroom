@@ -122,18 +122,6 @@
     .cup-wrap .cup-img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 4px 3px rgba(60, 38, 22, 0.28)); }
     .cup-wrap .lid-hole { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
     .cup-wrap.pierced .lid-hole { display: block; }
-    .cup-wrap .cup-straw {
-      position: absolute;
-      left: 50%;
-      bottom: 84%;
-      width: 13px;
-      height: auto;
-      transform: translateX(-50%) rotate(8deg);
-      transform-origin: bottom center;
-      pointer-events: none;
-      display: none;
-    }
-    .cup-wrap.pierced .cup-straw { display: block; }
     .cup-wrap.wobbling { animation: cupWobble 0.12s infinite alternate; }
     .cup-wrap.steadied { filter: drop-shadow(0 0 8px rgba(90, 220, 130, 0.95)); }
     @keyframes cupWobble {
@@ -162,12 +150,47 @@
       left: 0; top: 0;
       width: 16px;
       height: 150px;
-      z-index: 22;
+      z-index: 30;
       cursor: grab;
       transform-origin: 50% 100%;
+      pointer-events: auto;
+      touch-action: none;
     }
-    .straw-free img { width: 100%; height: 100%; object-fit: fill; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(60,38,22,0.3)); }
-    .straw-free.hidden { display: none; }
+    .straw-free::before {
+      content: "";
+      position: absolute;
+      left: -40px;
+      top: -22px;
+      width: 96px;
+      height: 194px;
+      background: transparent;
+    }
+    .straw-free img { width: 100%; height: 100%; object-fit: fill; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(60,38,22,0.3)); -webkit-user-drag: none; user-select: none; }
+    .straw-free.attached {
+      left: 50%;
+      top: auto;
+      bottom: 90%;
+      width: 13px;
+      height: 128px;
+      z-index: auto;
+      pointer-events: none;
+    }
+    .straw-free.attached::before { display: none; }
+    .straw-flow {
+      position: absolute;
+      left: 30%;
+      width: 40%;
+      top: 4%;
+      bottom: 3%;
+      background: repeating-linear-gradient(0deg, rgba(174,105,49,0.95) 0 7px, rgba(255,240,210,0.95) 7px 12px);
+      background-size: 100% 38px;
+      border-radius: 4px;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .straw-free.flowing .straw-flow { opacity: 1; animation: strawFlow 0.45s linear infinite; }
+    .straw-free.flowing.fast .straw-flow { animation-duration: 0.22s; }
+    @keyframes strawFlow { from { background-position: 0 0; } to { background-position: 0 -38px; } }
 
     .tissue-pack {
       position: absolute;
@@ -366,6 +389,267 @@
     .drink-stats { display: flex; justify-content: center; gap: 8px; margin: 6px 0 4px; flex-wrap: wrap; }
     .drink-stats div { background: var(--pastel-peach); border: 2px solid var(--outline); border-radius: 12px; padding: 3px 10px; font-size: 12px; font-weight: 900; }
     .ach-badge { display: inline-block; margin: 4px 0; padding: 3px 12px; border-radius: 999px; border: 2px solid var(--outline); background: linear-gradient(180deg,#ffe27a,#f8c547); font-size: 12.5px; font-weight: 900; }
+
+    /* ===== fix1: 版面與文字 ===== */
+    .status-strip {
+      position: relative;
+      flex: 0 0 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 2px 8px;
+      background: #fff9eb;
+      border-bottom: 2px solid var(--outline);
+      z-index: 28;
+      overflow: hidden;
+    }
+    .status-strip .hint-pill {
+      position: static;
+      transform: none;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      padding: 0;
+      max-width: 100%;
+      font-size: 12px;
+      transition: opacity 0.15s ease;
+    }
+    .status-strip .drink-pill { display: none; }
+    .status-strip .smell-pill {
+      position: static;
+      padding: 0 6px;
+      font-size: 11px;
+      flex: 0 0 auto;
+    }
+    .feedback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: #fff9eb;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    .feedback.show { display: flex; }
+    .status-strip .bump-banner {
+      left: 0; right: 0; top: 0; bottom: 0;
+      transform: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 0;
+      font-size: 12px;
+      padding: 0;
+      z-index: 3;
+    }
+    .status-strip .bump-banner.show { display: flex; animation: none; }
+    .app-shell.dragging .status-strip .hint-pill { opacity: 0.65; }
+
+    .classroom-stage > .teacher-speech {
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 20px);
+      white-space: normal;
+      text-align: center;
+      z-index: 35;
+      pointer-events: none;
+    }
+    .app-shell .toast {
+      top: 49px;
+      bottom: auto;
+      max-width: 96%;
+      padding: 4px 12px;
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .classmates-layer { top: auto; bottom: calc(56% + 4px); height: 86px; overflow: hidden; }
+    .classmates-layer .seat-mate { pointer-events: none; width: 62px; }
+    .classmates-layer .seat-mate img { width: 54px; height: 54px; }
+    .mate-name { display: none; }
+    .drink-desk { height: 56%; overflow: visible; }
+
+    .desk-front { height: 9%; z-index: 3 !important; }
+    .drawer-zone {
+      left: 6px;
+      bottom: 5px;
+      width: 29%;
+      max-width: 138px;
+      transform: none;
+    }
+    .drawer-label {
+      left: 50%;
+      top: 3px;
+      width: 30px;
+      height: 21px;
+      padding: 0;
+      background: rgba(91,67,56,0.85);
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+    }
+    .drawer-label svg { width: 24px; height: 21px; }
+    .cup-tag, .puddle-timer { display: none !important; }
+
+    .mouth-zone {
+      bottom: 7px;
+      width: 112px;
+      height: 64px;
+      border: 3px solid #c95d72;
+      background: rgba(255, 241, 237, 0.93);
+      z-index: 23;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 rgba(91,67,56,0.25);
+      animation: mouthPulse 1.3s ease-in-out infinite;
+    }
+    .mouth-zone svg { width: 72px; height: 44px; overflow: visible; }
+    .mouth-zone.idle { animation: none; opacity: 0.75; }
+    .mouth-zone.hot, .mouth-zone.sipping {
+      background: #ffe28a;
+      border-color: #d98218;
+      border-style: solid;
+      box-shadow: 0 0 0 6px rgba(255, 211, 75, 0.55), 0 0 18px rgba(255, 190, 60, 0.8);
+      animation: none;
+      opacity: 1;
+    }
+    .mouth-zone.sipping .lip-inner { animation: lipSlurp 0.28s ease-in-out infinite alternate; transform-origin: 40px 30px; }
+    @keyframes mouthPulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(226, 100, 125, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(226, 100, 125, 0.08); }
+    }
+    @keyframes lipSlurp { from { transform: scaleY(1); } to { transform: scaleY(0.65); } }
+    .mouth-zone.behind { z-index: 12; }
+
+    .cup-wrap.snapped { z-index: 24; }
+
+    .side-gauge, .side-gauge.suction {
+      width: 100px;
+      height: 44px;
+      border-radius: 10px;
+      background: #fff1be;
+      box-shadow: 0 2px 0 rgba(91,67,56,0.3);
+      overflow: hidden;
+      z-index: 34;
+    }
+    .side-gauge .g-label {
+      left: 0; right: 0;
+      top: 2px;
+      transform: none;
+      text-align: center;
+      background: none;
+      border: 0;
+      padding: 0;
+      font-size: 11px;
+      line-height: 15px;
+      z-index: 2;
+    }
+    .side-gauge .g-fill, .side-gauge .g-limit, .side-gauge .zone-marks i { }
+    .side-gauge .g-fill {
+      left: 7px;
+      right: auto;
+      top: 22px;
+      bottom: auto;
+      height: 12px !important;
+      width: 0;
+      max-width: calc(100% - 14px);
+      border-radius: 4px;
+    }
+    .side-gauge::before {
+      content: "";
+      position: absolute;
+      left: 7px; right: 7px;
+      top: 22px;
+      height: 12px;
+      background: #eadfce;
+      border-radius: 4px;
+    }
+    .side-gauge .g-fill { z-index: 1; }
+    .side-gauge .g-limit {
+      right: auto;
+      top: 20px;
+      bottom: auto !important;
+      height: 16px;
+      width: 0;
+      border-top: 0;
+      border-left: 2.5px solid #c9352b;
+      z-index: 2;
+    }
+    .side-gauge .zone-marks { left: 7px; right: 7px; top: 22px; bottom: auto; height: 12px; z-index: 2; }
+    .side-gauge .zone-marks i { top: 0; bottom: 0 !important; right: auto; width: 0; border-top: 0; border-left: 1.5px solid rgba(91,67,56,0.55); }
+
+    .ghost-finger {
+      position: absolute;
+      left: 0; top: 0;
+      width: 34px; height: 41px;
+      z-index: 36;
+      pointer-events: none;
+      display: none;
+      filter: drop-shadow(0 2px 3px rgba(60,38,22,0.4));
+      margin-left: -16px;
+      margin-top: -3px;
+    }
+    .ghost-finger svg { width: 100%; height: 100%; }
+    .ghost-finger.show { display: block; }
+
+    .tissue-pack { top: 12%; }
+    .puddle { width: 132px; }
+
+    @media (max-height: 720px) {
+      .drink-desk { height: 62%; }
+      .classmates-layer { bottom: calc(62% + 2px); height: 64px; }
+      .classmates-layer .seat-mate img { width: 44px; height: 44px; }
+    }
+    @media (max-width: 380px) {
+      .hud-bar { gap: 4px; padding: 5px 5px; }
+      .hud-pill { padding: 2px 5px; font-size: 11px; }
+    }
+
+    .straw-free.attached { height: var(--attached-h, 124px); }
+    .straw-free.hidden { display: none; }
+    .desk-front { z-index: 3 !important; }
+    .cup-wrap.in-drawer { z-index: 11; }
+    .cup-wrap.lifting, .cup-wrap.snapped { z-index: 22; }
+    .mouth-zone { z-index: 23; }
+    .drawer-zone { z-index: 22 !important; }
+    .cup-wrap, .straw-free { -webkit-touch-callout: none; }
+    img { -webkit-user-drag: none; }
+    .classroom-stage .teacher-layer {
+      top: 32px !important;
+      transform-origin: 50% 0 !important;
+    }
+    .desk-surface-bg { z-index: 1; }
+    .drink-desk { isolation: isolate; }
+    .hud-meters { align-items: stretch; justify-content: center; }
+    .meter-label { line-height: 14px; flex: 0 0 auto; }
+    .hud-bar .hud-meters { overflow: visible; }
+    .app-shell .toast {
+      left: 8px; right: 8px;
+      width: auto;
+      max-width: none;
+      top: 48px;
+      height: 30px;
+      line-height: 22px;
+      transform: none;
+      border-radius: 8px;
+      padding: 4px 10px;
+    }
+    .app-shell .toast.show { transform: none; }
+    .classmates-layer .seat-mate { top: auto !important; bottom: 0; }
+    .classmates-layer .seat-mate.side-left:nth-child(1) { left: 3px !important; }
+    .classmates-layer .seat-mate.side-right:nth-child(2) { right: 3px !important; }
+    .classmates-layer .seat-mate:nth-child(3) { left: 17% !important; }
+    .classmates-layer .seat-mate:nth-child(4) { right: 17% !important; }
+    @media (max-height: 720px) {
+      .classroom-stage .teacher-sprite { width: 88px; }
+    }
+    .classroom-stage > .teacher-speech { width: max-content; line-height: 1.2; padding: 3px 10px; }
+    .app-shell.dragging .classroom-stage > .teacher-speech { opacity: 0; }
   </style>
 </head>
 <body>
@@ -391,6 +675,14 @@
       <button class="hud-icon-btn" id="btnHelp" title="玩法說明">?</button>
     </div>
 
+    <div class="status-strip" id="statusStrip">
+        <div class="hint-pill" id="hintPill">粗吸管拖到杯蓋，慢慢往下插</div>
+        <div class="drink-pill" id="drinkPill">已喝 0%</div>
+        <div class="smell-pill" id="smellPill">奶茶味</div>
+        <div class="feedback" id="feedback"></div>
+        <div class="bump-banner" id="bumpBanner">💥 撞桌子了！快按住杯子</div>
+    </div>
+
     <div class="classroom-stage" id="classroomStage">
       <img class="classroom-bg" src="assets/classroom/classroom_bg.webp" alt="教室背景">
       <div class="danger-vignette" id="dangerVignette"></div>
@@ -398,40 +690,37 @@
       <div class="teacher-layer" id="teacherLayer">
         <div class="teacher-eye-badge safe" id="teacherEyeBadge"><span>😌</span><span>閉眼・安全</span></div>
         <img class="teacher-sprite" id="teacherSprite" src="assets/characters/teacher_back.webp" alt="班導">
-        <div class="teacher-speech" id="teacherSpeech"></div>
       </div>
+      <div class="teacher-speech" id="teacherSpeech"></div>
 
       <div class="classmates-layer" id="classmatesLayer"></div>
-      <div class="bump-banner" id="bumpBanner">💥 隔壁撞到桌子！快按住杯子！</div>
 
       <div class="drink-desk" id="deskLayer">
         <div class="desk-surface-bg"></div>
         <img class="desk-hands-mini" src="assets/classroom/desk_hands.webp" alt="">
 
-        <div class="hint-pill" id="hintPill">把粗吸管拖到杯蓋上，慢慢往下插</div>
-        <div class="drink-pill" id="drinkPill">已喝 0%</div>
-        <div class="smell-pill" id="smellPill">🧋 奶茶味還沒散…</div>
 
         <div class="puddle" id="puddle"><img src="assets/drink/puddle.webp" alt="灑出的奶茶"><div class="puddle-timer" id="puddleTimer">快擦掉！</div></div>
 
         <div class="tissue-pack" id="tissuePack"><img src="assets/drink/tissue_pack.webp" alt="衛生紙"></div>
 
-        <div class="mouth-zone" id="mouthZone"><span>👄 嘴邊・按住吸</span></div>
+        <div class="mouth-zone" id="mouthZone" aria-label="嘴邊"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="lip-open" d="M8 25 Q23 23 31 15 Q36 10 40 17 Q44 10 49 15 Q57 23 72 25 Q58 43 40 43 Q22 43 8 25Z" fill="#ffb3bd" stroke="#5b4338" stroke-width="3" stroke-linejoin="round"/><path class="lip-inner" d="M13 25 Q40 29 67 25 Q55 36 40 37 Q25 36 13 25Z" fill="#8b3f43" stroke="#5b4338" stroke-width="2" stroke-linejoin="round"/></svg></div>
 
         <div class="cup-wrap locked" id="cupWrap">
           <canvas id="cupCanvas" width="208" height="320"></canvas>
-          <img class="cup-straw" src="assets/drink/straw.webp" alt="">
           <img class="cup-img" src="assets/drink/cup.webp" alt="珍奶杯">
           <img class="lid-hole" src="assets/drink/lid_pierced.webp" alt="">
           <div class="cup-tag" id="cupTag">封膜珍奶</div>
         </div>
 
-        <div class="straw-free" id="strawFree"><img src="assets/drink/straw.webp" alt="粗吸管"></div>
+        <div class="straw-free" id="strawFree"><img src="assets/drink/straw.webp" alt="粗吸管" draggable="false"><div class="straw-flow"></div></div>
 
         <div class="desk-front"></div>
-        <div class="drawer-zone" id="drawerZone"><img src="assets/drink/drawer.webp" alt="抽屜"><div class="drawer-label">抽屜・拖進來藏好</div></div>
+        <div class="drawer-zone" id="drawerZone"><img src="assets/drink/drawer.webp" alt="抽屜"><div class="drawer-label" aria-hidden="true"><svg viewBox="0 0 40 28"><path d="M20 3 V20 M12 13 L20 21 L28 13" fill="none" stroke="#fff8e6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
 
         <div class="tissue-drag" id="tissueDrag"><img src="assets/drink/tissue.webp" alt="衛生紙"></div>
+
+        <div class="ghost-finger" id="ghostFinger" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M15 27 V8 Q15 3 19 3 Q23 3 23 8 V21 Q25 17 28 19 Q31 17 33 21 Q38 20 38 26 V34 Q38 45 27 46 H23 Q15 46 11 39 L4 29 Q2 25 6 23 Q9 22 15 27Z" fill="#fffdf6" stroke="#5b4338" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 
         <div class="side-gauge" id="forceGauge"><div class="g-label">力道</div><div class="g-fill" id="forceFill"></div><div class="g-limit" id="forceLimit"></div></div>
         <div class="side-gauge suction" id="suctionGauge"><div class="g-label" id="suctionLabel">吸力</div><div class="g-fill" id="suctionFill"></div><div class="zone-marks"><i style="bottom:33%"></i><i style="bottom:66%"></i></div></div>
@@ -443,9 +732,9 @@
         <div style="font-size:12px;font-weight:900;color:#a04a2a;">第三節・喝飲料（試玩版）</div>
         <h2 class="modal-title">🧋 偷喝珍奶小抄</h2>
         <div class="tut-step"><strong>1. 插吸管</strong>按住粗吸管，拖到杯蓋上往下插。插太快會「啵」一聲！慢慢往下、同時左右輕輕晃比較安靜。旁邊的力道條超過紅線就會啵。</div>
-        <div class="tut-step"><strong>2. 喝</strong>按住杯子往下拖到「嘴邊」，停在那裡按住不放就是在吸。旁邊的吸力條越久越強：綠→黃→紅。紅色喝得快，但珍珠可能噴出去或發出「咻嚕」。放開手，杯子會回到桌下半藏。</div>
+        <div class="tut-step"><strong>2. 喝</strong>按住杯子往下拖到下方的嘴唇，杯子會自動吸附並開始吸。旁邊的吸力條越久越強：綠→黃→紅。紅色喝得快，但珍珠可能噴出去或發出「咻嚕」。放開手，杯子會回到桌下半藏。</div>
         <div class="tut-step"><strong>3. 杯底陷阱</strong>剩不到一成時水位線會閃，這時只能一下一下短吸，吸太久會「嗶嚕嚕嚕」！</div>
-        <div class="tut-step"><strong>4. 藏與意外</strong>把杯子拖進最下面的抽屜可以完全藏好，但杯子很滿時拖太快會灑。隔壁撞桌子時畫面會晃，快按住杯子扶穩！小灑要從衛生紙包拖出衛生紙來回擦掉。</div>
+        <div class="tut-step"><strong>4. 藏與意外</strong>把杯子拖進左下角的抽屜可以完全藏好，但杯子很滿時拖太快會灑。隔壁撞桌子時畫面會晃，快按住杯子扶穩！小灑要從衛生紙包拖出衛生紙來回擦掉。</div>
         <div class="tut-step"><strong>5. 成績</strong>喝到三成以上才算過關；三～六成 B、六～九成 A、九成以上且沒有見底聲 S。全部喝光又沒聲音可拿隱藏成就「一滴不剩」。</div>
         <button class="btn btn-primary" style="width:100%;margin-top:8px;" id="btnTutDone">懂了，開始偷喝！</button>
       </div>
@@ -470,7 +759,7 @@
         strawPopSpeed: 620,        // px/s，滑鼠；向下插入速度超過就「啵」
         touchLoosen: 1.2,          // 觸控放寬兩成
         strawWiggleRelief: 1.18,   // 左右晃動時門檻再放寬
-        strawInsertDist: 64,       // 吸管尖端要往下推進的距離
+        strawInsertDist: 50,       // 吸管尖端要往下推進的距離
         strawNoiseSpeed: 300,      // 超過這個速度開始有摩擦聲
         greenEnd: 0.9,             // 吸力條：按住幾秒內是綠色
         yellowEnd: 1.9,            // 幾秒內是黃色，之後紅色
@@ -479,7 +768,7 @@
         pearlChance: 0.3,
         loudChance: 0.3,
         lowLevel: 0.10,
-        shortTap: 0.45,            // 低水位時，單次按住超過這麼久就見底聲
+        shortTap: 0.75,            // 低水位時，單次按住超過這麼久就見底聲
         hideFastSpeed: 950,        // 藏杯子時的速度上限（滑鼠）
         hideFullLevel: 0.5,        // 剩超過一半才算「很滿」
         wobbleWindow: 0.6,
@@ -618,30 +907,50 @@
 
       // ===== 版面 =====
       const L = {};
+      const feedback = document.getElementById('feedback');
+      const ghostFinger = document.getElementById('ghostFinger');
+      const appShell = document.querySelector('.app-shell');
+      let feedbackTimer = 0;
+      let strawAngle = 12;
+      const GHOST_KEY = 'sneaky_game03_drink_demo_v1';
+      let ghostSeen = false;
+      try { ghostSeen = localStorage.getItem(GHOST_KEY) === '1'; } catch (err) {}
+      let ghostTime = -1;
+      function endGhost() {
+        ghostTime = -1;
+        ghostSeen = true;
+        ghostFinger.classList.remove('show');
+        try { localStorage.setItem(GHOST_KEY, '1'); } catch (err) {}
+      }
+
       function layout() {
         const r = desk.getBoundingClientRect();
         L.w = r.width; L.h = r.height;
-        L.cupW = Math.min(104, L.w * 0.27);
-        L.cupH = L.cupW * 160 / 104;
+        L.cupW = Math.min(104, L.w * 0.265);
+        L.cupH = Math.min(L.cupW * 160 / 104, Math.max(110, L.h * 0.43));
+        L.cupW = L.cupH * 104 / 160;
         cupWrap.style.width = L.cupW + 'px';
         cupWrap.style.height = L.cupH + 'px';
         L.deskTop = L.h * 0.09;
-        L.frontTop = L.h * 0.88;
+        L.frontTop = L.h * 0.91;
         L.cx = L.w * 0.5;
-        // 杯子放在桌上：底部在桌前緣上方
-        L.deskPos = { x: L.cx - L.cupW / 2, y: L.h * 0.2 };
-        // 半藏：杯子下半部被桌前緣擋住
-        L.halfPos = { x: L.cx - L.cupW / 2, y: L.frontTop - L.cupH * 0.62 };
-        L.drawerPos = { x: L.cx - L.cupW / 2, y: L.h - L.cupH * 0.36 };
         const mz = mouthZone.getBoundingClientRect();
         L.mouth = { x: mz.left - r.left, y: mz.top - r.top, w: mz.width, h: mz.height };
         const dz = drawerZone.getBoundingClientRect();
         L.drawer = { x: dz.left - r.left, y: dz.top - r.top, w: dz.width, h: dz.height };
-        L.deskPos = { x: L.cx - L.cupW / 2, y: Math.max(L.deskTop + 24, L.mouth.y - L.cupH - L.h * 0.035) };
-        L.strawHome = { x: L.w * 0.80, y: L.deskPos.y + L.cupH * 0.08 };
-        if (!S.inserted) { S.strawX = L.strawHome.x; S.strawY = L.strawHome.y; }
+        L.deskPos = { x: L.cx - L.cupW / 2, y: Math.max(L.deskTop + 20, L.mouth.y - L.cupH - Math.min(110, Math.max(78, L.h * 0.23))) };
+        L.halfPos = { x: L.w - L.cupW - 5, y: L.frontTop - L.cupH * 0.60 };
+        L.drawerPos = { x: L.drawer.x + L.drawer.w / 2 - L.cupW / 2, y: L.h - L.cupH * 0.36 };
+        L.strawHome = { x: L.w - 59, y: L.deskPos.y + L.cupH * 0.08 };
+        L.attachedH = L.h < 390 ? 100 : 116;
+        strawFree.style.setProperty('--attached-h', L.attachedH + 'px');
+        if (!S.inserted && !(S.drag && S.drag.kind === 'straw')) {
+          S.strawX = L.strawHome.x; S.strawY = L.strawHome.y;
+          S.restDepth = 0; S.strawResting = false; strawAngle = 12;
+        }
         placeCupByMode();
         renderStraw();
+        renderCup();
       }
 
       function placeCupByMode() {
@@ -655,25 +964,42 @@
       }
       function mouthCupPos() {
         if (!L.mouth) return null;
-        return { x: L.mouth.x + L.mouth.w / 2 - L.cupW / 2, y: L.mouth.y + L.mouth.h * 0.55 - L.cupH };
+        return { x: L.mouth.x + L.mouth.w / 2 - L.cupW / 2, y: L.mouth.y - L.cupH + 2 };
       }
 
       function renderCup() {
-        let rot = S.tilt;
+        const snapped = !!(S.drag && S.drag.kind === 'cup' && S.drag.snapped);
+        let rot = snapped ? 0 : S.tilt;
         cupWrap.style.transform = 'translate(' + S.cupX.toFixed(1) + 'px,' + S.cupY.toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
         cupWrap.classList.toggle('in-drawer', S.cupMode === 'drawer');
         cupWrap.classList.toggle('locked', !S.inserted);
         cupWrap.classList.toggle('pierced', S.inserted);
-        let tag = '';
-        if (!S.inserted) tag = '封膜珍奶';
-        else if (S.cupMode === 'drawer') tag = '藏在抽屜';
-        else if (S.cupMode === 'half') tag = '半藏';
-        cupTag.textContent = tag;
-        cupTag.style.display = tag ? '' : 'none';
+        cupWrap.classList.toggle('snapped', snapped);
+        cupWrap.classList.toggle('lifting', !!(S.drag && S.drag.kind === 'cup' && !snapped));
+        if (S.cupMode === 'half' || S.cupMode === 'drawer') {
+          const cut = Math.max(0, S.cupY + L.cupH - (S.cupMode === 'drawer' ? L.drawer.y + L.drawer.h * 0.55 : L.frontTop));
+          cupWrap.style.clipPath = 'inset(-240px -60px ' + cut.toFixed(1) + 'px -60px)';
+        } else {
+          cupWrap.style.clipPath = '';
+        }
+        cupTag.textContent = '';
+        renderStraw();
       }
       function renderStraw() {
-        strawFree.style.transform = 'translate(' + S.strawX.toFixed(1) + 'px,' + S.strawY.toFixed(1) + 'px) rotate(18deg)';
-        strawFree.classList.toggle('hidden', S.inserted);
+        const cupImg = cupWrap.querySelector('.cup-img');
+        if (S.inserted) {
+          if (strawFree.parentNode !== cupWrap) cupWrap.insertBefore(strawFree, cupImg);
+          strawFree.classList.add('attached');
+          strawFree.style.transform = 'translateX(-50%) rotate(5deg)';
+        } else {
+          if (strawFree.parentNode !== desk) desk.insertBefore(strawFree, desk.querySelector('.desk-front'));
+          strawFree.classList.remove('attached');
+          strawFree.style.transform = 'translate(' + S.strawX.toFixed(1) + 'px,' + S.strawY.toFixed(1) + 'px) rotate(' + strawAngle + 'deg)';
+        }
+        strawFree.classList.remove('hidden');
+        const flowing = !!(S.inserted && S.sipActive && running() && !S.puddle);
+        strawFree.classList.toggle('flowing', flowing);
+        strawFree.classList.toggle('fast', flowing && S.suction >= TUNE.greenEnd);
       }
 
       // ===== 杯子畫布：奶茶液面、珍珠、吸管 =====
@@ -754,14 +1080,11 @@
         return { x: e.clientX - r.left, y: e.clientY - r.top };
       }
       function floatText(text, x, y, color) {
-        const el = document.createElement('div');
-        el.className = 'float-pop';
-        el.textContent = text;
-        if (color) el.style.color = color;
-        el.style.left = x + 'px';
-        el.style.top = y + 'px';
-        desk.appendChild(el);
-        setTimeout(() => el.remove(), 1000);
+        feedback.textContent = text;
+        feedback.style.color = color || '#c9352b';
+        feedback.classList.add('show');
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => feedback.classList.remove('show'), 1200);
       }
       function addNoise(amount, label) {
         if (!engine) return;
@@ -770,7 +1093,7 @@
         const a = masked ? amount * 0.4 : amount;
         engine.noise = Math.min(100, engine.noise + a);
         S.noiseTotal += a;
-        if (label) floatText(label + (masked ? '（粉筆聲蓋住了）' : ''), S.cupX + L.cupW / 2, S.cupY - 26, masked ? '#3ea86b' : undefined);
+        if (label) floatText(label + (masked ? '（粉筆聲蓋住）' : ''), S.cupX + L.cupW / 2, S.cupY - 26, masked ? '#3ea86b' : undefined);
         if (engine.isDangerous() && a >= 8) {
           engine.suspicion = Math.min(100, engine.suspicion + a * 0.9);
         }
@@ -781,78 +1104,191 @@
 
       function cupCenter() { return { x: S.cupX + L.cupW / 2, y: S.cupY + L.cupH / 2 }; }
       function inMouth() {
-        const c = cupCenter();
-        const m = L.mouth;
-        const lip = S.cupY + L.cupH; // 杯口（含吸管）對到嘴邊附近才算
-        return c.x > m.x - 30 && c.x < m.x + m.w + 30 && lip > m.y - 14 && lip < m.y + m.h + 84;
+        if (S.drag && S.drag.kind === 'cup') return !!S.drag.snapped;
+        return S.cupMode === 'mouth';
       }
       function overDrawer() {
-        const d = L.drawer;
-        const bottom = S.cupY + L.cupH;
-        const cx = S.cupX + L.cupW / 2;
-        if (inMouth()) return false;
-        return cx > d.x - 20 && cx < d.x + d.w + 20 && bottom > d.y + d.h * 0.45;
+        if (S.drag && S.drag.kind === 'cup') return !!S.drag.drawer;
+        return false;
       }
 
-      // ===== 吸管 =====
+      // ===== 量條：放在操作物旁邊，避開手指與其他物件 =====
+      function placeSideGauge(el, x, y, w, h, d, isStraw) {
+        const gw = 100, gh = 44;
+        const px = d ? d.lastX : -100, py = d ? d.lastY : -100;
+        const candidates = [];
+        const ys = isStraw ? [y + 18, y + 55, y + 90, y - 30] : [y + 12, y + 45, y + 78, y - gh - 8];
+        for (const side of [-1, 1]) {
+          for (const yy of ys) {
+            candidates.push({ x: side > 0 ? x + w + 10 : x - gw - 10, y: yy, side });
+          }
+        }
+        // 吸管旁放不下時，改放在杯子外側
+        if (isStraw) {
+          candidates.push({ x: S.cupX - gw - 10, y: S.cupY + 5, side: -1 });
+          candidates.push({ x: S.cupX + L.cupW + 10, y: S.cupY + 5, side: 1 });
+        }
+        function area(a, b) {
+          return Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+                 Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+        }
+        let best = null, bestScore = Infinity;
+        candidates.forEach((c, i) => {
+          const box = { x: c.x, y: c.y, w: gw, h: gh };
+          let score = i * 0.2;
+          if (c.x < 4 || c.x + gw > L.w - 4 || c.y < -8 || c.y + gh > L.h - 4) score += 100000;
+          score += area(box, { x: S.cupX - 3, y: S.cupY - 3, w: L.cupW + 6, h: L.cupH + 6 }) * 20;
+          score += area(box, { x: L.mouth.x, y: L.mouth.y, w: L.mouth.w, h: L.mouth.h }) * 20;
+          score += area(box, L.drawer) * 20;
+          if (S.puddle) score += area(box, puddleRect()) * 20;
+          score += area(box, { x: px - 25, y: py - 18, w: 50, h: 65 }) * 10;
+          const sr = strawFree.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+          score += area(box, { x: sr.left - dr.left, y: sr.top - dr.top, w: sr.width, h: sr.height }) * 5;
+          if (d && d.gaugeIndex === i) score -= 80;
+          if (!isStraw && c.side === 1) score -= 8;
+          if (score < bestScore) { bestScore = score; best = c; c.index = i; }
+        });
+        if (d) d.gaugeIndex = best.index;
+        el.style.left = Math.round(best.x) + 'px';
+        el.style.top = Math.round(best.y) + 'px';
+      }
+
+      // ===== 吸管：整個遊戲只有一個 strawFree 元素 =====
       function strawTip() {
-        // 旋轉 18 度，尖端在底部中央
-        return { x: S.strawX + 8 + 0, y: S.strawY + strawFree.offsetHeight };
+        return { x: S.strawX + 8, y: S.strawY + 150 };
       }
       function lidTarget() {
         return { x: S.cupX + L.cupW / 2, y: S.cupY + L.cupH * 0.075 };
       }
 
       function startStraw(e, p) {
+        const tip = strawTip();
+        // 以同一個尖端為基準拉直後再拖曳
+        strawAngle = 0;
+        const wasInserting = !!S.strawResting;
         S.drag = {
           kind: 'straw', id: e.pointerId, touch: isTouch(e),
-          ox: p.x - S.strawX, oy: p.y - S.strawY,
+          ox: p.x - tip.x, oy: p.y - tip.y,
           lastX: p.x, lastY: p.y, lastT: performance.now(),
-          speed: 0, peak: 0, dir: 0, wiggles: 0, lastDirChangeX: p.x,
-          inserting: false, insertStartTipY: 0, depth: 0, popped: false, tol: tol(e)
+          speed: 0, samples: [{ t: performance.now(), y: p.y }],
+          dir: 0, wiggles: 0, extremeX: p.x,
+          inserting: wasInserting, depth: wasInserting ? (S.restDepth || 0) : 0,
+          startDepth: wasInserting ? (S.restDepth || 0) : 0,
+          snapX: p.x, snapY: p.y,
+          popped: !!S.partialPopped, pushing: !!S.strawResting && (S.restDepth || 0) > 0, tol: tol(e)
         };
+        renderStraw();
         forceGauge.classList.add('show');
+        updateForceGauge(S.drag);
+      }
+
+      function setStrawTip(x, y) {
+        S.strawX = x - 8;
+        S.strawY = y - 150;
       }
 
       function moveStraw(p, now) {
         const d = S.drag;
-        const dt = Math.max(0.008, (now - d.lastT) / 1000);
-        const dx = p.x - d.lastX, dy = p.y - d.lastY;
-        S.strawX = p.x - d.ox;
-        S.strawY = p.y - d.oy;
-        const tip = strawTip();
         const lid = lidTarget();
-        const overLid = Math.abs(tip.x - lid.x) < L.cupW * 0.42 && tip.y > lid.y - 26 && tip.y < lid.y + L.cupH * 0.5;
-        const vy = dy / dt;
-        // 平滑速度
-        // 以瞬時速度為主，突然用力一插也抓得到
-        d.speed = Math.max(Math.max(0, vy) * 0.9, d.speed * 0.5 + Math.max(0, vy) * 0.5);
-        if (overLid && dy > 0) {
-          if (!d.inserting) { d.inserting = true; }
-          d.depth += dy;
-          if (d.speed > d.peak) d.peak = d.speed;
-          // 左右晃動
-          if (Math.abs(dx) > 1.2) {
-            const nd = dx > 0 ? 1 : -1;
-            if (d.dir !== 0 && nd !== d.dir && Math.abs(p.x - d.lastDirChangeX) > 5) {
-              d.wiggles++;
-              d.lastDirChangeX = p.x;
+        const raw = { x: p.x - d.ox, y: p.y - d.oy };
+        const prevRawY = d.lastY - d.oy;
+        const dy = p.y - d.lastY;
+
+        let justSnapped = false;
+        if (d.inserting) {
+          const awayX = Math.abs(raw.x - lid.x) > 100 * d.tol;
+          const awayY = p.y - d.snapY < -65 * d.tol;
+          if (awayX || awayY) {
+            d.inserting = false;
+            d.depth = 0;
+            d.gaugeIndex = undefined;
+            d.detached = true;
+          }
+        }
+        // 拉離杯蓋後，要先離開吸附範圍才能再次吸附
+        const dist = Math.hypot(raw.x - lid.x, raw.y - lid.y);
+        const radius = 40 * d.tol;
+        if (d.detached && dist > radius + 15) d.detached = false;
+
+        if (!d.inserting && !d.detached) {
+          const crossed = Math.abs(raw.x - lid.x) <= radius &&
+            prevRawY <= lid.y && raw.y > lid.y;
+          if (dist <= radius || crossed) {
+            d.inserting = true;
+            justSnapped = true;
+            d.snapX = p.x;
+            d.snapY = p.y;
+            d.startDepth = crossed && dist > radius ? Math.min(TUNE.strawInsertDist, raw.y - lid.y) : 0;
+            d.depth = d.startDepth;
+            d.pushing = !!d.startDepth;
+            d.samples = [{ t: now - Math.min(100, Math.max(16, now - d.lastT)), y: d.lastY }];
+            if (!d.pushing) d.samples = [{ t: now, y: p.y }];
+          }
+        }
+
+        // 吸附後若還沒開始插入，向上微調會更新起點
+        if (d.inserting && !justSnapped && d.depth <= 0 && dy < 0) {
+          d.snapY = p.y;
+          d.startDepth = 0;
+          d.pushing = false;
+        }
+
+        if (d.inserting) {
+          if (!d.pushing && !justSnapped && dy > 0) {
+            d.pushing = true;
+            d.speed = 0;
+            d.samples = [{ t: Math.max(d.lastT, now - 40), y: d.lastY }];
+          }
+          d.depth = Math.max(0, d.startDepth + p.y - d.snapY);
+          setStrawTip(lid.x, lid.y + d.depth * 0.65);
+        } else {
+          setStrawTip(raw.x, raw.y);
+        }
+
+        // 取最近約 120 毫秒的淨位移，忽略單次觸控跳躍
+        let a = d.samples;
+        if (a.length && now - a[a.length - 1].t > 160) {
+          a = d.samples = [{ t: now - 90, y: d.lastY }];
+        }
+        a.push({ t: now, y: p.y });
+        while (a.length > 2 && now - a[1].t >= 120) a.shift();
+        const first = a[0];
+        const span = Math.max(60, now - first.t);
+        const measured = Math.max(0, (p.y - first.y) / (span / 1000));
+        if (d.inserting && d.pushing) d.speed = measured;
+        else d.speed *= 0.5;
+
+        if (d.inserting) {
+          // 左右晃至少 6px 才算一次，避免手震被當成方向改變
+          if (d.dir === 0) {
+            if (Math.abs(p.x - d.extremeX) >= 6) {
+              d.dir = p.x > d.extremeX ? 1 : -1;
+              d.extremeX = p.x;
             }
-            d.dir = nd;
+          } else if ((p.x - d.extremeX) * d.dir > 0) {
+            d.extremeX = p.x;
+          } else if (Math.abs(p.x - d.extremeX) >= 6) {
+            d.dir *= -1;
+            d.wiggles++;
+            d.extremeX = p.x;
           }
+
           const limit = TUNE.strawPopSpeed * d.tol * (d.wiggles >= 2 ? TUNE.strawWiggleRelief : 1);
-          if (d.speed > TUNE.strawNoiseSpeed * d.tol) {
-            engine.noise = Math.min(100, engine.noise + 0.25);
+          if (d.depth > 0 && d.speed > TUNE.strawNoiseSpeed * d.tol) {
+            engine.noise = Math.min(100, engine.noise + 0.15);
           }
-          if (!d.popped && d.peak > limit) {
+          if (!d.popped && d.depth > 0 && d.speed > limit) {
             d.popped = true;
+            S.partialPopped = true;
             S.pops++;
             SFX.strawPop();
             addNoise(34, '啵！');
           }
-          if (d.depth >= TUNE.strawInsertDist) finishInsert(d);
-        } else if (!overLid) {
-          d.speed *= 0.8;
+          d.lastX = p.x; d.lastY = p.y; d.lastT = now;
+          if (d.depth >= TUNE.strawInsertDist) {
+            finishInsert(d);
+            return;
+          }
         }
         d.lastX = p.x; d.lastY = p.y; d.lastT = now;
         renderStraw();
@@ -863,27 +1299,29 @@
         const limit = TUNE.strawPopSpeed * d.tol * (d.wiggles >= 2 ? TUNE.strawWiggleRelief : 1);
         const maxShow = TUNE.strawPopSpeed * 1.6;
         const pct = Math.min(100, d.speed / maxShow * 100);
-        forceFill.style.height = pct + '%';
+        forceFill.style.width = (pct / 100 * 86) + 'px';
         forceFill.style.background = d.speed > limit ? '#e24a42' : d.speed > limit * 0.7 ? '#f0a429' : '#3ea86b';
-        forceLimit.style.bottom = (limit / maxShow * 100) + '%';
-        // 放在吸管旁邊
-        let gx = S.strawX + 30;
-        if (gx + 20 > L.w) gx = S.strawX - 30;
-        forceGauge.style.left = gx + 'px';
-        forceGauge.style.top = Math.max(4, S.strawY + 10) + 'px';
+        forceLimit.style.left = (7 + Math.min(1, limit / maxShow) * 86) + 'px';
+        if (d.inserting) {
+          placeSideGauge(forceGauge, S.cupX, S.cupY, L.cupW, L.cupH, d, false);
+        } else {
+          placeSideGauge(forceGauge, S.strawX, S.strawY, 16, 150, d, true);
+        }
       }
 
       function finishInsert(d) {
         S.inserted = true;
+        S.strawResting = false;
+        S.restDepth = 0;
+        S.partialPopped = false;
         forceGauge.classList.remove('show');
         S.drag = null;
-        renderStraw();
         if (!d.popped) {
           SFX.strawPop();
-          floatText('插好了，安靜無聲', S.cupX + L.cupW / 2, S.cupY - 26, '#3ea86b');
+          floatText('插好了，安靜無聲', 0, 0, '#278853');
         }
-        hintPill.textContent = '把杯子拖到下面「嘴邊」，按住不放就開始吸';
         renderCup();
+        renderStraw();
       }
 
       function releaseStraw() {
@@ -891,9 +1329,24 @@
         S.drag = null;
         forceGauge.classList.remove('show');
         if (!S.inserted) {
-          // 沒插進去就彈回原位
-          S.strawX = L.strawHome.x; S.strawY = L.strawHome.y;
-          if (d && d.depth > 8 && !d.popped) floatText('還沒插到底', S.cupX + L.cupW / 2, S.cupY - 26, '#7e6558');
+          if (d && d.inserting && d.depth >= TUNE.strawInsertDist * 0.65) {
+            finishInsert(d);
+            return;
+          }
+          if (d && d.inserting) {
+            // 已對準杯蓋就留在原處，下一按可繼續往下插
+            const lid = lidTarget();
+            S.strawResting = true;
+            S.restDepth = d.depth;
+            strawAngle = 0;
+            setStrawTip(lid.x, lid.y + d.depth * 0.65);
+          } else {
+            S.strawResting = false;
+            S.restDepth = 0;
+            S.partialPopped = false;
+            strawAngle = 12;
+            S.strawX = L.strawHome.x; S.strawY = L.strawHome.y;
+          }
         }
         renderStraw();
       }
@@ -903,30 +1356,118 @@
         if (S.wobble && !S.wobble.steadied) {
           steadyCup();
         }
-        if (S.puddle) return; // 擦地時不能拿杯子
+        if (S.puddle) return; // 擦拭時不能拿杯子
+        if (ghostTime >= 0 || !ghostSeen) endGhost();
         S.drag = {
           kind: 'cup', id: e.pointerId, touch: isTouch(e), tol: tol(e),
           ox: p.x - S.cupX, oy: p.y - S.cupY,
+          startX: p.x, startY: p.y,
           lastX: p.x, lastY: p.y, lastT: performance.now(),
-          speed: 0, from: S.cupMode, moved: 0, spilled: false
+          samples: [{ t: performance.now(), x: p.x, y: p.y }],
+          speed: 0, from: S.cupMode, moved: 0, spilled: false,
+          snapped: false, drawer: false, coolUntil: false
         };
         S.cupMode = 'drag';
         S.sipHold = 0;
         S.suction = 0;
+        renderCup();
+      }
+
+      function nearMouth(p, d) {
+        const m = L.mouth, k = d.tol;
+        const c = cupCenter();
+        const bottom = S.cupY + L.cupH;
+        const pad = 18 * k;
+        const pointerIn = p.x >= m.x - pad && p.x <= m.x + m.w + pad &&
+                          p.y >= m.y - pad && p.y <= m.y + m.h + pad;
+        const cupIn = Math.abs(c.x - (m.x + m.w / 2)) <= m.w / 2 + 8 * k &&
+                      bottom >= m.y + 4 && bottom <= L.h + L.cupH;
+        return S.inserted && Math.hypot(p.x - d.startX, p.y - d.startY) > 10 && (pointerIn || cupIn);
+      }
+
+      function nearDrawer(p, d) {
+        const z = L.drawer, k = d.tol;
+        if (Math.hypot(p.x - d.startX, p.y - d.startY) < 12) return false;
+        const pointerIn = p.x <= z.x + z.w + 12 * k && p.y >= z.y - 18 * k;
+        const c = cupCenter(), bottom = S.cupY + L.cupH;
+        const cupIn = c.x <= z.x + z.w + 4 && bottom >= z.y + 12;
+        return pointerIn || cupIn;
+      }
+
+      function snapToMouth(p) {
+        const d = S.drag;
+        d.snapped = true;
+        d.snapX = p.x; d.snapY = p.y;
+        d.drawer = false;
+        d.gaugeIndex = undefined;
+        const pos = mouthCupPos();
+        S.cupX = pos.x; S.cupY = pos.y;
+        S.tilt = 0;
+        if (S.level > 0.0005 && !S.puddle) {
+          // 吸附當下就先喝一小口
+          S.sipActive = true;
+          S.level = Math.max(0, S.level - Math.min(S.level, 0.003));
+          S.drunk = 1 - S.level;
+          S.sipHold = 0;
+          SFX.slurp();
+          S.sipSoundT = 0.6;
+          mouthZone.classList.add('hot', 'sipping');
+          updateSuctionGauge(suctionZone());
+          updateDrunkUI();
+          drawCup(performance.now());
+        } else {
+          mouthZone.classList.add('hot');
+        }
+      }
+
+      function unsnapMouth(p) {
+        const d = S.drag;
+        d.snapped = false;
+        d.blocked = true;
+        S.sipActive = false;
+        S.suction = 0;
+        S.sipHold = 0;
+        suctionGauge.classList.remove('show');
+        mouthZone.classList.remove('hot', 'sipping');
+        // 離開吸附時讓杯子從目前位置接續跟隨手指
+        d.ox = p.x - S.cupX;
+        d.oy = p.y - S.cupY;
+        d.gaugeIndex = undefined;
       }
 
       function moveCup(p, now) {
         const d = S.drag;
-        const dt = Math.max(0.008, (now - d.lastT) / 1000);
         const dx = p.x - d.lastX, dy = p.y - d.lastY;
-        const sp = Math.hypot(dx, dy) / dt;
-        d.speed = d.speed * 0.5 + sp * 0.5;
         d.moved += Math.hypot(dx, dy);
-        S.cupX = Math.max(-L.cupW * 0.3, Math.min(L.w - L.cupW * 0.7, p.x - d.ox));
-        S.cupY = Math.max(-L.cupH * 0.2, Math.min(L.h - L.cupH * 0.25, p.y - d.oy));
-        S.tilt = Math.max(-12, Math.min(12, dx * 0.6));
+        let a = d.samples;
+        if (now - d.lastT > 180) a = d.samples = [{ t: now - 90, x: d.lastX, y: d.lastY }];
+        a.push({ t: now, x: p.x, y: p.y });
+        while (a.length > 2 && now - a[1].t >= 120) a.shift();
+        const f = a[0];
+        const sp = Math.hypot(p.x - f.x, p.y - f.y) / (Math.max(80, now - f.t) / 1000);
+        d.speed = d.speed * 0.4 + sp * 0.6;
         d.curX = p.x; d.curY = p.y;
         d.lastX = p.x; d.lastY = p.y; d.lastT = now;
+
+        const drawerPointer = p.x <= L.drawer.x + L.drawer.w + 8 &&
+                              p.y >= L.drawer.y - 12 &&
+                              Math.hypot(p.x - d.startX, p.y - d.startY) >= 12;
+
+        if (d.snapped) {
+          const leaveUp = p.y < d.snapY - 65 * d.tol;
+          const leaveSide = Math.abs(p.x - d.snapX) > 85 * d.tol;
+          if (leaveUp || leaveSide || drawerPointer) unsnapMouth(p);
+          else {
+            updateSuctionGauge(suctionZone());
+            if (!S.sipActive) suctionGauge.classList.remove('show');
+            renderCup();
+            return;
+          }
+        }
+
+        S.cupX = Math.max(-L.cupW * 0.3, Math.min(L.w - L.cupW * 0.7, p.x - d.ox));
+        S.cupY = Math.max(-L.cupH * 0.2, Math.min(L.h - L.cupH * 0.25, p.y - d.oy));
+        S.tilt = Math.max(-8, Math.min(8, dx * 0.3));
 
         // 很滿又拖太快 → 灑出來
         if (!d.spilled && S.level >= TUNE.hideFullLevel && d.speed > TUNE.hideFastSpeed * d.tol && d.moved > 30) {
@@ -934,13 +1475,22 @@
           spill('fast');
           return;
         }
-        mouthZone.classList.toggle('hot', inMouth());
-        drawerZone.classList.toggle('hot', overDrawer());
+        const drawer = nearDrawer(p, d);
+        const mouth = !drawer && nearMouth(p, d);
+        if (d.blocked && !mouth) d.blocked = false;
+        if (mouth && !d.blocked) {
+          snapToMouth(p);
+        } else {
+          d.drawer = drawer;
+          mouthZone.classList.toggle('hot', false);
+        }
+        drawerZone.classList.toggle('hot', !!d.drawer);
         renderCup();
       }
 
       function releaseCup() {
         const d = S.drag;
+        const toDrawer = overDrawer();
         S.drag = null;
         S.tilt = 0;
         S.sipActive = false;
@@ -949,14 +1499,14 @@
         mouthZone.classList.remove('hot', 'sipping');
         drawerZone.classList.remove('hot');
         if (S.puddle) { renderCup(); return; }
-        if (overDrawer() && !(d && d.from === 'drawer' && S.cupY < L.drawerPos.y - 50)) {
+        if (toDrawer) {
           S.cupMode = 'drawer';
           SFX.hide();
         } else if (d && d.from === 'drawer' && d.moved < 12) {
           S.cupMode = 'drawer';
         } else {
           // 放開就回到桌下半藏
-          if (S.cupMode !== 'half' && d && d.moved > 12) SFX.hide();
+          if (d && d.from !== 'half' && d.moved > 12) SFX.hide();
           S.cupMode = 'half';
         }
         placeCupByMode();
@@ -971,7 +1521,7 @@
       }
       function updateSip(dt) {
         const holding = S.drag && S.drag.kind === 'cup';
-        const canSip = holding && S.inserted && inMouth() && !S.puddle && S.level > 0.0005;
+        const canSip = holding && S.inserted && S.drag.snapped && !S.puddle && S.level > 0.0005;
         mouthZone.classList.toggle('sipping', !!canSip);
         if (!canSip) {
           S.sipActive = false;
@@ -981,19 +1531,7 @@
         }
         S.sipActive = true;
         S.suction += dt;
-        // 只計算「已經低於一成」之後持續吸的時間
-        // 還在把杯子往嘴邊拖的時候不算「含著吸」
-        if (S.drag && S.drag.kind === 'cup') S.drag.speed *= Math.max(0, 1 - dt * 6);
-        const settling = S.drag && S.drag.kind === 'cup' && S.drag.speed > 140;
-        // 手指／滑鼠停住不動才算「含著吸」；還在移動杯子就不累計
-        const dg = S.drag && S.drag.kind === 'cup' ? S.drag : null;
-        if (dg) {
-          const mx = dg.curX == null || dg.stillX == null ? 99 : Math.hypot(dg.curX - dg.stillX, dg.curY - dg.stillY);
-          if (mx > 7) { dg.stillX = dg.curX; dg.stillY = dg.curY; dg.stillT = 0; }
-          else dg.stillT = (dg.stillT || 0) + dt;
-        }
-        const still = dg && (dg.stillT || 0) >= 0.12;
-        if (S.level < TUNE.lowLevel && still) S.sipHold += dt; else if (S.level >= TUNE.lowLevel) S.sipHold = 0;
+        if (S.level < TUNE.lowLevel) S.sipHold += dt; else S.sipHold = 0;
         const zone = suctionZone();
 
         // 杯底：剩不到一成，單次按住太久就見底
@@ -1041,13 +1579,10 @@
       function updateSuctionGauge(zone) {
         suctionGauge.classList.add('show');
         const pct = Math.min(100, S.suction / (TUNE.yellowEnd * 1.5) * 100);
-        suctionFill.style.height = pct + '%';
+        suctionFill.style.width = (pct / 100 * 86) + 'px';
         suctionFill.style.background = zone === 'green' ? '#3ea86b' : zone === 'yellow' ? '#f0a429' : '#e24a42';
         suctionLabel.textContent = zone === 'green' ? '輕吸' : zone === 'yellow' ? '吸力中' : '太用力！';
-        let gx = S.cupX + L.cupW + 10;
-        if (gx + 22 > L.w) gx = S.cupX - 26;
-        suctionGauge.style.left = gx + 'px';
-        suctionGauge.style.top = Math.max(4, S.cupY + L.cupH * 0.25) + 'px';
+        placeSideGauge(suctionGauge, S.cupX, S.cupY, L.cupW, L.cupH, S.drag, false);
       }
 
       function pearlShoot() {
@@ -1123,7 +1658,7 @@
           S.wipeProgress = 0;
           puddleTimer.textContent = '快擦掉！老師一回頭就看到了';
           tissuePack.classList.add('attention');
-          hintPill.textContent = '從左邊衛生紙包拖出一張，在水漬上來回擦';
+          hintPill.textContent = '用衛生紙來回擦掉水漬';
           floatText('灑了一點！快擦！', L.w / 2, L.deskTop + 30);
           engine.noise = Math.min(100, engine.noise + 18);
           S.noiseTotal += 18;
@@ -1132,7 +1667,7 @@
 
       function showPuddle() {
         puddleEl.classList.add('show');
-        puddleEl.style.left = (L.cx - 75 + L.w * 0.08) + 'px';
+        puddleEl.style.left = Math.min(L.w - 138, Math.max(L.w * 0.32, L.cx - 40)) + 'px';
         puddleEl.style.top = (L.deskTop + L.h * 0.12) + 'px';
         puddleEl.style.opacity = '1';
       }
@@ -1203,7 +1738,7 @@
         S.smellLeft = TUNE.smellSeconds;
         smellPill.classList.add('show');
         floatText('擦乾淨了，但還有奶茶味…', L.w / 2, L.deskTop + 30, '#d98218');
-        hintPill.textContent = S.inserted ? '把杯子拖到「嘴邊」按住吸，老師回頭就放開' : '';
+        hintPill.textContent = S.inserted ? '杯子拖到嘴邊，按住吸' : '粗吸管拖到杯蓋，慢慢往下插';
       }
       function releaseTissue() {
         S.drag = null;
@@ -1286,6 +1821,63 @@
       }
 
       // ===== 主迴圈 =====
+      function setHint(text) {
+        if (hintPill.textContent !== text) hintPill.textContent = text;
+      }
+      function updateOverlay(dt) {
+        const d = S.drag;
+        appShell.classList.toggle('dragging', !!d);
+        mouthZone.classList.toggle('idle', !S.inserted);
+        if (!running()) {
+          if (engine && engine.ended) {
+            S.sipActive = false;
+            suctionGauge.classList.remove('show');
+            forceGauge.classList.remove('show');
+            if (ghostTime >= 0) endGhost();
+          }
+        } else {
+          if (S.inserted && !ghostSeen && ghostTime < 0 && !d && !S.puddle) {
+            ghostTime = 0;
+          }
+          if (ghostTime >= 0) {
+            ghostTime += dt;
+            const cycle = 1.8;
+            if (ghostTime >= cycle * 2 || d || S.puddle) {
+              endGhost();
+            } else {
+              const t = ghostTime % cycle;
+              const start = S.cupMode === 'half' || S.cupMode === 'drawer'
+                ? { x: S.cupX + L.cupW / 2, y: S.cupY + 35 }
+                : cupCenter();
+              const end = { x: L.mouth.x + L.mouth.w / 2, y: L.mouth.y + L.mouth.h / 2 };
+              let q = Math.max(0, Math.min(1, (t - 0.22) / 0.78));
+              q = q * q * (3 - 2 * q);
+              const x = start.x + (end.x - start.x) * q;
+              const y = start.y + (end.y - start.y) * q;
+              ghostFinger.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+              ghostFinger.style.opacity = String(t < 0.15 ? t / 0.15 : t > 1.6 ? Math.max(0, (cycle - t) / 0.2) : 0.95);
+              ghostFinger.classList.add('show');
+            }
+          }
+        }
+
+        if (S.wobble) setHint('快按住杯子扶穩！');
+        else if (S.puddle) setHint('用衛生紙來回擦  ' + Math.round(Math.min(1, S.wipeProgress / 520) * 100) + '%');
+        else if (!S.inserted) setHint((d && d.kind === 'straw' && d.inserting) || S.strawResting ? '慢慢往下插，左右輕晃更安靜' : '粗吸管拖到杯蓋，慢慢往下插');
+        else if (S.level <= 0.0005) setHint('杯子空了，拖到左下抽屜藏好');
+        else if (d && d.kind === 'cup' && d.drawer) setHint('放開，藏進抽屜');
+        else if (S.level < TUNE.lowLevel) setHint('快見底了！改成一下一下短吸');
+        else if (S.sipActive) setHint(suctionZone() === 'green' ? '按住吸，放開就收起' : '吸力變強了，記得放開');
+        else if (d && d.kind === 'cup') setHint('拖到嘴邊喝，左下抽屜藏');
+        else setHint('杯子拖到嘴邊，按住吸');
+
+        if (d && d.kind === 'straw' && performance.now() - d.lastT > 120 && d.speed > 0) {
+          d.speed *= Math.max(0, 1 - dt * 10);
+          updateForceGauge(d);
+        }
+        renderStraw();
+      }
+
       let lastFrame = performance.now();
       function frame(ts) {
         const dt = Math.min(0.05, (ts - lastFrame) / 1000);
@@ -1296,62 +1888,104 @@
           updateWobble(dt);
           if (S.bumpsLeft > 0 && S.t >= S.nextBump && !S.wobble && !S.puddle) startBump();
         }
+        updateOverlay(dt);
         drawCup(ts);
         requestAnimationFrame(frame);
       }
-      requestAnimationFrame(frame);
 
       // ===== 事件 =====
-      function hitCup(p) {
-        return p.x > S.cupX - 8 && p.x < S.cupX + L.cupW + 8 && p.y > S.cupY - 30 && p.y < S.cupY + L.cupH + 6;
+      function hitCup(p, e) {
+        const k = tol(e);
+        const inside = p.x > S.cupX - 8 * k && p.x < S.cupX + L.cupW + 8 * k &&
+                       p.y > S.cupY - 12 * k && p.y < S.cupY + L.cupH + 6 * k;
+        if (inside) return true;
+        // 已插入的吸管也可以抓起來
+        if (S.inserted) {
+          const r = strawFree.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+          return p.x >= r.left - dr.left - 15 * k && p.x <= r.right - dr.left + 15 * k &&
+                 p.y >= r.top - dr.top - 10 * k && p.y <= r.bottom - dr.top;
+        }
+        return false;
       }
-      function hitStraw(p) {
+      function hitStraw(p, e) {
         if (S.inserted) return false;
-        return p.x > S.strawX - 22 && p.x < S.strawX + 34 && p.y > S.strawY - 14 && p.y < S.strawY + strawFree.offsetHeight + 14;
+        const tip = strawTip();
+        const a = strawAngle * Math.PI / 180;
+        const dx = p.x - tip.x, dy = p.y - tip.y;
+        const lx = dx * Math.cos(a) + dy * Math.sin(a);
+        const ly = -dx * Math.sin(a) + dy * Math.cos(a);
+        const k = isTouch(e || {}) ? TUNE.touchLoosen : 1;
+        return Math.abs(lx) <= 35 * k && Math.abs(ly + 75) <= 90 * k;
       }
-      function hitPack(p) {
-        return p.x > tissuePack.offsetLeft - 6 && p.x < tissuePack.offsetLeft + tissuePack.offsetWidth + 6 &&
-          p.y > tissuePack.offsetTop - 6 && p.y < tissuePack.offsetTop + tissuePack.offsetHeight + 6;
+      function hitPack(p, e) {
+        const k = tol(e);
+        return p.x > tissuePack.offsetLeft - 6 * k && p.x < tissuePack.offsetLeft + tissuePack.offsetWidth + 6 * k &&
+          p.y > tissuePack.offsetTop - 6 * k && p.y < tissuePack.offsetTop + tissuePack.offsetHeight + 6 * k;
       }
 
-      desk.addEventListener('pointerdown', (e) => {
+      function endPointer(e) {
+        if (!S.drag || (e && e.pointerId !== S.drag.id)) return;
+        const id = S.drag.id;
+        const k = S.drag.kind;
+        if (k === 'straw') releaseStraw();
+        else if (k === 'cup') releaseCup();
+        else if (k === 'tissue') releaseTissue();
+        else S.drag = null;
+        try {
+          if (stage.hasPointerCapture(id)) stage.releasePointerCapture(id);
+        } catch (err) {}
+        appShell.classList.remove('dragging');
+        renderStraw();
+      }
+
+      // 整個舞台都接收觸控，避免任何圖層擋住吸管
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (e.cancelable) e.preventDefault();
-        if (!running() || S.drag) return;
-        const p = deskPoint(e);
-        try { desk.setPointerCapture(e.pointerId); } catch (err) {}
-        if (S.puddle && !S.puddle.big) {
-          startTissue(e, p);
-          return;
+        if (!running()) return;
+        if (S.drag) {
+          // 新的主要觸控代表上一次結束事件遺失
+          if (e.isPrimary || e.pointerId === S.drag.id) endPointer();
+          else return;
         }
-        if (S.wobble && hitCup(p)) {
+        const p = deskPoint(e);
+        if (S.puddle && !S.puddle.big) {
+          if (hitPack(p, e) || p.y >= 0) startTissue(e, p);
+        } else if (S.wobble && hitCup(p, e)) {
           steadyCup();
           if (S.inserted) startCup(e, p);
           else S.drag = { kind: 'steady', id: e.pointerId };
-          return;
+        } else if (hitStraw(p, e)) {
+          startStraw(e, p);
+        } else if (S.inserted && hitCup(p, e)) {
+          startCup(e, p);
         }
-        if (hitStraw(p)) { startStraw(e, p); return; }
-        if (S.inserted && hitCup(p)) { startCup(e, p); return; }
+        if (S.drag) {
+          try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+          appShell.classList.add('dragging');
+        }
       });
-      desk.addEventListener('pointermove', (e) => {
+      window.addEventListener('pointermove', (e) => {
         if (!S.drag || e.pointerId !== S.drag.id) return;
+        if (e.pointerType === 'mouse' && e.buttons === 0) { endPointer(e); return; }
         if (e.cancelable) e.preventDefault();
         const p = deskPoint(e);
         if (!running()) return;
         if (S.drag.kind === 'straw') moveStraw(p, performance.now());
         else if (S.drag.kind === 'cup') moveCup(p, performance.now());
         else if (S.drag.kind === 'tissue') moveTissue(p);
+      }, { passive: false });
+      window.addEventListener('pointerup', endPointer);
+      window.addEventListener('pointercancel', endPointer);
+      stage.addEventListener('lostpointercapture', (e) => {
+        // 移動 DOM 或重新取得焦點時，不中斷仍按住的拖曳
+        if (S.drag && e.pointerId === S.drag.id) {
+          try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+        }
       });
-      function endPointer(e) {
-        if (!S.drag || (e && e.pointerId !== S.drag.id)) return;
-        const k = S.drag.kind;
-        if (k === 'straw') releaseStraw();
-        else if (k === 'cup') releaseCup();
-        else if (k === 'tissue') releaseTissue();
-        else S.drag = null;
-      }
-      desk.addEventListener('pointerup', endPointer);
-      desk.addEventListener('pointercancel', endPointer);
-      desk.addEventListener('lostpointercapture', endPointer);
+      window.addEventListener('blur', () => { if (S.drag) endPointer(); });
+      document.addEventListener('dragstart', (e) => e.preventDefault());
+      stage.addEventListener('contextmenu', (e) => e.preventDefault());
       // 防止拖曳時頁面捲動或出現幽靈點擊
       document.addEventListener('touchmove', (e) => { if (e.cancelable && stage.contains(e.target)) e.preventDefault(); }, { passive: false });
       document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -1466,6 +2100,7 @@
         if (!Save.hasSeenTutorial('game03')) {
           tutorialModal.classList.remove('hidden');
         } else {
+          tutorialModal.classList.add('hidden');
           startEngine();
         }
       }
@@ -1487,6 +2122,7 @@
       window.addEventListener('resize', () => { layout(); renderCup(); });
 
       boot();
+      requestAnimationFrame(frame);
 
       // 測試用掛鉤
       window.__drink = {
