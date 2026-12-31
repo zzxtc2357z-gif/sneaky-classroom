@@ -159,6 +159,9 @@
       },
       totalCaught: 0,
       evidence: {},
+      // 第二節被畫成「妝花了」的同學。之後製作結局時，Save.wasRuined(mateId) 為 true 的同學
+      // 會多一句抱怨，例如：「……但你上次把我畫成熊貓，我還沒原諒你喔」。目前只儲存資料。
+      ruinedFaces: {},
       seenTutorial: {},
       settings: { sound: true, bgm: true }
     };
@@ -177,6 +180,7 @@
         affinity: { ...base.affinity, ...(parsed.affinity || {}) },
         caughtCount: { ...base.caughtCount, ...(parsed.caughtCount || {}) },
         evidence: { ...base.evidence, ...(parsed.evidence || {}) },
+        ruinedFaces: { ...base.ruinedFaces, ...(parsed.ruinedFaces || {}) },
         seenTutorial: { ...base.seenTutorial, ...(parsed.seenTutorial || {}) },
         settings: { ...base.settings, ...(parsed.settings || {}) }
       };
@@ -248,8 +252,8 @@
       };
       if (opts.affinityGains) {
         for (const [mateId, pts] of Object.entries(opts.affinityGains)) {
-          if (typeof d.affinity[mateId] === 'number' && pts > 0) {
-            d.affinity[mateId] += pts;
+          if (typeof d.affinity[mateId] === 'number' && typeof pts === 'number' && Number.isFinite(pts) && pts !== 0) {
+            d.affinity[mateId] = Math.max(0, d.affinity[mateId] + pts);
           }
         }
       }
@@ -261,6 +265,25 @@
       }
       return writeSave(d);
     },
+    // 妝花了：只套用好感變化與記錄花掉的臉，不記通關、不被抓、不留證物
+    recordRuinedMakeup(mateId, affinityChanges) {
+      const d = loadSave();
+      for (const [id, pts] of Object.entries(affinityChanges || {})) {
+        if (typeof d.affinity[id] === 'number' && Number.isFinite(pts)) {
+          d.affinity[id] = Math.max(0, d.affinity[id] + pts);
+        }
+      }
+      if (mateId && CAST[mateId] && typeof d.affinity[mateId] === 'number') {
+        // 結局尚未製作；之後可依此資料加入該同學的抱怨台詞
+        d.ruinedFaces[mateId] = true;
+      }
+      return writeSave(d);
+    },
+    // 供之後的結局使用：被畫花臉的同學會抱怨，例如「……但你上次把我畫成熊貓，我還沒原諒你喔」
+    wasRuined(mateId) {
+      const d = loadSave();
+      return !!(d.ruinedFaces && d.ruinedFaces[mateId]);
+    },
     getClearedCount() {
       const d = loadSave();
       return GAMES.filter((g) => d.cleared[g.id] && d.cleared[g.id].clears > 0).length;
@@ -270,7 +293,7 @@
       return !!(d.cleared[gameId] && d.cleared[gameId].clears > 0);
     },
     affinityHearts(mateId) {
-      const pts = loadSave().affinity[mateId] || 0;
+      const pts = Math.max(0, Number(loadSave().affinity[mateId]) || 0);
       if (pts >= 25) return 3;
       if (pts >= 10) return 2;
       if (pts >= 1) return 1;

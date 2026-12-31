@@ -617,6 +617,10 @@
     }
 
     .floating-fx {
+      max-width: calc(100% - 16px);
+      white-space: normal !important;
+      width: max-content;
+      text-align: center;
       position: absolute;
       left: 50%;
       top: 40%;
@@ -626,10 +630,114 @@
       color: #fff;
       text-shadow: 0 2px 0 var(--outline), 0 0 6px rgba(0, 0, 0, 0.35);
       pointer-events: none;
-      animation: floatHeart 0.95s ease-out forwards;
+      animation: makeupFloat 0.95s ease-out forwards;
       z-index: 28;
       white-space: nowrap;
     }
+    @keyframes makeupFloat {
+      0% { transform: translateX(-50%) translateY(8px); opacity: 0; }
+      25% { opacity: 1; transform: translateX(-50%) translateY(0); }
+      100% { transform: translateX(-50%) translateY(-22px); opacity: 0; }
+    }
+
+
+    /* ===== v2: 同學爆笑與「妝花了」 ===== */
+    .seat-mate.laughing {
+      z-index: 27;
+    }
+    .seat-mate.laughing img {
+      animation: mateLaugh 0.32s ease-in-out infinite alternate;
+    }
+    @keyframes mateLaugh {
+      from { transform: translateY(0) rotate(-6deg); }
+      to { transform: translateY(-5px) rotate(7deg); }
+    }
+    .seat-mate .mate-bubble.laugh {
+      top: -34px;
+      white-space: normal;
+      width: max-content;
+      max-width: 170px;
+      padding: 5px 10px;
+      font-size: 15px;
+      line-height: 1.2;
+      font-weight: 900;
+      text-align: center;
+      background: #fff0a8;
+      color: #b33d2c;
+      border: 2.5px solid var(--outline);
+      box-shadow: 0 3px 0 rgba(73, 55, 48, 0.25);
+    }
+    .seat-mate.side-left .mate-bubble.laugh { left: 0; right: auto; transform: none; }
+    .seat-mate.side-right .mate-bubble.laugh { left: auto; right: 0; transform: none; }
+
+    #resultCard.ruined-card {
+      padding: 13px 14px 14px;
+      background: #fff5ed;
+    }
+    .ruined-badge {
+      display: inline-block;
+      padding: 2px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--outline);
+      background: #f3d9ef;
+      color: #8f356f;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .ruined-summary {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      margin: 5px 0 8px;
+    }
+    .ruined-reactions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .ruined-reaction {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 2px solid var(--outline);
+      border-radius: 13px;
+      background: #fffef8;
+      text-align: left;
+    }
+    .ruined-reaction.negative { background: #eef0f8; }
+    .ruined-reaction.positive { background: #fff0f5; }
+    .ruined-reaction img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      flex: 0 0 auto;
+      background: #fff;
+      border: 1.5px solid var(--outline);
+      border-radius: 50%;
+    }
+    .ruined-reaction-text { flex: 1; min-width: 0; font-size: 11.5px; line-height: 1.35; }
+    .ruined-reaction-text strong { display: block; font-size: 12px; color: var(--ink); }
+    .ruined-delta {
+      flex: 0 0 auto;
+      font-size: 13px;
+      font-weight: 900;
+      white-space: nowrap;
+      text-align: center;
+      color: #7e6558;
+    }
+    .ruined-delta small { display: block; font-size: 9.5px; font-weight: 800; }
+    .negative .ruined-delta { color: #5d5f9e; }
+    .positive .ruined-delta { color: #d9435d; }
+    #resultCard.ruined-card .result-portrait-img {
+      width: 92px;
+      height: 92px;
+      transform: rotate(-2deg);
+    }
+    #resultCard.ruined-card .result-portrait-wrap { margin: 4px 0; }
+    #resultCard.ruined-card .btn { padding-top: 7px; padding-bottom: 7px; }
+    #resultCard.ruined-card .result-actions { margin-top: 8px; gap: 6px; }
 
     @media (max-height: 760px) {
       .makeup-desk-layer {
@@ -654,7 +762,7 @@
     <!-- Thin Top HUD Strip -->
     <div class="hud-bar">
       <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
-      <div class="hud-pill">⏱ <span id="hudTimer">85s</span></div>
+      <div class="hud-pill">⏱ <span id="hudTimer">75s</span></div>
       <div class="hud-pill">💄 <span id="hudStep">1/4</span></div>
 
       <div class="hud-meters">
@@ -749,7 +857,7 @@
       <div class="control-main">
         <button class="btn btn-primary" id="btnAssist">
           <span>✨ 穩手描妝</span>
-          <small>按住 / E 描線</small>
+          <small>按住 / E・較慢</small>
         </button>
         <button class="btn btn-sky" id="btnMishap">
           <span>🌬️ 吹散粉霧</span>
@@ -789,7 +897,7 @@
         <h2 class="modal-title">💄 偷化妝小抄</h2>
         <div class="tut-step">
           <strong>1. 四步驟依序完妝</strong>
-          粉底（臉上來回塗勻）→ 畫眉 → 眼線 → 口紅（沿鏡子虛線拖曳描畫）。電腦也可按住 <strong>E / Enter</strong> 穩手微調！
+          粉底（臉上來回塗勻）→ 畫眉 → 眼線 → 口紅（沿鏡子虛線拖曳描畫）。電腦也可按住 <strong>E / Enter</strong> 輔助描線，但速度較慢、偶爾會手抖；自己描畫最精準！工整度低於 35% 或急忙闔書暈妝 3 次會「妝花了」。
         </div>
         <div class="tut-step">
           <strong>2. 老師回頭就「闔書！」</strong>
@@ -1013,6 +1121,14 @@
       let guideHits = [];       // boolean per checkpoint
       let onPathSamples = 0;
       let offPathSamples = 0;
+      let assistCount = 0;
+      let manualCount = 0;
+      let assistPenalty = 0;
+      let assistWobbleIn = 3;
+      let nextLaughAt = 50;
+      let laughCount = 0;
+      let lastLaugher = null;
+      let lastLaughJump = 0;
       let smearCount = 0;
       let smearTypes = [];
       let neatness = 100;
@@ -1031,6 +1147,7 @@
 
       // ===== Helpers =====
       function spawnFloat(text) {
+        classroomStage.querySelectorAll('.floating-fx').forEach((old) => old.remove());
         const el = document.createElement('div');
         el.className = 'floating-fx';
         el.textContent = text;
@@ -1040,10 +1157,10 @@
 
       function computeNeatness() {
         const total = onPathSamples + offPathSamples;
-        const offRatio = total > 8 ? (offPathSamples / total) : 0;
+        const offRatio = offPathSamples / Math.max(12, total);
         const strokePenalty = Math.max(0, (offRatio - 0.14) * 95);
         const smearPenalty = smearCount * 14;
-        neatness = Math.max(8, Math.min(100, Math.round(100 - strokePenalty - smearPenalty)));
+        neatness = Math.max(8, Math.min(100, Math.round(100 - strokePenalty - smearPenalty - assistPenalty)));
         neatBadge.textContent = '工整 ' + neatness + '%';
         neatBadge.style.color = neatness >= 80 ? '#1c6b3b' : neatness >= 50 ? '#b86a00' : '#c9352b';
       }
@@ -1224,7 +1341,7 @@
         };
       }
 
-      function applyMakeupStroke(fromPt, toPt) {
+      function applyMakeupStroke(fromPt, toPt, assist) {
         if (!engine || engine.ended || isHidden) return;
         if (activeMishap === 'lipstick_roll') {
           showToast('口紅滾到桌下了！快點下方「撿口紅」！', 1400);
@@ -1281,6 +1398,29 @@
           });
         });
 
+        if (assist) {
+          assistCount++;
+          if (assist.wobble) {
+            // 輔助描妝手滑：先畫歪一小段，再把筆拉回目標點
+            const wx = Math.max(12, Math.min(228, toPt.x + assist.dx));
+            const wy = Math.max(12, Math.min(228, toPt.y + assist.dy));
+            pctx.save();
+            pctx.strokeStyle = s.id === 'foundation' ? 'rgba(255, 248, 238, 0.65)' : s.color;
+            pctx.fillStyle = s.id === 'foundation' ? 'rgba(255, 248, 238, 0.55)' : s.color;
+            pctx.lineWidth = s.id === 'foundation' ? 12 : s.lineWidth;
+            pctx.lineCap = 'round';
+            pctx.lineJoin = 'round';
+            pctx.beginPath();
+            pctx.moveTo(toPt.x, toPt.y);
+            pctx.lineTo(wx, wy);
+            pctx.stroke();
+            pctx.restore();
+            assistPenalty += assist.penalty;
+          }
+        } else {
+          manualCount++;
+        }
+
         if (minDist <= s.tolerance * 1.15) {
           onPathSamples++;
         } else {
@@ -1323,6 +1463,8 @@
         }
 
         renderStepUI();
+        checkLaugh();
+        if (engine.ended) return;
 
         if (stepProgress >= 100) {
           advanceStep();
@@ -1364,7 +1506,7 @@
           pctx.stroke();
           spawnFloat('💥 急忙蓋書！眉毛歪成海鷗了！');
         } else {
-          pctx.fillStyle = 'rgba(255, 250, 244, 0.65)';
+          pctx.fillStyle = 'rgba(255, 248, 230, 0.85)';
           pctx.beginPath();
           pctx.arc(120 + dir * 36, 145, 24, 0, Math.PI * 2);
           pctx.fill();
@@ -1372,6 +1514,7 @@
         }
         pctx.restore();
         computeNeatness();
+        checkLaugh();
       }
 
       function advanceStep() {
@@ -1532,13 +1675,15 @@
       }
 
       // ===== Classmates Rendering =====
-      function showMateBubble(mateId, text) {
+      function showMateBubble(mateId, text, isLaugh) {
         const b = document.getElementById('bubble_' + mateId);
         if (!b) return;
+        if (!isLaugh && b._laughUntil && performance.now() < b._laughUntil) return;
         b.textContent = text;
+        b.classList.toggle('laugh', !!isLaugh);
         b.classList.add('show');
         clearTimeout(b._t);
-        b._t = setTimeout(() => b.classList.remove('show'), 2100);
+        b._t = setTimeout(() => b.classList.remove('show', 'laugh'), isLaugh ? 2300 : 2100);
       }
 
       function renderClassmates() {
@@ -1570,7 +1715,7 @@
           btn.type = 'button';
           btn.id = 'mate_' + s.id;
           btn.dataset.mateId = s.id;
-          btn.className = 'seat-mate' + (s.isTarget ? ' target-mate' : '');
+          btn.className = 'seat-mate' + (s.style.startsWith('left') ? ' side-left' : ' side-right') + (s.isTarget ? ' target-mate' : '');
           btn.style.cssText = s.style;
           btn.innerHTML =
             '<div class="mate-bubble" id="bubble_' + s.id + '"></div>' +
@@ -1597,7 +1742,127 @@
       }
 
       // ===== Victory & Funny Makeup Grading =====
+      // ===== 同學爆笑：工整度跌破 50%，之後每再降 15% 觸發一次 =====
+      function checkLaugh() {
+        if (!engine || engine.ended || neatness >= nextLaughAt) return;
+        while (neatness < nextLaughAt) nextLaughAt -= 15;
+
+        const neighbors = Array.from(classmatesLayer.querySelectorAll('.seat-mate'))
+          .map((el) => el.dataset.mateId)
+          .filter((id) => !(gameMode === 'mate' && id === targetMateId));
+        if (!neighbors.length) return;
+        const candidates = neighbors.length > 1 ? neighbors.filter((id) => id !== lastLaugher) : neighbors;
+        const id = laughCount === 0 && candidates.includes('clown')
+          ? 'clown'
+          : candidates[Math.floor(Math.random() * candidates.length)];
+        lastLaugher = id;
+        laughCount++;
+
+        const lines = ['噗——！哈哈！', '噗——！這是什麼妝！', '噗——！笑死…不要看我！'];
+        const el = document.getElementById('mate_' + id);
+        const b = document.getElementById('bubble_' + id);
+        b._laughUntil = performance.now() + 2300;
+        showMateBubble(id, lines[(laughCount - 1) % lines.length], true);
+        el.classList.add('laughing');
+        clearTimeout(el._laughTimer);
+        el._laughTimer = setTimeout(() => el.classList.remove('laughing'), 2300);
+
+        // 沿用既有咳嗽音效槽位，連播兩聲像是憋不住的偷笑
+        SFX.cough();
+        const roundEngine = engine;
+        setTimeout(() => { if (engine === roundEngine && !engine.ended) SFX.cough(); }, 240);
+
+        const danger = engine.isDangerous();
+        const warning = engine.isWarning();
+        const jump = danger ? 45 : warning ? 38 : 30;
+        // 只提高可疑度，不會直接失敗；若可疑度累積到頂才會被老師發現
+        engine.suspicion = Math.min(100, engine.suspicion + jump);
+        engine._renderMeters();
+        lastLaughJump = jump;
+        spawnFloat('😂 同學爆笑！可疑 +' + jump);
+      }
+
+      const RUINED_REACTIONS = {
+        nanshen:   { delta: -5, text: '男神很在意形象，拿濕紙巾猛擦臉：「不要拍照啊！」' },
+        nushen:    { delta: -5, text: '女神照到鏡子嚇了一跳，姊妹們圍過來安慰她。' },
+        fengji:    { delta: -3, text: '風紀股長板著臉：「我記住了。」' },
+        xueba:     { delta: 0,  text: '學霸根本沒發現，繼續寫考卷：「這一題的答案是……」' },
+        badminton: { delta: 0,  text: '羽球社長大笑：「這樣上場很有氣勢！」' },
+        clown:     { delta: 8,  text: '搞笑王超開心：「這是新段子！」想拉你一起演漫才。' }
+      };
+
+      function showRuinedResult(snapUrl) {
+        if (!engine || engine.ended) return;
+        engine.ended = true;
+        engine.stop();
+        isDrawing = false;
+        isAssistHeld = false;
+        SFX.fail();
+
+        const changes = {};
+        const rows = [];
+        if (gameMode === 'mate' && targetMateId) {
+          const r = RUINED_REACTIONS[targetMateId];
+          changes[targetMateId] = r.delta;
+          rows.push({ id: targetMateId, text: r.text, delta: r.delta });
+          if (targetMateId !== 'clown') {
+            changes.clown = 3;
+            rows.push({ id: 'clown', text: '在旁邊憋笑憋到發抖，已經默默記進筆記本了。', delta: 3 });
+          }
+        } else {
+          changes.clown = 5;
+          rows.push({ id: 'clown', text: '搞笑王捂著肚子：「你這個妝，可以當萬聖節主角了！」', delta: 5 });
+        }
+
+        const before = Save.load().affinity;
+        const after = Save.recordRuinedMakeup(gameMode === 'mate' ? targetMateId : null, changes).affinity;
+
+        const caption = smearCount >= 3
+          ? '💥 急著闔書，畫到手都飛走了'
+          : (gameMode === 'self' && Save.getGender() === 'm' ? '🐼 熊貓男神出道失敗' : '🐼 熊貓出道，馬戲團搶人');
+        const reason = neatness < 35
+          ? '整張臉的線條都自由發展去了…老師沒發現你，但全班都發現了這張臉。'
+          : '說好只是補個妝，結果闔書闔出了一幅抽象畫。老師沒抓到你，但這次不算過關。';
+
+        const rowsHtml = rows.map((r) => {
+          const c = CAST[r.id];
+          const cls = r.delta < 0 ? 'negative' : r.delta > 0 ? 'positive' : 'neutral';
+          const delta = r.delta < 0 ? '💔 −' + Math.abs(r.delta) : r.delta > 0 ? '♥ +' + r.delta : '♡ ±0';
+          const actual = after[r.id] - (before[r.id] || 0);
+          const clamp = r.delta < 0 && actual !== r.delta
+            ? '<small>實際 ' + (actual < 0 ? '−' + Math.abs(actual) : '0') + '，最低為 0</small>'
+            : '';
+          return '<div class="ruined-reaction ' + cls + '" data-mate="' + r.id + '">' +
+            '<img src="' + c.img + '" alt="' + c.name + '">' +
+            '<div class="ruined-reaction-text"><strong>' + c.name + '</strong>' + r.text + '</div>' +
+            '<div class="ruined-delta">' + delta + clamp + '</div></div>';
+        }).join('');
+
+        const modal = document.getElementById('resultModal');
+        const card = document.getElementById('resultCard');
+        card.classList.add('ruined-card');
+        card.innerHTML =
+          '<div class="ruined-badge">本節失敗・未過關</div>' +
+          '<h2 class="modal-title" style="color:#a34078;margin-top:5px;">妝花了！！🧽</h2>' +
+          '<div class="result-portrait-wrap">' +
+            '<img class="result-portrait-img" src="' + snapUrl + '" alt="花掉的妝">' +
+            '<div class="result-makeup-caption">' + caption + '</div>' +
+          '</div>' +
+          '<p class="ruined-summary">' + reason + '<br>工整 ' + neatness + '%・急忙闔書暈妝 ' + smearCount + ' 次</p>' +
+          '<div class="ruined-reactions">' + rowsHtml + '</div>' +
+          '<div class="result-actions">' +
+            '<button class="btn btn-primary" id="btnRetryRound">🔄 卸妝重畫</button>' +
+            '<div class="result-actions-row">' +
+              '<button class="btn" id="btnGoHome">🏫 回首頁</button>' +
+              '<button class="btn btn-sky" id="btnNextRand">🎲 下一個隨機</button>' +
+            '</div>' +
+          '</div>';
+        modal.classList.remove('hidden');
+        engine._wireResultButtons();
+      }
+
       function finishVictory() {
+        if (!engine || engine.ended) return;
         const gender = Save.getGender();
         const baseScore = gameMode === 'mate' ? 1150 : 900;
         const totalScore = Math.max(
@@ -1609,7 +1874,8 @@
         let makeupTitle = '';
         let summary = '';
 
-        if (neatness >= 85 && smearCount === 0) {
+        const assistOnly = assistCount > 0 && manualCount === 0;
+        if (neatness >= 85 && smearCount === 0 && !assistOnly) {
           rank = 'S';
           if (gameMode === 'mate') {
             makeupTitle = '✨ 頂級神之手造型師 ✨';
@@ -1662,6 +1928,12 @@
         }
         sctx.drawImage(paintCanvas, 0, 0);
         const snapUrl = snap.toDataURL('image/png');
+        if (assistCount > 0 && manualCount === 0) neatness = Math.min(neatness, 75);
+
+        if (neatness < 35 || smearCount >= 3) {
+          showRuinedResult(snapUrl);
+          return;
+        }
 
         // Affection gains
         const affinityGains = {};
@@ -1723,6 +1995,14 @@
         isAssistHeld = false;
         onPathSamples = 0;
         offPathSamples = 0;
+        assistCount = 0;
+        manualCount = 0;
+        assistPenalty = 0;
+        assistWobbleIn = 3;
+        nextLaughAt = 50;
+        laughCount = 0;
+        lastLaugher = null;
+        lastLaughJump = 0;
         smearCount = 0;
         smearTypes = [];
         neatness = 100;
@@ -1756,7 +2036,8 @@
         if (engine) engine.stop();
         engine = new ClassroomEngine({
           gameId: 'game02',
-          duration: 85,
+          duration: 75,
+          turnFrequency: 1.2,
           difficulty: gameMode === 'mate' ? 1.15 : 1.0,
           onTick(dt, eng) {
             animPhase += dt;
@@ -1777,17 +2058,32 @@
                 if (nextPt) break;
               }
               if (nextPt) {
-                const jitter = (Math.random() - 0.5) * 2.5;
-                const cur = { x: nextPt.x + jitter, y: nextPt.y + jitter };
-                const jumped = !lastPt || Math.hypot(cur.x - lastPt.x, cur.y - lastPt.y) > 22;
-                const prev = jumped ? { x: cur.x - 2, y: cur.y } : lastPt;
-                // Pace assist tracing smoothly (~10 pts/sec)
+                // 輔助描妝：速度減半（每 0.28 秒一點），抖動較大且偶爾畫歪
                 if (!eng._assistAcc) eng._assistAcc = 0;
                 eng._assistAcc += dt;
-                if (eng._assistAcc >= 0.14) {
-                  eng._assistAcc = 0;
-                  applyMakeupStroke(prev, cur);
-                  lastPt = cur;
+                if (eng._assistAcc >= 0.28) {
+                  eng._assistAcc -= 0.28;
+                  const tol = STEPS[stepIdx].tolerance;
+                  const amp = Math.min(8, tol * 0.4);
+                  const cur = {
+                    x: nextPt.x + (Math.random() - 0.5) * 2 * amp,
+                    y: nextPt.y + (Math.random() - 0.5) * 2 * amp
+                  };
+                  assistWobbleIn--;
+                  const wobble = assistWobbleIn <= 0;
+                  if (wobble) assistWobbleIn = 3 + Math.floor(Math.random() * 2);
+                  const dir = Math.random() < 0.5 ? -1 : 1;
+                  const reach = Math.max(20, Math.min(34, tol * 1.3));
+                  const info = {
+                    wobble,
+                    dx: dir * reach * 0.65,
+                    dy: (Math.random() < 0.5 ? -1 : 1) * reach * 0.6,
+                    penalty: 5.4 + Math.random() * 1.8
+                  };
+                  const jumped = !lastPt || Math.hypot(cur.x - lastPt.x, cur.y - lastPt.y) > 22;
+                  const prev = jumped ? { x: cur.x - 2, y: cur.y } : lastPt;
+                  applyMakeupStroke(prev, cur, info);
+                  if (!engine.ended && stepProgress > 0) lastPt = cur;
                 }
               }
             }
@@ -1976,7 +2272,7 @@
       // ===== Bottom Action Bar Controls =====
       function startAssist(e) {
         if (e) e.preventDefault();
-        if (!engine || engine.ended) return;
+        if (!engine || engine.ended || engine.paused) return;
         if (isHidden) setHidden(false);
         isAssistHeld = true;
       }
@@ -2077,8 +2373,14 @@
           smearCount,
           isHidden,
           activeMishap,
-          targetRisk
+          targetRisk,
+          laughCount,
+          lastLaugher,
+          lastLaughJump,
+          assistCount,
+          manualCount
         }),
+        getGuides: () => guidePaths.map((p) => p.map((pt) => ({ x: pt.x, y: pt.y }))),
         triggerMishap
       };
 

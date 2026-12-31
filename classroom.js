@@ -30,6 +30,8 @@
       this.duration = opts.duration || 75;
       this.timeLeft = this.duration;
       this.difficulty = opts.difficulty || 1;
+      // 老師回頭頻率倍率；未指定時維持原本節奏
+      this.turnFrequency = opts.turnFrequency || 1;
       this.onTick = opts.onTick || (() => {});
       this.onStateChange = opts.onStateChange || (() => {});
       this.onCaught = opts.onCaught || (() => {});
@@ -115,7 +117,7 @@
 
     _enterState(next, dur) {
       this.state = next;
-      this.stateTimer = dur;
+      this.stateTimer = dur / this.turnFrequency;
       this._applyTeacherVisual();
       this.onStateChange(next);
     }
@@ -204,9 +206,10 @@
 
       // Patrol movement
       if (this.state === 'PATROL') {
-        const half = 2.0;
-        const elapsed = Math.max(0, 4.0 - this.stateTimer);
-        this.patrolDepth = elapsed < half ? (elapsed / half) : Math.max(0, (4.0 - elapsed) / half);
+        const patrolTotal = 4.0 / this.turnFrequency;
+        const half = patrolTotal / 2;
+        const elapsed = Math.max(0, patrolTotal - this.stateTimer);
+        this.patrolDepth = elapsed < half ? (elapsed / half) : Math.max(0, (patrolTotal - elapsed) / half);
         this._updateTeacherPosition();
       } else if (this.patrolDepth > 0) {
         this.patrolDepth = Math.max(0, this.patrolDepth - dt * 2);
