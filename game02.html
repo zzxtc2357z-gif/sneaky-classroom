@@ -2841,7 +2841,34 @@
           fn();
         });
       }
-      onTap(btnFinish, () => requestFinish());
+      // 完妝在 pointerup 就跳出結算畫面；同一次觸控補送的 click 不能再點到結算按鈕
+      let finishFromPointer = false;
+      let finishClickBlockedUntil = 0;
+      onTap(btnFinish, () => {
+        const wasEnded = !engine || engine.ended;
+        requestFinish();
+        if (!wasEnded && engine && engine.ended) {
+          finishFromPointer = true;
+          finishClickBlockedUntil = performance.now() + 800;
+        }
+      });
+      btnFinish.addEventListener('pointerdown', () => {
+        finishFromPointer = false;
+      });
+      btnFinish.addEventListener('touchend', (e) => {
+        if (finishFromPointer) {
+          finishFromPointer = false;
+          if (e.cancelable) e.preventDefault();
+        }
+      }, { passive: false });
+      window.addEventListener('click', (e) => {
+        const target = e.target;
+        if (e.detail !== 0 && performance.now() < finishClickBlockedUntil &&
+            target && target.closest && target.closest('#resultModal')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
 
       onTap(btnMishap, () => {
         if (!engine || engine.ended) return;
