@@ -1,0 +1,2639 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>第四節・打牌｜課堂上偷偷摸摸</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* ===== Game 04: 第四節・打牌（桌下四人局：抽鬼牌／比大小） ===== */
+    .hidden { display: none !important; }
+    html, body {
+      overflow: hidden;
+      height: 100dvh;
+      max-height: 100dvh;
+    }
+
+    .classroom-stage,
+    .under-desk-zone,
+    .under-desk-zone * {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* 老師區域微調，讓下方桌下空間更寬敞且不遮擋老師眼睛與台詞 */
+    .teacher-layer {
+      width: 104px;
+    }
+    .teacher-sprite {
+      width: 92px;
+    }
+    .teacher-speech {
+      left: calc(50% + 46px);
+      font-size: 10.5px;
+      padding: 3px 8px;
+    }
+
+    /* ===== 昏暗桌下視角 ===== */
+    .under-desk-zone {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 37%;
+      bottom: 0;
+      z-index: 18;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(68, 49, 38, 0.94) 0%, rgba(36, 25, 20, 0.98) 100%);
+      border-top: 4px solid #3a271d;
+      box-shadow:
+        inset 0 10px 18px rgba(0, 0, 0, 0.55),
+        0 -4px 0 #c9925a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 8px 6px;
+      overflow: hidden;
+    }
+
+    .under-desk-zone.desk-shake {
+      animation: deskShake 0.42s ease-in-out;
+    }
+
+    @keyframes deskShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 2px) rotate(-0.6deg); }
+      40% { transform: translate(5px, -2px) rotate(0.6deg); }
+      60% { transform: translate(-4px, 1px) rotate(-0.4deg); }
+      80% { transform: translate(3px, -1px) rotate(0.3deg); }
+    }
+
+    /* 桌緣木條裝飾 */
+    .desk-lip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 6px;
+      background: linear-gradient(180deg, #b87e48 0%, #86562d 100%);
+      border-bottom: 1.5px solid #2b1c14;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* 對手三座位列 */
+    .opponents-row {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr 1fr;
+      gap: 4px;
+      align-items: start;
+      position: relative;
+      z-index: 5;
+      padding-top: 3px;
+    }
+
+    .opp-seat {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(255, 248, 232, 0.1);
+      border: 2px solid rgba(255, 236, 200, 0.24);
+      border-radius: 12px;
+      padding: 3px 4px 4px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .opp-seat.active-turn {
+      border-color: #ffd56b;
+      background: rgba(255, 226, 130, 0.16);
+      box-shadow: 0 0 10px rgba(255, 213, 107, 0.45);
+    }
+
+    .opp-seat.done-out {
+      opacity: 0.55;
+    }
+
+    .opp-seat.quirk-smirk {
+      animation: clownLegShake 0.16s infinite alternate;
+      border-color: #ff9c42;
+      box-shadow: 0 0 12px rgba(255, 156, 66, 0.7);
+    }
+
+    .opp-seat.quirk-cold {
+      border-color: #82d4ff;
+      box-shadow: 0 0 12px rgba(130, 212, 255, 0.75);
+    }
+
+    .opp-seat.quirk-squeal {
+      animation: tremble 0.2s infinite;
+      border-color: #ff77aa;
+      box-shadow: 0 0 12px rgba(255, 119, 170, 0.75);
+    }
+
+    @keyframes clownLegShake {
+      from { transform: translateY(0) rotate(-2deg); }
+      to { transform: translateY(-2px) rotate(2deg); }
+    }
+
+    .opp-head {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .opp-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--outline);
+      background: #fff7e6;
+      object-fit: cover;
+      flex: 0 0 auto;
+    }
+
+    .opp-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .opp-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: #fff6e5;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .opp-cards-badge {
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffe39a;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .opp-tell-tag {
+      margin-top: 2px;
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #ffe98a;
+      color: #5b3200;
+      border: 1.5px solid var(--outline);
+      white-space: nowrap;
+      display: none;
+    }
+
+    .opp-tell-tag.show {
+      display: inline-block;
+      animation: popIn 0.2s ease-out;
+    }
+
+    .opp-bubble {
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translateX(-50%);
+      margin-top: 3px;
+      background: #fffdf6;
+      color: var(--ink);
+      border: 2px solid var(--outline);
+      border-radius: 10px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+
+    .opp-bubble.show {
+      opacity: 1;
+    }
+
+    /* 中央桌面與右側狀態卡 */
+    .table-middle {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 4px 0;
+      z-index: 6;
+    }
+
+    .table-mat {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background: radial-gradient(ellipse at center, rgba(46, 108, 72, 0.72) 0%, rgba(28, 72, 48, 0.85) 100%);
+      border: 2.5px solid rgba(244, 217, 166, 0.45);
+      border-radius: 16px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .side-status-card {
+      width: 96px;
+      flex: 0 0 96px;
+      background: rgba(255, 250, 236, 0.94);
+      border: 2.5px solid var(--outline);
+      border-radius: 13px;
+      padding: 5px 6px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.32);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10px;
+      color: var(--ink);
+      z-index: 8;
+    }
+
+    .side-card-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #8c4a1c;
+      border-bottom: 1.5px dashed #d4bfa2;
+      padding-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .side-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      line-height: 1.25;
+      gap: 2px;
+    }
+
+    .side-row .side-val {
+      color: #b8422b;
+      font-weight: 900;
+    }
+
+    .side-pot {
+      margin-top: 2px;
+      padding: 2px 5px;
+      border-radius: 8px;
+      background: #fff1be;
+      border: 1.5px solid var(--outline);
+      text-align: center;
+      font-weight: 900;
+      font-size: 10px;
+    }
+
+    /* ===== 撲克牌樣式（校園手繪風格 CSS/SVG） ===== */
+    .card-el {
+      position: relative;
+      width: 48px;
+      height: 68px;
+      border-radius: 9px;
+      border: 2.5px solid #493730;
+      background: #fffef9;
+      box-shadow: 0 3px 0 rgba(25, 16, 12, 0.42);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      flex: 0 0 auto;
+    }
+
+    .card-el.red { color: #d93f34; }
+    .card-el.black { color: #2d2420; }
+    .card-el.joker {
+      background: linear-gradient(155deg, #fff5d6 0%, #f5dcff 55%, #ffd9e8 100%);
+      border-color: #6b2ca8;
+      color: #6b2ca8;
+    }
+
+    .card-el.face-down {
+      background:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0 4px, transparent 4px 8px),
+        linear-gradient(160deg, #3b5998 0%, #263d6e 100%);
+      border-color: #fff6e0;
+      box-shadow: 0 0 0 2px #493730, 0 3px 0 rgba(20, 12, 10, 0.45);
+      color: #ffe89e;
+    }
+
+    .card-el.face-down .card-back-emblem {
+      width: 28px;
+      height: 40px;
+      border: 1.5px dashed rgba(255, 238, 178, 0.7);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .card-corner {
+      position: absolute;
+      top: 3px;
+      left: 4px;
+      font-size: 11px;
+      line-height: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .card-center {
+      font-size: 20px;
+      line-height: 1;
+      margin-top: 4px;
+    }
+
+    .card-el.pair-glow {
+      border-color: #f5b324;
+      box-shadow: 0 0 0 2px rgba(255, 214, 92, 0.85), 0 4px 0 rgba(25, 16, 12, 0.42);
+      transform: translateY(-3px);
+    }
+
+    .card-pair-badge {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffcf4d;
+      color: #5b3200;
+      border: 1.5px solid #493730;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 0 5px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .card-el.dragging {
+      z-index: 80 !important;
+      transition: none !important;
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+      transform: scale(1.08);
+    }
+
+    /* 抽鬼牌：中央棄牌區 + 扇形抽牌區 */
+    .om-board {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-around;
+      gap: 4px;
+    }
+
+    .draw-fan-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-height: 68px;
+      justify-content: center;
+    }
+
+    .draw-fan-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fff3c4;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+    }
+
+    .draw-fan {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 54px;
+    }
+
+    .draw-fan .card-el {
+      width: 40px;
+      height: 56px;
+      margin-left: -6px;
+    }
+    .draw-fan .card-el:first-child { margin-left: 0; }
+    .draw-fan .card-el:hover,
+    .draw-fan .card-el.hovered {
+      transform: translateY(-7px) scale(1.06);
+      z-index: 10;
+      border-color: #ffd56b;
+    }
+
+    .discard-zone {
+      width: 112px;
+      height: 48px;
+      border: 2.5px dashed rgba(255, 236, 178, 0.72);
+      border-radius: 12px;
+      background: rgba(20, 48, 32, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #fff5d6;
+      font-size: 11px;
+      font-weight: 900;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+    }
+
+    .discard-zone.hot {
+      background: rgba(255, 214, 92, 0.35);
+      border-color: #ffd56b;
+      border-style: solid;
+      transform: scale(1.05);
+    }
+
+    /* 比大小：中央翻牌與互動區 */
+    .hc-board {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 2px 0;
+    }
+
+    .hc-cards-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+    }
+
+    .hc-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .hc-slot .card-el {
+      width: 42px;
+      height: 58px;
+    }
+
+    .hc-slot-name {
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #fff2d6;
+      white-space: nowrap;
+    }
+
+    .hc-slot.winner .card-el {
+      border-color: #ffd54f;
+      box-shadow: 0 0 12px rgba(255, 213, 79, 0.9);
+      transform: translateY(-4px);
+    }
+
+    .hc-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+    }
+
+    .hc-bet-btn {
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 4px 7px;
+      border-radius: 10px;
+      border: 2px solid var(--outline);
+      background: #fff9e6;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--outline);
+    }
+
+    .hc-bet-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .hc-bet-btn.fold {
+      background: #f0e6df;
+      color: #6b564a;
+    }
+
+    .hc-bet-btn.peek {
+      background: #ffe999;
+      padding: 5px 12px;
+      font-size: 11.5px;
+    }
+
+    /* 忍住歡呼長按按鈕 */
+    .cheer-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .cheer-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 2.5px solid var(--outline);
+      background: linear-gradient(180deg, #ffdd66 0%, #f59c24 100%);
+      color: #4a2800;
+      box-shadow: 0 3px 0 var(--outline);
+      cursor: pointer;
+      animation: pulseAlert 0.45s infinite;
+    }
+
+    .cheer-btn.holding {
+      animation: none;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--outline);
+      background: linear-gradient(180deg, #98e6a8 0%, #4dbd6a 100%);
+      color: #134622;
+    }
+
+    .cheer-bar-track {
+      width: 140px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      border: 1.5px solid #493730;
+      overflow: hidden;
+    }
+
+    .cheer-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffcf4d, #56d178);
+      transition: width 0.05s linear;
+    }
+
+    /* 玩家底部手牌區 */
+    .player-hand-area {
+      position: relative;
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-height: 76px;
+      justify-content: flex-end;
+    }
+
+    .hand-hint {
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffe8b8;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .player-hand {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 68px;
+      padding: 12px 6px 0;
+      width: 100%;
+    }
+
+    .player-hand .card-el {
+      margin-left: -10px;
+    }
+    .player-hand .card-el:first-child {
+      margin-left: 0;
+    }
+
+    /* 偷看一角動畫 */
+    .peek-corner-badge {
+      position: absolute;
+      right: -4px;
+      top: -8px;
+      background: #fff9d6;
+      border: 2px solid var(--outline);
+      border-radius: 8px;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.3);
+      z-index: 15;
+    }
+
+    /* ===== 收牌抽屜蓋板 ===== */
+    .drawer-cover {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: linear-gradient(180deg, #b8824d 0%, #8f5c2f 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #fff8e6;
+      font-weight: 900;
+      transform: translateY(104%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .drawer-cover.open {
+      transform: translateY(0%);
+      pointer-events: auto;
+    }
+
+    .drawer-cover .drawer-title {
+      font-size: 17px;
+      background: rgba(54, 34, 18, 0.65);
+      border: 2.5px solid #fff3cf;
+      border-radius: 999px;
+      padding: 5px 16px;
+    }
+
+    .drawer-cover .drawer-sub {
+      font-size: 12px;
+      color: #ffefc8;
+    }
+
+    /* ===== 掉在走道上的牌 ===== */
+    .dropped-card-btn {
+      position: absolute;
+      left: 50%;
+      top: 30%;
+      transform: translateX(-50%);
+      z-index: 48;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      border: 2.5px solid #493730;
+      background: linear-gradient(180deg, #fff5c4 0%, #ffcf56 100%);
+      color: #5c2600;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #493730, 0 0 14px rgba(255, 200, 60, 0.85);
+      cursor: pointer;
+      animation: droppedGlow 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes droppedGlow {
+      from { box-shadow: 0 4px 0 #493730, 0 0 8px rgba(255, 200, 60, 0.7); }
+      to   { box-shadow: 0 4px 0 #493730, 0 0 20px rgba(255, 160, 30, 1); }
+    }
+    .dropped-card-btn.show {
+      display: inline-flex;
+    }
+
+    /* 突發事件橫幅 */
+    .event-banner {
+      position: absolute;
+      left: 50%;
+      top: 6px;
+      transform: translateX(-50%);
+      z-index: 46;
+      background: #fff2c2;
+      color: #6b2b00;
+      border: 2.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 rgba(73, 55, 48, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .event-banner.show {
+      opacity: 1;
+    }
+
+    /* 粉筆掩護與浮動特效 */
+    .floating-fx {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 0 var(--outline), 0 0 6px rgba(0,0,0,0.45);
+      pointer-events: none;
+      animation: floatHeart 0.9s ease-out forwards;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    /* 底部控制列 */
+    .control-dock {
+      padding: 6px 10px 8px;
+      gap: 6px;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #btnHide {
+      flex: 1.25;
+      padding: 9px 10px;
+      font-size: 14px;
+    }
+
+    .dock-status-pill {
+      flex: 1;
+      background: #fff8e6;
+      border: 2px solid var(--outline);
+      border-radius: 12px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    /* ===== 開局設定 Modal ===== */
+    .setup-card {
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 14px 14px 12px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 8px 0 10px;
+    }
+
+    .mode-opt {
+      background: #fffdf6;
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      padding: 8px 8px;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.16);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .mode-opt.selected {
+      background: #fff1be;
+      border-color: #d97818;
+      box-shadow: 0 0 0 2px #f5b938, 0 3px 0 rgba(91, 67, 56, 0.22);
+    }
+
+    .mode-opt strong {
+      display: block;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .mode-opt span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .mate-pick-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+      margin: 6px 0 6px;
+    }
+
+    .fixed-clown-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff6d1;
+      border: 2px solid var(--outline);
+      border-radius: 12px;
+      padding: 5px 8px;
+      margin-bottom: 7px;
+      text-align: left;
+    }
+
+    .fixed-clown-chip img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--outline);
+      background: #fff;
+      object-fit: cover;
+    }
+
+    .fixed-clown-chip div {
+      font-size: 11px;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .mate-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .mate-opt {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fffdf6;
+      border: 2px solid var(--outline);
+      border-radius: 12px;
+      padding: 5px 7px;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+
+    .mate-opt.selected {
+      background: #dff7e6;
+      border-color: #2f9c56;
+      box-shadow: 0 0 0 2px rgba(47, 156, 86, 0.35);
+    }
+
+    .mate-opt img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--outline);
+      background: #fff;
+      object-fit: cover;
+      flex: 0 0 auto;
+    }
+
+    .mate-opt strong {
+      display: block;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .mate-opt small {
+      display: block;
+      font-size: 9.5px;
+      color: var(--ink-soft);
+      line-height: 1.2;
+    }
+
+    .mate-opt.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    /* 結算明細表 */
+    .g4-stats-box {
+      background: #fff9e8;
+      border: 2px solid var(--outline);
+      border-radius: 12px;
+      padding: 7px 10px;
+      margin: 6px 0;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: left;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+    }
+
+    /* 小螢幕緊湊調整（確保 360x740 零捲動） */
+    @media (max-height: 750px), (max-width: 390px) {
+      .teacher-layer { width: 92px; }
+      .teacher-sprite { width: 82px; }
+      .teacher-speech { left: calc(50% + 36px); font-size: 9.5px; padding: 2px 6px; max-width: 132px; white-space: normal; line-height: 1.2; }
+      .under-desk-zone { top: 36%; padding: 5px 6px 4px; }
+      .opp-avatar { width: 28px; height: 28px; }
+      .opp-name { font-size: 10px; }
+      .opp-cards-badge { font-size: 9.5px; }
+      .card-el { width: 42px; height: 60px; }
+      .card-center { font-size: 18px; }
+      .draw-fan .card-el { width: 35px; height: 50px; }
+      .hc-slot .card-el { width: 37px; height: 52px; }
+      .side-status-card { width: 86px; flex: 0 0 86px; padding: 4px 5px; font-size: 9.5px; }
+      .player-hand-area { min-height: 66px; }
+      .player-hand { min-height: 60px; }
+      .control-dock { padding: 5px 8px 6px; }
+      #btnHide { padding: 7px 8px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell game-shell">
+    <!-- Top HUD -->
+    <div class="hud-bar">
+      <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
+      <div class="hud-pill">⏱ <span id="hudTimer">95s</span></div>
+      <div class="hud-pill" id="hudModePill">🃏 抽鬼牌</div>
+      <div class="hud-meters">
+        <div class="meter-box">
+          <div class="meter-label"><span>聲音</span></div>
+          <div class="meter-track"><div class="meter-fill noise" id="meterNoise"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label"><span>警戒</span></div>
+          <div class="meter-track"><div class="meter-fill suspicion" id="meterSusp"></div></div>
+        </div>
+      </div>
+      <button class="hud-icon-btn" id="btnSound" title="音效">🔊</button>
+    </div>
+
+    <!-- Classroom Stage -->
+    <main class="classroom-stage" id="classroomStage">
+      <img class="classroom-bg" src="assets/classroom/classroom_bg.webp" alt="教室背景">
+      <div class="danger-vignette" id="dangerVignette"></div>
+
+      <!-- Teacher Layer (controlled by ClassroomEngine) -->
+      <div class="teacher-layer" id="teacherLayer">
+        <div class="teacher-eye-badge safe" id="teacherEyeBadge"><span>😌</span><span>閉眼・安全</span></div>
+        <img class="teacher-sprite writing" id="teacherSprite" src="assets/characters/teacher_back.webp" alt="班導師">
+        <div class="teacher-speech" id="teacherSpeech">「翻開課本第 42 頁…」</div>
+      </div>
+
+      <!-- Random Event Banner -->
+      <div class="event-banner" id="eventBanner">⚡ 突發事件</div>
+
+      <!-- Dropped Card in Aisle -->
+      <button type="button" class="dropped-card-btn" id="btnDroppedCard">
+        <span>🃏</span><span id="droppedCardText">牌掉走道上了！快撿回</span>
+      </button>
+
+      <!-- Under-Desk 4-Player Card Table -->
+      <section class="under-desk-zone" id="underDeskZone" aria-label="桌下打牌區">
+        <div class="desk-lip"></div>
+
+        <!-- 3 Opponents Row: Left (Mate 1), Center (Clown), Right (Mate 2) -->
+        <div class="opponents-row" id="opponentsRow">
+          <div class="opp-seat" id="oppSeat1" data-seat="1">
+            <div class="opp-head">
+              <img class="opp-avatar" id="oppImg1" src="assets/characters/nanshen.webp" alt="同學1">
+              <div class="opp-info">
+                <div class="opp-name" id="oppName1">男神</div>
+                <div class="opp-cards-badge" id="oppBadge1">🃏 4張</div>
+              </div>
+            </div>
+            <div class="opp-tell-tag" id="oppTell1"></div>
+            <div class="opp-bubble" id="oppBubble1"></div>
+          </div>
+
+          <div class="opp-seat" id="oppSeat2" data-seat="2">
+            <div class="opp-head">
+              <img class="opp-avatar" id="oppImg2" src="assets/characters/clown.webp" alt="搞笑王">
+              <div class="opp-info">
+                <div class="opp-name" id="oppName2">搞笑王</div>
+                <div class="opp-cards-badge" id="oppBadge2">🃏 4張</div>
+              </div>
+            </div>
+            <div class="opp-tell-tag" id="oppTell2"></div>
+            <div class="opp-bubble" id="oppBubble2"></div>
+          </div>
+
+          <div class="opp-seat" id="oppSeat3" data-seat="3">
+            <div class="opp-head">
+              <img class="opp-avatar" id="oppImg3" src="assets/characters/nushen.webp" alt="同學2">
+              <div class="opp-info">
+                <div class="opp-name" id="oppName3">女神</div>
+                <div class="opp-cards-badge" id="oppBadge3">🃏 4張</div>
+              </div>
+            </div>
+            <div class="opp-tell-tag" id="oppTell3"></div>
+            <div class="opp-bubble" id="oppBubble3"></div>
+          </div>
+        </div>
+
+        <!-- Middle Play Mat + Right Side Status Card -->
+        <div class="table-middle">
+          <div class="table-mat" id="tableMat">
+            <!-- Mode 1: 抽鬼牌 -->
+            <div class="om-board" id="omBoard">
+              <div class="draw-fan-wrap">
+                <div class="draw-fan-label" id="drawFanLabel">準備發牌…</div>
+                <div class="draw-fan" id="drawFan"></div>
+              </div>
+              <div class="discard-zone" id="discardZone">
+                <span>🗑️ 棄牌區</span>
+                <span id="discardCount">0對</span>
+              </div>
+            </div>
+
+            <!-- Mode 2: 比大小 -->
+            <div class="hc-board hidden" id="hcBoard">
+              <div class="hc-cards-row" id="hcCardsRow"></div>
+              <div class="hc-actions" id="hcActions"></div>
+            </div>
+          </div>
+
+          <!-- Side Status Card -->
+          <aside class="side-status-card" id="sideStatusCard" aria-label="牌局狀態">
+            <div class="side-card-title">
+              <span id="sideTitle">抽鬼牌</span>
+              <span id="sideRound">第1輪</span>
+            </div>
+            <div id="sideRows"></div>
+            <div class="side-pot" id="sidePot">鬼牌潛伏中</div>
+          </aside>
+        </div>
+
+        <!-- Player Hand Area -->
+        <div class="player-hand-area" id="playerHandArea">
+          <div class="hand-hint" id="handHint">拖曳成對牌到棄牌區，或左右拖曳整理手牌藏鬼牌</div>
+          <div class="player-hand" id="playerHand"></div>
+        </div>
+
+        <!-- Drawer Cover when Hidden -->
+        <div class="drawer-cover" id="drawerCover">
+          <div class="drawer-title">📥 牌已塞進抽屜！</div>
+          <div class="drawer-sub" id="drawerSub">假裝專心抄筆記中…再按一次「拿出牌」</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Control Dock -->
+    <footer class="control-dock">
+      <div class="dock-row">
+        <button type="button" class="btn btn-primary" id="btnHide">📥 收牌（空白鍵）</button>
+        <div class="dock-status-pill" id="dockStatus">老師寫黑板中・粉筆聲掩護！</div>
+      </div>
+    </footer>
+
+    <!-- Opening Setup Modal -->
+    <div class="modal-backdrop" id="setupModal">
+      <div class="modal-card setup-card">
+        <div style="font-size:11px;font-weight:900;color:#b85a1c;letter-spacing:1px;">第四節・課桌下四人牌局</div>
+        <h2 class="modal-title" style="margin:2px 0 4px;">🃏 偷打牌開桌！</h2>
+        <p class="modal-sub" style="margin-bottom:6px;">老師轉頭就按「收牌」（空白鍵）塞進抽屜，別太急免得掉牌！</p>
+
+        <div class="mode-grid">
+          <button type="button" class="mode-opt selected" data-mode="oldmaid" id="btnModeOldMaid">
+            <strong>🃏 抽鬼牌</strong>
+            <span>4人局・拖曳棄對子、看破綻避開鬼牌</span>
+          </button>
+          <button type="button" class="mode-opt" data-mode="highcard" id="btnModeHighCard">
+            <strong>🎲 比大小</strong>
+            <span>3局制・偷看一角、小物品加注、忍住歡呼</span>
+          </button>
+        </div>
+
+        <div class="mate-pick-header">
+          <span>挑選 2 位同學湊成四人桌</span>
+          <span id="pickCountBadge" style="color:#d9483b;">已選 0／2</span>
+        </div>
+
+        <div class="fixed-clown-chip">
+          <img src="assets/characters/clown.webp" alt="搞笑王">
+          <div>
+            <strong>搞笑王（固定牌友）</strong><br>
+            <span>拿到鬼牌藏不住，滑過去會偷笑抖腳！</span>
+          </div>
+        </div>
+
+        <div class="mate-grid" id="matePickerGrid"></div>
+
+        <button type="button" class="btn btn-green" id="btnStartGame" disabled style="width:100%;">
+          請先挑選 2 位同學
+        </button>
+      </div>
+    </div>
+
+    <!-- Result / Punish Modal (used by ClassroomEngine) -->
+    <div class="modal-backdrop hidden" id="resultModal">
+      <div class="modal-card" id="resultCard"></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="classroom.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const { CAST, Save, SFX, BGM, showToast } = window.Sneaky;
+      BGM.init('bgm_game04');
+
+      // ===== 角色打牌個性資料 =====
+      const PICKABLE_MATES = [
+        { id: 'nanshen',   tag: '面無表情・被塞鬼牌冷眼看你' },
+        { id: 'nushen',    tag: '抽到鬼牌尖叫・姊妹團圍觀' },
+        { id: 'badminton', tag: '熱血大動作抽牌・桌子狂晃' },
+        { id: 'xueba',     tag: '超強記牌・沒洗牌很難甩給他' },
+        { id: 'fengji',    tag: '嘴上說不好吧・輸了可能檢舉' }
+      ];
+
+      const BET_ITEMS = [
+        { id: 'eraser', label: '🧽 橡皮擦', value: 1 },
+        { id: 'candy',  label: '🍬 水果糖', value: 2 },
+        { id: 'pencil', label: '✏️ 自動鉛筆', value: 3 }
+      ];
+
+      const SUITS = [
+        { sym: '♠', red: false, order: 4 },
+        { sym: '♥', red: true,  order: 3 },
+        { sym: '♦', red: true,  order: 2 },
+        { sym: '♣', red: false, order: 1 }
+      ];
+      const RANKS_OM = ['A', '2', '3', '4', '5', '6', '7', '8'];
+      const RANKS_HC = [
+        { r: '2', v: 2 }, { r: '3', v: 3 }, { r: '4', v: 4 }, { r: '5', v: 5 },
+        { r: '6', v: 6 }, { r: '7', v: 7 }, { r: '8', v: 8 }, { r: '9', v: 9 },
+        { r: '10', v: 10 }, { r: 'J', v: 11 }, { r: 'Q', v: 12 }, { r: 'K', v: 13 }, { r: 'A', v: 14 }
+      ];
+
+      // ===== DOM Refs =====
+      const elBtnBackHome = document.getElementById('btnBackHome');
+      const elBtnSound = document.getElementById('btnSound');
+      const elHudModePill = document.getElementById('hudModePill');
+      const elUnderDesk = document.getElementById('underDeskZone');
+      const elDrawerCover = document.getElementById('drawerCover');
+      const elDrawerSub = document.getElementById('drawerSub');
+      const elBtnHide = document.getElementById('btnHide');
+      const elDockStatus = document.getElementById('dockStatus');
+      const elBtnDropped = document.getElementById('btnDroppedCard');
+      const elDroppedText = document.getElementById('droppedCardText');
+      const elEventBanner = document.getElementById('eventBanner');
+      const elSetupModal = document.getElementById('setupModal');
+      const elMatePickerGrid = document.getElementById('matePickerGrid');
+      const elPickCountBadge = document.getElementById('pickCountBadge');
+      const elBtnStartGame = document.getElementById('btnStartGame');
+      const elOmBoard = document.getElementById('omBoard');
+      const elHcBoard = document.getElementById('hcBoard');
+      const elDrawFan = document.getElementById('drawFan');
+      const elDrawFanLabel = document.getElementById('drawFanLabel');
+      const elDiscardZone = document.getElementById('discardZone');
+      const elDiscardCount = document.getElementById('discardCount');
+      const elHcCardsRow = document.getElementById('hcCardsRow');
+      const elHcActions = document.getElementById('hcActions');
+      const elPlayerHand = document.getElementById('playerHand');
+      const elHandHint = document.getElementById('handHint');
+      const elSideTitle = document.getElementById('sideTitle');
+      const elSideRound = document.getElementById('sideRound');
+      const elSideRows = document.getElementById('sideRows');
+      const elSidePot = document.getElementById('sidePot');
+
+      // ===== Game State =====
+      let engine = null;
+      let selectedMode = 'oldmaid';
+      let pickedMates = []; // 2 ids from PICKABLE_MATES
+
+      const S = {
+        mode: 'oldmaid',
+        phase: 'setup', // setup | play | fengji_report | ended
+        players: [],    // [0: player, 1: mate1, 2: clown, 3: mate2]
+        // Stealth & shared
+        isHidden: false,
+        hideTransition: 0,      // seconds remaining for hide/unhide animation
+        hideTarget: false,
+        chalkMaskTimer: 0,      // >0 when teacher's chalk noise masks small sounds
+        droppedCard: null,      // { reason, timer }
+        droppedCount: 0,
+        sistersTimer: 0,        // 女神姊妹團圍觀
+        randomEventTimer: 15,
+        lastRandomEvent: null,
+        fengjiReportActive: false,
+        fengjiReportTimer: 0,
+        quirkLog: {},
+        // Old Maid
+        omTurn: 0,
+        omStep: 'idle',         // discard_pairs | player_draw | ai_wait | ending
+        omDiscardPairs: 0,
+        omTurnCount: 1,
+        omAiTimer: 0,
+        playerReorderedSinceJoker: false,
+        omLoser: -1,
+        // High Card
+        hcRound: 1,
+        hcMaxRounds: 3,
+        hcStep: 'peek',         // peek | bet | showdown | cheer | next_wait
+        hcCards: [],            // 4 cards
+        hcPeeked: false,
+        hcBets: [0, 0, 0, 0],
+        hcFolded: false,
+        hcPot: 0,
+        hcWins: [0, 0, 0, 0],
+        hcItemsWon: 0,
+        hcRoundWinner: -1,
+        hcNextTimer: 0,
+        // Cheer suppression
+        cheerActive: false,
+        cheerHolding: false,
+        cheerProgress: 0,       // 0..100
+        cheerTimeout: 0,
+        cheerSuppressedCount: 0,
+        cheerFailedCount: 0,
+        // Result snapshot
+        lastResult: null
+      };
+
+      // ===== Helper UI =====
+      function renderSoundBtn() {
+        elBtnSound.textContent = Save.isSoundOn() ? '🔊' : '🔇';
+      }
+      renderSoundBtn();
+
+      elBtnSound.onclick = () => {
+        Save.setSound(!Save.isSoundOn());
+        renderSoundBtn();
+        if (Save.isSoundOn()) { SFX.click(); BGM.play(); } else BGM.pause();
+      };
+
+      elBtnBackHome.onclick = () => {
+        SFX.click();
+        location.href = 'index.html';
+      };
+
+      function floatFx(text, color) {
+        const d = document.createElement('div');
+        d.className = 'floating-fx';
+        d.textContent = text;
+        if (color) d.style.color = color;
+        document.getElementById('classroomStage').appendChild(d);
+        setTimeout(() => d.remove(), 920);
+      }
+
+      let eventBannerTimer = null;
+      function showEventBanner(msg, ms) {
+        elEventBanner.textContent = msg;
+        elEventBanner.classList.add('show');
+        clearTimeout(eventBannerTimer);
+        eventBannerTimer = setTimeout(() => elEventBanner.classList.remove('show'), ms || 2400);
+      }
+
+      const oppBubbleTimers = {};
+      function oppSay(seatIdx, text, ms) {
+        const el = document.getElementById('oppBubble' + seatIdx);
+        if (!el) return;
+        el.textContent = text;
+        el.classList.add('show');
+        clearTimeout(oppBubbleTimers[seatIdx]);
+        oppBubbleTimers[seatIdx] = setTimeout(() => el.classList.remove('show'), ms || 1900);
+      }
+
+      const oppTellTimers = {};
+      function oppTell(seatIdx, text, cls, ms) {
+        const tag = document.getElementById('oppTell' + seatIdx);
+        const seat = document.getElementById('oppSeat' + seatIdx);
+        if (!tag || !seat) return;
+        tag.textContent = text;
+        tag.classList.add('show');
+        seat.classList.remove('quirk-smirk', 'quirk-cold', 'quirk-squeal');
+        if (cls) seat.classList.add(cls);
+        clearTimeout(oppTellTimers[seatIdx]);
+        oppTellTimers[seatIdx] = setTimeout(() => {
+          tag.classList.remove('show');
+          seat.classList.remove('quirk-smirk', 'quirk-cold', 'quirk-squeal');
+        }, ms || 1600);
+      }
+
+      function addCardNoise(amount, allowMask) {
+        if (!engine || engine.ended) return 0;
+        let finalAmt = amount;
+        if (allowMask && engine.state === 'BACK' && S.chalkMaskTimer > 0) {
+          finalAmt = Math.round(amount * 0.45);
+          if (amount >= 6) floatFx('🔇 粉筆聲掩護！', '#d8f8e1');
+        }
+        engine.noise = Math.min(100, engine.noise + finalAmt);
+        return finalAmt;
+      }
+
+      function shakeDesk() {
+        elUnderDesk.classList.remove('desk-shake');
+        void elUnderDesk.offsetWidth;
+        elUnderDesk.classList.add('desk-shake');
+      }
+
+      // ===== Setup Modal Rendering =====
+      function renderSetupModal() {
+        document.getElementById('btnModeOldMaid').classList.toggle('selected', selectedMode === 'oldmaid');
+        document.getElementById('btnModeHighCard').classList.toggle('selected', selectedMode === 'highcard');
+
+        elMatePickerGrid.innerHTML = '';
+        PICKABLE_MATES.forEach((m, idx) => {
+          const c = CAST[m.id];
+          const isSel = pickedMates.includes(m.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mate-opt' + (isSel ? ' selected' : '') + (idx === PICKABLE_MATES.length - 1 ? ' span-2' : '');
+          btn.dataset.pickMate = m.id;
+          btn.innerHTML =
+            '<img src="' + c.img + '" alt="' + c.name + '">' +
+            '<div><strong>' + c.name + (isSel ? ' ✓' : '') + '</strong><small>' + m.tag + '</small></div>';
+          btn.onclick = () => {
+            SFX.click();
+            if (pickedMates.includes(m.id)) {
+              pickedMates = pickedMates.filter((x) => x !== m.id);
+            } else if (pickedMates.length < 2) {
+              pickedMates.push(m.id);
+            } else {
+              pickedMates = [pickedMates[1], m.id];
+            }
+            renderSetupModal();
+          };
+          elMatePickerGrid.appendChild(btn);
+        });
+
+        elPickCountBadge.textContent = '已選 ' + pickedMates.length + '／2';
+        elPickCountBadge.style.color = pickedMates.length === 2 ? '#2f9c56' : '#d9483b';
+        elBtnStartGame.disabled = pickedMates.length !== 2;
+        elBtnStartGame.textContent = pickedMates.length === 2
+          ? ('🃏 開始' + (selectedMode === 'oldmaid' ? '抽鬼牌' : '比大小') + '（四人桌）')
+          : '請先挑選 2 位同學';
+      }
+
+      document.getElementById('btnModeOldMaid').onclick = () => {
+        SFX.click();
+        selectedMode = 'oldmaid';
+        renderSetupModal();
+      };
+      document.getElementById('btnModeHighCard').onclick = () => {
+        SFX.click();
+        selectedMode = 'highcard';
+        renderSetupModal();
+      };
+      elBtnStartGame.onclick = () => {
+        if (pickedMates.length !== 2) return;
+        SFX.click();
+        BGM.play();
+        startSession();
+      };
+      renderSetupModal();
+
+      // ===== Card Rendering Helper =====
+      function makeCardEl(card, opts) {
+        opts = opts || {};
+        const el = document.createElement('div');
+        el.className = 'card-el';
+        if (opts.faceDown) {
+          el.classList.add('face-down');
+          el.innerHTML = '<div class="card-back-emblem">✦</div>';
+          return el;
+        }
+        if (card.isJoker) {
+          el.classList.add('joker');
+          el.innerHTML =
+            '<div class="card-corner"><span>J</span><span>★</span></div>' +
+            '<div class="card-center" style="font-size:22px;">🃏</div>' +
+            '<div style="font-size:8.5px;font-weight:900;margin-top:1px;">鬼牌</div>';
+        } else {
+          el.classList.add(card.red ? 'red' : 'black');
+          el.innerHTML =
+            '<div class="card-corner"><span>' + card.rank + '</span><span>' + card.suit + '</span></div>' +
+            '<div class="card-center">' + card.suit + '</div>';
+        }
+        return el;
+      }
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+        }
+        return a;
+      }
+
+      // ===== Dropped Card Mechanic =====
+      function spawnDroppedCard(reason) {
+        if (S.droppedCard || !engine || engine.ended) return;
+        S.droppedCard = { reason: reason || '一張牌滑到走道上了！', timer: 0 };
+        S.droppedCount += 1;
+        elDroppedText.textContent = '牌掉走道上了！快點撿回';
+        elBtnDropped.classList.add('show');
+        showEventBanner('⚠️ ' + S.droppedCard.reason, 2600);
+        addCardNoise(14, false);
+        SFX.card();
+      }
+
+      elBtnDropped.onclick = () => {
+        if (!S.droppedCard || !engine || engine.ended) return;
+        if (engine.isDangerous()) {
+          engine.triggerCaught('你伸手去撿掉在走道上的撲克牌，剛好跟班導四目相交！', false);
+          return;
+        }
+        SFX.hide();
+        S.droppedCard = null;
+        elBtnDropped.classList.remove('show');
+        floatFx('✅ 驚險撿回撲克牌！', '#d8f8e1');
+        addCardNoise(6, true);
+      };
+
+      // ===== Hide / 收牌 Mechanic =====
+      function toggleHide(fromKeyboard) {
+        if (!engine || engine.ended || S.phase === 'setup') return;
+        // Panicking too fast: pressing again mid-transition OR hiding at the very last split-second of TELEGRAPH
+        if (S.hideTransition > 0) {
+          spawnDroppedCard('手忙腳亂收太急，一張牌飛到走道上了！');
+          return;
+        }
+        if (!S.isHidden && engine.state === 'TELEGRAPH' && engine.stateTimer < 0.34 && Math.random() < 0.55) {
+          spawnDroppedCard('最後一刻急忙塞抽屜，一張牌滑到地上了！');
+        }
+        SFX.hide();
+        S.hideTarget = !S.isHidden;
+        S.hideTransition = 0.28;
+        if (S.hideTarget) {
+          elDrawerCover.classList.add('open');
+          elDrawerSub.textContent = '正在塞進抽屜…';
+          elBtnHide.textContent = '⏳ 收牌中…';
+          // Cancel cheer hold if hiding
+          if (S.cheerHolding) S.cheerHolding = false;
+        } else {
+          elDrawerSub.textContent = '正在偷拿出來…';
+          elBtnHide.textContent = '⏳ 拿牌中…';
+        }
+      }
+
+      elBtnHide.onclick = () => toggleHide(false);
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && S.phase !== 'setup' && engine && !engine.ended) {
+          e.preventDefault();
+          toggleHide(true);
+        }
+      });
+
+      function updateHideTransition(dt) {
+        if (S.hideTransition <= 0) return;
+        S.hideTransition = Math.max(0, S.hideTransition - dt);
+        if (S.hideTransition === 0) {
+          S.isHidden = S.hideTarget;
+          if (S.isHidden) {
+            elDrawerCover.classList.add('open');
+            elDrawerSub.textContent = '假裝專心抄筆記中…再按一次「拿出牌」';
+            elBtnHide.textContent = '📤 拿出牌（空白鍵）';
+            elBtnHide.classList.remove('btn-primary');
+            elBtnHide.classList.add('btn-sky');
+          } else {
+            elDrawerCover.classList.remove('open');
+            elBtnHide.textContent = '📥 收牌（空白鍵）';
+            elBtnHide.classList.remove('btn-sky');
+            elBtnHide.classList.add('btn-primary');
+          }
+        }
+      }
+
+      // ===== Random Events =====
+      function triggerRandomEvent(forceKind) {
+        if (!engine || engine.ended || S.phase !== 'play') return;
+        const kinds = ['fengji_pass', 'card_drop', 'clown_laugh'];
+        const kind = forceKind || kinds[Math.floor(Math.random() * kinds.length)];
+        S.lastRandomEvent = kind;
+
+        if (kind === 'fengji_pass') {
+          const fengjiAtTable = S.players.some((p) => p.id === 'fengji');
+          const msg = fengjiAtTable
+            ? '👀 隔壁班風紀股長經過窗外！快低調！'
+            : '👀 風紀股長經過走道！「你們桌下在幹嘛？」';
+          showEventBanner(msg, 2600);
+          if (!S.isHidden) {
+            engine.suspicion = Math.min(100, engine.suspicion + 14);
+            floatFx('警戒 +14！', '#ffd56b');
+          } else {
+            floatFx('躲在抽屜裡安全過關！', '#d8f8e1');
+          }
+        } else if (kind === 'card_drop') {
+          spawnDroppedCard('突發！一張撲克牌從膝蓋滑到走道上了！');
+        } else if (kind === 'clown_laugh') {
+          showEventBanner('😂 搞笑王抽到好牌忍不住大笑！', 2400);
+          oppSay(2, '「哈哈哈這張太神啦！！」', 2200);
+          oppTell(2, '😂 爆笑出聲', 'quirk-smirk', 1800);
+          addCardNoise(24, false);
+          SFX.alert();
+        }
+      }
+
+      // ===== Start Session =====
+      function startSession() {
+        elSetupModal.classList.add('hidden');
+        S.mode = selectedMode;
+        S.phase = 'play';
+        S.isHidden = false;
+        S.hideTransition = 0;
+        S.hideTarget = false;
+        S.droppedCard = null;
+        S.droppedCount = 0;
+        S.sistersTimer = 0;
+        S.randomEventTimer = 17;
+        S.lastRandomEvent = null;
+        S.fengjiReportActive = false;
+        S.fengjiReportTimer = 0;
+        S.quirkLog = {};
+        S.lastResult = null;
+        elBtnDropped.classList.remove('show');
+        elDrawerCover.classList.remove('open');
+        elBtnHide.textContent = '📥 收牌（空白鍵）';
+        elBtnHide.classList.add('btn-primary');
+        elBtnHide.classList.remove('btn-sky');
+
+        S.players = [
+          { seat: 0, id: 'player', name: '你', hand: [], isPlayer: true },
+          { seat: 1, id: pickedMates[0], name: CAST[pickedMates[0]].name, img: CAST[pickedMates[0]].img, hand: [] },
+          { seat: 2, id: 'clown', name: CAST.clown.name, img: CAST.clown.img, hand: [] },
+          { seat: 3, id: pickedMates[1], name: CAST[pickedMates[1]].name, img: CAST[pickedMates[1]].img, hand: [] }
+        ];
+
+        for (let i = 1; i <= 3; i++) {
+          document.getElementById('oppImg' + i).src = S.players[i].img;
+          document.getElementById('oppName' + i).textContent = S.players[i].name;
+        }
+
+        if (S.mode === 'oldmaid') {
+          elHudModePill.textContent = '🃏 抽鬼牌';
+          elOmBoard.classList.remove('hidden');
+          elHcBoard.classList.add('hidden');
+          initOldMaid();
+        } else {
+          elHudModePill.textContent = '🎲 1/3 局';
+          elOmBoard.classList.add('hidden');
+          elHcBoard.classList.remove('hidden');
+          initHighCard();
+        }
+
+        engine = new ClassroomEngine({
+          gameId: 'game04',
+          duration: 95,
+          difficulty: 1.0,
+          turnFrequency: 0.9,
+          onStateChange(next) {
+            if (next === 'BACK') {
+              S.chalkMaskTimer = 1.8;
+              elDockStatus.textContent = '老師寫黑板中・粉筆聲掩護！';
+            } else if (next === 'TELEGRAPH') {
+              elDockStatus.textContent = '⚠️ 老師要回頭了！快按收牌！';
+            } else {
+              elDockStatus.textContent = '👁️ 老師掃視中！保持收牌別動！';
+            }
+          },
+          onTick(dt, eng) {
+            tickGame(dt, eng);
+          },
+          onCaught(reason) {
+            S.phase = 'ended';
+            S.lastResult = { status: 'caught', reason };
+          },
+          onTimeout() {
+            S.phase = 'ended';
+            S.lastResult = { status: 'timeout' };
+            SFX.fail();
+            engine.showPunishModal('下課鐘響前牌局還沒結束，老師走過來收走了整副撲克牌！', false);
+          }
+        });
+        engine.start();
+      }
+
+      // ===== Shared Tick =====
+      function tickGame(dt, eng) {
+        updateHideTransition(dt);
+
+        if (eng.state === 'BACK') {
+          // Chalk masking pulses periodically while teacher writes
+          if (eng.chalkCooldown > 0.4) S.chalkMaskTimer = 1.1;
+          else S.chalkMaskTimer = Math.max(0, S.chalkMaskTimer - dt);
+        } else {
+          S.chalkMaskTimer = 0;
+        }
+
+        // Caught check: if teacher is actively scanning/patrolling/fake-snapping
+        if (eng.isDangerous()) {
+          if (!S.isHidden || S.hideTransition > 0) {
+            eng.triggerCaught(
+              S.hideTransition > 0
+                ? '牌還沒完全塞進抽屜就被班導瞄到了！'
+                : '老師一回頭，正好看到你在桌下捧著一把撲克牌！',
+              true
+            );
+            return;
+          }
+          if (S.droppedCard) {
+            S.droppedCard.timer += dt;
+            eng.suspicion = Math.min(100, eng.suspicion + dt * 26);
+            if (S.droppedCard.timer > 1.35) {
+              eng.triggerCaught('掉在走道上的撲克牌被巡視的班導一眼看到了！', false);
+              return;
+            }
+          }
+        }
+
+        // Sisters crowding over increases suspicion slightly while cards are out
+        if (S.sistersTimer > 0) {
+          S.sistersTimer = Math.max(0, S.sistersTimer - dt);
+          if (!S.isHidden) {
+            eng.suspicion = Math.min(100, eng.suspicion + dt * 7);
+          }
+        }
+
+        if (eng.suspicion >= 100) {
+          eng.triggerCaught('桌下動靜太大，班導直接走到座位旁把牌沒收！', true);
+          return;
+        }
+
+        // Fengji report climax check
+        if (S.fengjiReportActive) {
+          S.fengjiReportTimer -= dt;
+          if (S.fengjiReportTimer <= 0) {
+            S.fengjiReportActive = false;
+            if (!S.isHidden) {
+              eng.triggerCaught('風紀股長輸牌氣到舉手檢舉，班導回頭抓個正著！', true);
+              return;
+            }
+            const fSeat = S.players.find((p) => p.id === 'fengji');
+            if (fSeat) oppSay(fSeat.seat, '「呃…老師沒事，我只是伸懶腰…」', 2200);
+            finishOldMaidVictory();
+          }
+          return;
+        }
+
+        // Random events countdown
+        S.randomEventTimer -= dt;
+        if (S.randomEventTimer <= 0 && S.phase === 'play') {
+          S.randomEventTimer = 18 + Math.random() * 9;
+          triggerRandomEvent();
+        }
+
+        // Mode-specific ticks (pause card progression while hidden)
+        if (!S.isHidden && S.hideTransition === 0) {
+          if (S.mode === 'oldmaid') tickOldMaid(dt);
+          else tickHighCard(dt);
+        }
+      }
+
+      // =========================================================
+      // MODE 1: 抽鬼牌 (OLD MAID)
+      // =========================================================
+      function buildOldMaidDeck() {
+        // 6 ranks * 2 suits = 12 cards + 1 Joker = 13 cards (snappy 4-player rounds)
+        const cards = [];
+        let uid = 1;
+        for (let i = 0; i < 6; i++) {
+          const r = RANKS_OM[i];
+          cards.push({ uid: uid++, rank: r, suit: '♠', red: false, isJoker: false });
+          cards.push({ uid: uid++, rank: r, suit: '♥', red: true,  isJoker: false });
+        }
+        cards.push({ uid: uid++, rank: 'JOKER', suit: '★', red: false, isJoker: true });
+        return shuffle(cards);
+      }
+
+      function autoDiscardPairs(hand) {
+        const byRank = {};
+        const keep = [];
+        let discarded = 0;
+        for (const c of hand) {
+          if (c.isJoker) { keep.push(c); continue; }
+          if (byRank[c.rank]) {
+            delete byRank[c.rank];
+            discarded += 1;
+          } else {
+            byRank[c.rank] = c;
+          }
+        }
+        for (const k of Object.keys(byRank)) keep.push(byRank[k]);
+        return { keep: shuffle(keep), discarded };
+      }
+
+      function findPlayerPairs() {
+        const counts = {};
+        for (const c of S.players[0].hand) {
+          if (c.isJoker) continue;
+          counts[c.rank] = (counts[c.rank] || 0) + 1;
+        }
+        return Object.keys(counts).filter((r) => counts[r] >= 2);
+      }
+
+      function initOldMaid() {
+        S.omDiscardPairs = 0;
+        S.omTurnCount = 1;
+        S.omLoser = -1;
+        S.playerReorderedSinceJoker = false;
+
+        // Deal with guarantee that player starts with at least 1 pair to drag-discard,
+        // and clown starts with the Joker on turn 1 or early so player can experience tells!
+        const deck = buildOldMaidDeck();
+        const pairRank = RANKS_OM[0]; // 'A'
+        const aCards = deck.filter((c) => c.rank === pairRank);
+        const joker = deck.find((c) => c.isJoker);
+        const rest = shuffle(deck.filter((c) => c.rank !== pairRank && !c.isJoker));
+
+        S.players.forEach((p) => { p.hand = []; });
+        // Give player 1 guaranteed pair + 2 other cards
+        S.players[0].hand.push(aCards[0], aCards[1], rest.pop(), rest.pop());
+        // Put Joker in seat 1 or seat 2 (clown) so player sees it soon; let's put Joker in seat 2 (clown)
+        S.players[2].hand.push(joker);
+        // Distribute remaining cards evenly to seats 1, 2, 3
+        let s = 1;
+        while (rest.length) {
+          S.players[s].hand.push(rest.pop());
+          s = s === 3 ? 1 : s + 1;
+        }
+
+        // Opponents auto-discard initial pairs quietly
+        for (let i = 1; i <= 3; i++) {
+          const res = autoDiscardPairs(S.players[i].hand);
+          S.players[i].hand = res.keep;
+          S.omDiscardPairs += res.discarded;
+        }
+
+        S.omTurn = 0;
+        S.omStep = findPlayerPairs().length > 0 ? 'discard_pairs' : 'player_draw';
+        renderOldMaid();
+      }
+
+      function activeSeats() {
+        return S.players.filter((p) => p.hand.length > 0).map((p) => p.seat);
+      }
+
+      function nextActiveSeat(fromSeat) {
+        for (let step = 1; step <= 4; step++) {
+          const idx = (fromSeat + step) % 4;
+          if (S.players[idx].hand.length > 0) return idx;
+        }
+        return -1;
+      }
+
+      function checkOldMaidEnd() {
+        const alive = activeSeats();
+        if (alive.length <= 1) {
+          S.omLoser = alive.length === 1 ? alive[0] : -1;
+          S.omStep = 'ending';
+          handleOldMaidEnd();
+          return true;
+        }
+        return false;
+      }
+
+      function handleOldMaidEnd() {
+        if (S.omLoser === 0) {
+          // Player loses -> forehead flick!
+          floatFx('💥 啪！被彈額頭！！', '#ff8b80');
+          showEventBanner('💥 你拿到最後的鬼牌！被大家彈額頭「啪！」一聲！', 2800);
+          addCardNoise(34, false);
+          SFX.fail();
+          setTimeout(() => {
+            if (!engine || engine.ended) return;
+            if (engine.noise >= 92 || engine.isDangerous()) {
+              engine.triggerCaught('被彈額頭那一聲「啪！」太響，班導直接轉頭抓包！', true);
+            } else {
+              finishOldMaidVictory();
+            }
+          }, 950);
+          return;
+        }
+
+        const loser = S.players[S.omLoser];
+        if (loser && loser.id === 'fengji') {
+          // 風紀股長輸了 -> 氣到舉手檢舉！給玩家 1.5s 收牌躲過
+          S.quirkLog.fengji_report = true;
+          S.fengjiReportActive = true;
+          S.fengjiReportTimer = 1.65;
+          oppSay(loser.seat, '「可惡！我要舉手跟老師講！」', 2400);
+          oppTell(loser.seat, '🙋 舉手檢舉中！', 'quirk-squeal', 1700);
+          showEventBanner('🚨 風紀股長輸牌氣到舉手檢舉！快按「收牌」！', 2200);
+          if (engine.state === 'BACK') engine._enterState('TELEGRAPH', 1.35);
+          return;
+        }
+
+        if (loser) {
+          oppSay(loser.seat, '「嗚啊！不要彈那麼大力啦！」', 2000);
+          floatFx('👆 啪！彈 ' + loser.name + ' 額頭！', '#ffe98a');
+        }
+        setTimeout(() => {
+          if (engine && !engine.ended) finishOldMaidVictory();
+        }, 700);
+      }
+
+      function advanceOldMaidTurn() {
+        if (checkOldMaidEnd()) return;
+        const next = nextActiveSeat(S.omTurn);
+        if (next < 0) return;
+        S.omTurn = next;
+        S.omTurnCount += 1;
+        if (S.omTurn === 0) {
+          S.omStep = findPlayerPairs().length > 0 ? 'discard_pairs' : 'player_draw';
+        } else {
+          S.omStep = 'ai_wait';
+          S.omAiTimer = 1.05;
+        }
+        renderOldMaid();
+      }
+
+      function tickOldMaid(dt) {
+        if (S.omStep === 'ai_wait') {
+          S.omAiTimer -= dt;
+          if (S.omAiTimer <= 0) {
+            performAiDraw(S.omTurn);
+          }
+        }
+      }
+
+      function performAiDraw(seatIdx) {
+        if (checkOldMaidEnd()) return;
+        const actor = S.players[seatIdx];
+        const targetIdx = nextActiveSeat(seatIdx);
+        if (targetIdx < 0 || targetIdx === seatIdx) { checkOldMaidEnd(); return; }
+        const target = S.players[targetIdx];
+        if (!target.hand.length) { advanceOldMaidTurn(); return; }
+
+        let pickIdx = Math.floor(Math.random() * target.hand.length);
+
+        // ===== 個性與破綻 =====
+        if (actor.id === 'xueba' && targetIdx === 0) {
+          // 學霸記牌：如果玩家拿到鬼牌後沒拖曳重排，學霸避開鬼牌！
+          const nonJokers = target.hand.map((c, i) => (!c.isJoker ? i : -1)).filter((i) => i >= 0);
+          if (!S.playerReorderedSinceJoker && nonJokers.length > 0 && target.hand.some((c) => c.isJoker)) {
+            pickIdx = nonJokers[Math.floor(Math.random() * nonJokers.length)];
+            S.quirkLog.xueba = true;
+            oppSay(seatIdx, '「我記得鬼牌在原本那格喔。」', 2100);
+            oppTell(seatIdx, '🧠 記牌避開鬼牌', null, 1800);
+          } else if (S.playerReorderedSinceJoker) {
+            S.quirkLog.xueba = true;
+            oppSay(seatIdx, '「咦，你剛剛換了順序？」', 1900);
+          }
+        }
+
+        if (actor.id === 'badminton') {
+          // 羽球社長大動作抽牌，桌子晃！
+          S.quirkLog.badminton = true;
+          shakeDesk();
+          addCardNoise(16, true);
+          oppSay(seatIdx, '「看我的反手扣殺抽牌！」', 1900);
+          oppTell(seatIdx, '🏸 桌子狂晃 +聲音', null, 1600);
+        }
+
+        if (actor.id === 'fengji') {
+          S.quirkLog.fengji = true;
+          oppSay(seatIdx, '「這樣不好吧……（偷抽）」', 1800);
+        }
+
+        const drawn = target.hand.splice(pickIdx, 1)[0];
+        actor.hand.push(drawn);
+        SFX.card();
+        addCardNoise(5, true);
+
+        if (drawn.isJoker) {
+          if (actor.id === 'nanshen' && targetIdx === 0) {
+            S.quirkLog.nanshen = true;
+            oppSay(seatIdx, '「……你是故意把鬼牌塞給我的吧。」', 2200);
+            oppTell(seatIdx, '❄️ 冷眼瞄你', 'quirk-cold', 1900);
+          } else if (actor.id === 'nushen') {
+            S.quirkLog.nushen = true;
+            S.sistersTimer = 4.5;
+            addCardNoise(24, false);
+            engine.suspicion = Math.min(100, engine.suspicion + 10);
+            oppSay(seatIdx, '「呀——！怎麼是鬼牌！」', 2200);
+            oppTell(seatIdx, '👯 尖叫！姊妹團圍觀', 'quirk-squeal', 2200);
+            showEventBanner('👯 女神小聲尖叫，姊妹團湊過來看熱鬧！', 2400);
+          } else if (actor.id === 'clown') {
+            oppSay(seatIdx, '「完蛋啦我拿到鬼牌（憋笑）」', 1900);
+          }
+        }
+
+        const res = autoDiscardPairs(actor.hand);
+        actor.hand = res.keep;
+        S.omDiscardPairs += res.discarded;
+        if (res.discarded > 0) {
+          floatFx(actor.name + ' 棄掉一對！', '#ffe98a');
+        }
+
+        renderOldMaid();
+        if (!checkOldMaidEnd()) {
+          advanceOldMaidTurn();
+        }
+      }
+
+      function playerDrawCardFromTarget(targetIdx, cardIdx) {
+        if (S.mode !== 'oldmaid' || S.omTurn !== 0 || S.omStep !== 'player_draw') return;
+        if (S.isHidden || S.hideTransition > 0) return;
+        const target = S.players[targetIdx];
+        if (!target || !target.hand[cardIdx]) return;
+
+        const drawn = target.hand.splice(cardIdx, 1)[0];
+        S.players[0].hand.push(drawn);
+        if (drawn.isJoker) {
+          S.playerReorderedSinceJoker = false;
+          floatFx('😱 抽到鬼牌！快拖曳藏好！', '#ffb8d9');
+        } else {
+          floatFx('抽到 ' + drawn.suit + drawn.rank, '#fff5cc');
+        }
+        SFX.card();
+        addCardNoise(6, true);
+
+        if (findPlayerPairs().length > 0) {
+          S.omStep = 'discard_pairs';
+          renderOldMaid();
+        } else {
+          renderOldMaid();
+          if (!checkOldMaidEnd()) {
+            advanceOldMaidTurn();
+          }
+        }
+      }
+
+      function discardPlayerPair(rank, velocityPxPerMs) {
+        const hand = S.players[0].hand;
+        let removed = 0;
+        const nextHand = [];
+        for (const c of hand) {
+          if (!c.isJoker && c.rank === rank && removed < 2) {
+            removed += 1;
+          } else {
+            nextHand.push(c);
+          }
+        }
+        if (removed < 2) return false;
+        S.players[0].hand = nextHand;
+        S.omDiscardPairs += 1;
+        SFX.card();
+
+        if (velocityPxPerMs > 0.92) {
+          addCardNoise(22, false);
+          floatFx('啪！丟牌太大力啦！', '#ff9b85');
+        } else {
+          addCardNoise(7, true);
+          floatFx('✨ 輕輕棄掉一對 ' + rank + '！', '#d8f8e1');
+        }
+
+        renderOldMaid();
+        if (checkOldMaidEnd()) return true;
+
+        if (findPlayerPairs().length === 0) {
+          if (S.omTurn === 0 && S.omStep === 'discard_pairs') {
+            // If it was initial pair discard before drawing, now let player draw;
+            // if player already drew this turn, advance turn.
+            // Track via whether player already drew: simpler — if target still has cards & omTurnCount === 1 and player has cards, go to player_draw once.
+            if (!S._omPlayerDrewThisTurn) {
+              S.omStep = 'player_draw';
+              renderOldMaid();
+            } else {
+              S._omPlayerDrewThisTurn = false;
+              advanceOldMaidTurn();
+            }
+          }
+        }
+        return true;
+      }
+
+      function renderOldMaid() {
+        // Opponents
+        for (let i = 1; i <= 3; i++) {
+          const p = S.players[i];
+          const seatEl = document.getElementById('oppSeat' + i);
+          const badge = document.getElementById('oppBadge' + i);
+          seatEl.classList.toggle('active-turn', S.omTurn === i);
+          seatEl.classList.toggle('done-out', p.hand.length === 0);
+          badge.textContent = p.hand.length > 0 ? ('🃏 ' + p.hand.length + '張') : '🎉 出完牌';
+        }
+
+        elDiscardCount.textContent = S.omDiscardPairs + '對';
+
+        // Draw Fan
+        elDrawFan.innerHTML = '';
+        const targetIdx = nextActiveSeat(0);
+        if (S.omTurn === 0 && S.omStep === 'player_draw' && targetIdx > 0) {
+          const target = S.players[targetIdx];
+          elDrawFanLabel.textContent = '輪到你！點選抽 ' + target.name + ' 的牌：';
+          target.hand.forEach((card, idx) => {
+            const cEl = makeCardEl(card, { faceDown: true });
+            cEl.dataset.drawIdx = String(idx);
+            const onHover = () => {
+              elDrawFan.querySelectorAll('.card-el').forEach((n) => n.classList.remove('hovered'));
+              cEl.classList.add('hovered');
+              if (target.id === 'clown' && card.isJoker) {
+                S.quirkLog.clown = true;
+                oppTell(targetIdx, '😏 偷笑抖腳…', 'quirk-smirk', 1400);
+                oppSay(targetIdx, '「嘿嘿…這張超讚喔（抖腳）」', 1500);
+              } else if (target.id === 'nanshen') {
+                S.quirkLog.nanshen_poker = true;
+                oppTell(targetIdx, '😐 面無表情', null, 1100);
+              }
+            };
+            cEl.addEventListener('pointerenter', onHover);
+            cEl.addEventListener('pointerdown', onHover);
+            cEl.addEventListener('click', () => {
+              S._omPlayerDrewThisTurn = true;
+              playerDrawCardFromTarget(targetIdx, idx);
+            });
+            elDrawFan.appendChild(cEl);
+          });
+        } else if (S.omTurn === 0 && S.omStep === 'discard_pairs') {
+          elDrawFanLabel.textContent = '手上有成對的牌！拖到下方棄牌區丟掉';
+        } else if (S.omTurn > 0) {
+          elDrawFanLabel.textContent = S.players[S.omTurn].name + ' 正在抽牌…';
+        } else {
+          elDrawFanLabel.textContent = '牌局結算中…';
+        }
+
+        // Side status card
+        elSideTitle.textContent = '抽鬼牌';
+        elSideRound.textContent = '第' + S.omTurnCount + '回';
+        elSideRows.innerHTML = S.players.map((p) =>
+          '<div class="side-row"><span>' + p.name + '</span><span class="side-val">' + p.hand.length + '張</span></div>'
+        ).join('');
+        elSidePot.textContent = '已棄 ' + S.omDiscardPairs + ' 對';
+
+        // Player Hand
+        renderPlayerHandOldMaid();
+      }
+
+      function renderPlayerHandOldMaid() {
+        const hand = S.players[0].hand;
+        const pairs = findPlayerPairs();
+        elPlayerHand.innerHTML = '';
+
+        if (pairs.length > 0) {
+          elHandHint.textContent = '✨ 有成對牌！輕輕拖到「棄牌區」丟掉（別丟太大力）';
+        } else if (hand.some((c) => c.isJoker)) {
+          elHandHint.textContent = '🃏 你拿著鬼牌！左右拖曳手牌順序把鬼牌藏好';
+        } else {
+          elHandHint.textContent = '左右拖曳可調整手牌順序・老師回頭記得收牌！';
+        }
+
+        hand.forEach((card, idx) => {
+          const el = makeCardEl(card, { faceDown: false });
+          el.dataset.handIdx = String(idx);
+          el.dataset.rank = card.rank;
+          const isPair = !card.isJoker && pairs.includes(card.rank);
+          if (isPair) {
+            el.classList.add('pair-glow');
+            const tag = document.createElement('span');
+            tag.className = 'card-pair-badge';
+            tag.textContent = '成對';
+            el.appendChild(tag);
+          }
+
+          // Pointer drag for BOTH discarding pairs (drag up to discardZone) AND reordering (drag left/right)
+          el.addEventListener('pointerdown', (e) => {
+            if (S.isHidden || S.hideTransition > 0 || !engine || engine.ended) return;
+            e.preventDefault();
+            el.setPointerCapture(e.pointerId);
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startTime = performance.now();
+            let lastX = startX, lastY = startY, lastT = startTime;
+            let peakVel = 0;
+            el.classList.add('dragging');
+
+            const onMove = (mv) => {
+              const dx = mv.clientX - startX;
+              const dy = mv.clientY - startY;
+              el.style.transform = 'translate(' + dx + 'px, ' + dy + 'px) scale(1.08)';
+              const now = performance.now();
+              const dtMs = Math.max(8, now - lastT);
+              const dist = Math.hypot(mv.clientX - lastX, mv.clientY - lastY);
+              peakVel = Math.max(peakVel, dist / dtMs);
+              lastX = mv.clientX; lastY = mv.clientY; lastT = now;
+
+              if (isPair) {
+                const dz = elDiscardZone.getBoundingClientRect();
+                const over = mv.clientX >= dz.left - 18 && mv.clientX <= dz.right + 18 &&
+                             mv.clientY >= dz.top - 18 && mv.clientY <= dz.bottom + 24;
+                elDiscardZone.classList.toggle('hot', over || dy < -48);
+              }
+            };
+
+            const onUp = (up) => {
+              el.removeEventListener('pointermove', onMove);
+              el.removeEventListener('pointerup', onUp);
+              el.removeEventListener('pointercancel', onUp);
+              el.classList.remove('dragging');
+              el.style.transform = '';
+              elDiscardZone.classList.remove('hot');
+
+              const dx = up.clientX - startX;
+              const dy = up.clientY - startY;
+              const dz = elDiscardZone.getBoundingClientRect();
+              const overDiscard = up.clientX >= dz.left - 18 && up.clientX <= dz.right + 18 &&
+                                  up.clientY >= dz.top - 18 && up.clientY <= dz.bottom + 24;
+
+              if (isPair && (overDiscard || dy < -48)) {
+                discardPlayerPair(card.rank, peakVel);
+                return;
+              }
+
+              // Reorder hand if dragged horizontally
+              if (Math.abs(dx) > 22 && S.players[0].hand.length > 1) {
+                const shift = dx > 0 ? 1 : -1;
+                const newIdx = Math.max(0, Math.min(S.players[0].hand.length - 1, idx + shift));
+                if (newIdx !== idx) {
+                  const arr = S.players[0].hand;
+                  const moved = arr.splice(idx, 1)[0];
+                  arr.splice(newIdx, 0, moved);
+                  S.playerReorderedSinceJoker = true;
+                  SFX.card();
+                  addCardNoise(3, true);
+                  floatFx('🔀 已調整手牌順序！', '#ffe98a');
+                  renderPlayerHandOldMaid();
+                }
+              }
+            };
+
+            el.addEventListener('pointermove', onMove);
+            el.addEventListener('pointerup', onUp);
+            el.addEventListener('pointercancel', onUp);
+          });
+
+          elPlayerHand.appendChild(el);
+        });
+      }
+
+      // =========================================================
+      // MODE 2: 比大小 (HIGH CARD — 3 ROUNDS, 4 PLAYERS)
+      // =========================================================
+      function buildHighCardDeck() {
+        const deck = [];
+        for (const r of RANKS_HC) {
+          for (const s of SUITS) {
+            deck.push({ rank: r.r, val: r.v, suit: s.sym, suitOrder: s.order, red: s.red, isJoker: false });
+          }
+        }
+        return shuffle(deck);
+      }
+
+      function initHighCard() {
+        S.hcRound = 1;
+        S.hcWins = [0, 0, 0, 0];
+        S.hcItemsWon = 0;
+        S.cheerSuppressedCount = 0;
+        S.cheerFailedCount = 0;
+        startHighCardRound();
+      }
+
+      function startHighCardRound() {
+        const deck = buildHighCardDeck();
+        S.hcCards = [deck[0], deck[1], deck[2], deck[3]];
+        S.hcPeeked = false;
+        S.hcFolded = false;
+        S.hcBets = [0, 0, 0, 0];
+        S.hcPot = 0;
+        S.hcRoundWinner = -1;
+        S.hcStep = 'peek';
+        S.cheerActive = false;
+        S.cheerHolding = false;
+        S.cheerProgress = 0;
+        elHudModePill.textContent = '🎲 ' + S.hcRound + '/' + S.hcMaxRounds + ' 局';
+        renderHighCard();
+      }
+
+      function compareHcCard(a, b) {
+        if (a.val !== b.val) return a.val - b.val;
+        return a.suitOrder - b.suitOrder;
+      }
+
+      function playerPeekHighCard() {
+        if (S.mode !== 'highcard' || S.hcStep !== 'peek' || S.isHidden) return;
+        S.hcPeeked = true;
+        S.hcStep = 'bet';
+        SFX.card();
+        addCardNoise(5, true);
+        floatFx('👀 偷看到 ' + S.hcCards[0].suit + S.hcCards[0].rank + '！', '#ffe98a');
+        renderHighCard();
+      }
+
+      function playerBetHighCard(betValue, isFold) {
+        if (S.mode !== 'highcard' || S.hcStep !== 'bet' || S.isHidden) return;
+        S.hcFolded = !!isFold;
+        S.hcBets[0] = isFold ? 0 : betValue;
+        S.hcPot = S.hcBets[0];
+
+        // Opponents place bets with personality quirks
+        for (let i = 1; i <= 3; i++) {
+          const opp = S.players[i];
+          const c = S.hcCards[i];
+          let oppBet = c.val >= 11 ? 3 : c.val >= 7 ? 2 : 1;
+          if (opp.id === 'clown') {
+            oppBet = Math.min(3, oppBet + 1);
+            S.quirkLog.clown = true;
+            oppSay(i, '「這把穩的啦！押水果糖！」', 1700);
+          } else if (opp.id === 'nanshen') {
+            S.quirkLog.nanshen = true;
+            oppSay(i, '「跟注。」', 1500);
+          } else if (opp.id === 'nushen') {
+            S.quirkLog.nushen = true;
+            oppSay(i, '「我押限量貼紙喔～」', 1600);
+          } else if (opp.id === 'badminton') {
+            S.quirkLog.badminton = true;
+            shakeDesk();
+            addCardNoise(12, true);
+            oppSay(i, '「全押！氣勢不能輸！」', 1700);
+          } else if (opp.id === 'xueba') {
+            S.quirkLog.xueba = true;
+            oppSay(i, '「勝率 ' + Math.min(92, c.val * 6) + '%，合理下注。」', 1700);
+          } else if (opp.id === 'fengji') {
+            S.quirkLog.fengji = true;
+            oppSay(i, '「這樣不好吧…先押一塊橡皮擦」', 1800);
+          }
+          S.hcBets[i] = oppBet;
+          S.hcPot += oppBet;
+        }
+
+        // Determine winner among non-folded players
+        let bestSeat = -1;
+        for (let i = 0; i < 4; i++) {
+          if (i === 0 && S.hcFolded) continue;
+          if (bestSeat < 0 || compareHcCard(S.hcCards[i], S.hcCards[bestSeat]) > 0) {
+            bestSeat = i;
+          }
+        }
+        S.hcRoundWinner = bestSeat;
+        S.hcWins[bestSeat] += 1;
+        SFX.card();
+        addCardNoise(8, true);
+
+        if (bestSeat === 0) {
+          S.hcItemsWon += S.hcPot;
+          S.hcStep = 'cheer';
+          S.cheerActive = true;
+          S.cheerHolding = false;
+          S.cheerProgress = 0;
+          S.cheerTimeout = 2.8;
+          showEventBanner('🎉 你贏了這局！快按住按鈕忍住歡呼！', 2200);
+        } else {
+          S.hcStep = 'next_wait';
+          S.hcNextTimer = 1.6;
+          floatFx(S.players[bestSeat].name + ' 贏得本局！', '#ffd56b');
+        }
+        renderHighCard();
+      }
+
+      function failCheerSuppression() {
+        S.cheerActive = false;
+        S.cheerHolding = false;
+        S.cheerFailedCount += 1;
+        floatFx('📣 「耶——！！」忍不住叫出來了！', '#ff7b70');
+        showEventBanner('🔊 忍不住大喊「耶！」聲音太大引來老師注意！', 2400);
+        addCardNoise(42, false);
+        engine.suspicion = Math.min(100, engine.suspicion + 18);
+        SFX.alert();
+        S.hcStep = 'next_wait';
+        S.hcNextTimer = 1.3;
+        renderHighCard();
+      }
+
+      function succeedCheerSuppression() {
+        S.cheerActive = false;
+        S.cheerHolding = false;
+        S.cheerProgress = 100;
+        S.cheerSuppressedCount += 1;
+        floatFx('🤫 成功忍住歡呼！（默默握拳）', '#a6f4bc');
+        SFX.share();
+        S.hcStep = 'next_wait';
+        S.hcNextTimer = 1.1;
+        renderHighCard();
+      }
+
+      function tickHighCard(dt) {
+        if (S.hcStep === 'cheer' && S.cheerActive) {
+          if (S.cheerHolding) {
+            S.cheerProgress = Math.min(100, S.cheerProgress + dt * 92);
+            const fill = document.getElementById('cheerBarFill');
+            if (fill) fill.style.width = S.cheerProgress.toFixed(0) + '%';
+            if (S.cheerProgress >= 100) {
+              succeedCheerSuppression();
+            }
+          } else {
+            S.cheerTimeout -= dt;
+            if (S.cheerTimeout <= 0) {
+              failCheerSuppression();
+            }
+          }
+        } else if (S.hcStep === 'next_wait') {
+          S.hcNextTimer -= dt;
+          if (S.hcNextTimer <= 0) {
+            if (S.hcRound >= S.hcMaxRounds) {
+              finishHighCardVictory();
+            } else {
+              S.hcRound += 1;
+              startHighCardRound();
+            }
+          }
+        }
+      }
+
+      function renderHighCard() {
+        for (let i = 1; i <= 3; i++) {
+          const seatEl = document.getElementById('oppSeat' + i);
+          const badge = document.getElementById('oppBadge' + i);
+          seatEl.classList.toggle('active-turn', S.hcRoundWinner === i);
+          seatEl.classList.remove('done-out');
+          badge.textContent = '🏆 ' + S.hcWins[i] + '勝';
+        }
+
+        // Central 4-card row
+        const showAll = S.hcStep === 'showdown' || S.hcStep === 'cheer' || S.hcStep === 'next_wait';
+        elHcCardsRow.innerHTML = '';
+        S.players.forEach((p, idx) => {
+          const slot = document.createElement('div');
+          slot.className = 'hc-slot' + (showAll && S.hcRoundWinner === idx ? ' winner' : '');
+          const cEl = makeCardEl(S.hcCards[idx], { faceDown: !showAll });
+          slot.appendChild(cEl);
+          const nm = document.createElement('div');
+          nm.className = 'hc-slot-name';
+          nm.textContent = p.name + (S.hcBets[idx] > 0 ? (' +' + S.hcBets[idx]) : (idx === 0 && S.hcFolded ? ' 棄' : ''));
+          slot.appendChild(nm);
+          elHcCardsRow.appendChild(slot);
+        });
+
+        // Action area
+        elHcActions.innerHTML = '';
+        if (S.hcStep === 'peek') {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'hc-bet-btn peek';
+          b.id = 'btnPeekCard';
+          b.textContent = '👀 偷看一角';
+          b.onclick = playerPeekHighCard;
+          elHcActions.appendChild(b);
+        } else if (S.hcStep === 'bet') {
+          BET_ITEMS.forEach((item) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'hc-bet-btn';
+            b.dataset.bet = String(item.value);
+            b.textContent = item.label + ' (+' + item.value + ')';
+            b.onclick = () => playerBetHighCard(item.value, false);
+            elHcActions.appendChild(b);
+          });
+          const f = document.createElement('button');
+          f.type = 'button';
+          f.className = 'hc-bet-btn fold';
+          f.id = 'btnFoldCard';
+          f.textContent = '🏳️ 棄牌';
+          f.onclick = () => playerBetHighCard(0, true);
+          elHcActions.appendChild(f);
+        } else if (S.hcStep === 'cheer') {
+          const box = document.createElement('div');
+          box.className = 'cheer-box';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cheer-btn' + (S.cheerHolding ? ' holding' : '');
+          btn.id = 'btnCheerHold';
+          btn.textContent = '🙊 按住忍住歡呼！';
+          const startHold = (e) => {
+            e.preventDefault();
+            if (!S.cheerActive) return;
+            S.cheerHolding = true;
+            btn.classList.add('holding');
+          };
+          const stopHold = (e) => {
+            e.preventDefault();
+            if (!S.cheerActive || !S.cheerHolding) return;
+            S.cheerHolding = false;
+            btn.classList.remove('holding');
+            if (S.cheerProgress < 100) {
+              failCheerSuppression();
+            }
+          };
+          btn.addEventListener('pointerdown', startHold);
+          btn.addEventListener('pointerup', stopHold);
+          btn.addEventListener('pointercancel', stopHold);
+          btn.addEventListener('pointerleave', stopHold);
+          const track = document.createElement('div');
+          track.className = 'cheer-bar-track';
+          const fill = document.createElement('div');
+          fill.className = 'cheer-bar-fill';
+          fill.id = 'cheerBarFill';
+          fill.style.width = S.cheerProgress.toFixed(0) + '%';
+          track.appendChild(fill);
+          box.appendChild(btn);
+          box.appendChild(track);
+          elHcActions.appendChild(box);
+        } else {
+          const msg = document.createElement('div');
+          msg.style.cssText = 'font-size:11px;font-weight:900;color:#fff3c4;';
+          msg.textContent = S.hcRound >= S.hcMaxRounds ? '即將結算成績…' : '準備進入下一局…';
+          elHcActions.appendChild(msg);
+        }
+
+        // Player bottom hand (single card with corner peek)
+        elPlayerHand.innerHTML = '';
+        const myCard = S.hcCards[0];
+        const showMyFace = S.hcStep !== 'peek' && S.hcStep !== 'bet';
+        const myEl = makeCardEl(myCard, { faceDown: !showMyFace });
+        myEl.id = 'hcPlayerCard';
+        if (S.hcPeeked && !showMyFace) {
+          const badge = document.createElement('div');
+          badge.className = 'peek-corner-badge';
+          badge.style.color = myCard.red ? '#d93f34' : '#2d2420';
+          badge.textContent = myCard.suit + myCard.rank;
+          myEl.appendChild(badge);
+        }
+        if (S.hcStep === 'peek') {
+          myEl.onclick = playerPeekHighCard;
+          elHandHint.textContent = '點擊手牌或「偷看一角」偷瞄你的底牌！';
+        } else if (S.hcStep === 'bet') {
+          elHandHint.textContent = '你的牌是 ' + myCard.suit + myCard.rank + '，選擇加注小物或棄牌！';
+        } else if (S.hcStep === 'cheer') {
+          elHandHint.textContent = '贏了！快按住「忍住歡呼」別叫出聲！';
+        } else {
+          elHandHint.textContent = '本局開牌完畢！';
+        }
+        elPlayerHand.appendChild(myEl);
+
+        // Side status card
+        elSideTitle.textContent = '比大小';
+        elSideRound.textContent = S.hcRound + '/' + S.hcMaxRounds + '局';
+        elSideRows.innerHTML = S.players.map((p, idx) =>
+          '<div class="side-row"><span>' + p.name + '</span><span class="side-val">' + S.hcWins[idx] + '勝</span></div>'
+        ).join('');
+        elSidePot.textContent = '本局賭注 ' + S.hcPot + '件';
+      }
+
+      // =========================================================
+      // SCORING, AFFINITY, EVIDENCE & RESULT
+      // =========================================================
+      const EVIDENCE_G4 = {
+        id: 'ev_joker_homework',
+        title: '鬼牌被夾進作業簿一起交了出去',
+        desc: '收牌收太急，不小心把大鬼牌夾進數學作業簿裡一起交給班導了'
+      };
+
+      function buildAffinityGains(rank) {
+        const bonus = rank === 'S' ? 4 : rank === 'A' ? 2 : 0;
+        const gains = {};
+        for (let i = 1; i <= 3; i++) {
+          const mateId = S.players[i].id;
+          gains[mateId] = 6 + bonus;
+        }
+        return gains;
+      }
+
+      function finishOldMaidVictory() {
+        if (!engine || engine.ended) return;
+        S.phase = 'ended';
+        const playerWon = S.omLoser !== 0;
+        let score = playerWon ? 96 : 54;
+        score -= S.droppedCount * 12;
+        score -= Math.round(engine.suspicion * 0.15);
+        score = Math.max(25, Math.min(100, score));
+
+        const rank = score >= 85 ? 'S' : score >= 65 ? 'A' : 'B';
+        const rankLabel = rank === 'S' ? '完美潛行 S' : rank === 'A' ? '桌下牌神 A' : '驚險過關 B';
+        const affinityGains = buildAffinityGains(rank);
+        const loserName = S.omLoser >= 0 ? S.players[S.omLoser].name : '同學';
+
+        const extraHtml =
+          '<div class="g4-stats-box">' +
+            '<div>模式：抽鬼牌</div>' +
+            '<div>結果：' + (playerWon ? '🎉 你獲勝' : '💥 你拿鬼牌') + '</div>' +
+            '<div>掉牌次數：' + S.droppedCount + ' 次</div>' +
+            '<div>彈額頭苦主：' + loserName + '</div>' +
+          '</div>';
+
+        const summary = playerWon
+          ? ('四人桌抽鬼牌大勝！最後鬼牌留在 ' + loserName + ' 手上，班導完全沒發現！')
+          : ('雖然最後鬼牌落在你手上挨了一記彈額頭，好險成功躲過班導的眼睛！');
+
+        S.lastResult = { status: 'clear', mode: 'oldmaid', score, rank, playerWon, affinityGains, evidence: EVIDENCE_G4 };
+
+        engine.showVictoryModal({
+          score,
+          rank,
+          rankLabel,
+          title: playerWon ? '桌下抽鬼牌大勝！🃏' : '挨了彈額頭但沒被抓！🃏',
+          retryLabel: '🃏 再開一桌',
+          extraHtml,
+          summary,
+          affinityGains,
+          evidence: EVIDENCE_G4
+        });
+      }
+
+      function finishHighCardVictory() {
+        if (!engine || engine.ended) return;
+        S.phase = 'ended';
+        const myWins = S.hcWins[0];
+        let score = 52 + myWins * 16 + S.cheerSuppressedCount * 4 - S.cheerFailedCount * 14 - S.droppedCount * 12;
+        score = Math.max(25, Math.min(100, score));
+        const rank = score >= 85 ? 'S' : score >= 65 ? 'A' : 'B';
+        const rankLabel = rank === 'S' ? '完美賭神 S' : rank === 'A' ? '桌下高手 A' : '驚險過關 B';
+        const affinityGains = buildAffinityGains(rank);
+
+        const extraHtml =
+          '<div class="g4-stats-box">' +
+            '<div>模式：比大小（3局）</div>' +
+            '<div>你的勝場：' + myWins + ' / 3 局</div>' +
+            '<div>贏得小物：' + S.hcItemsWon + ' 件</div>' +
+            '<div>忍住歡呼：' + S.cheerSuppressedCount + ' 次</div>' +
+            '<div>破功大喊：' + S.cheerFailedCount + ' 次</div>' +
+            '<div>掉牌次數：' + S.droppedCount + ' 次</div>' +
+          '</div>';
+
+        const summary = myWins >= 2
+          ? ('三局拿下 ' + myWins + ' 勝，搜刮了 ' + S.hcItemsWon + ' 件文具零食，還成功瞞過班導！')
+          : ('刺激的四人比大小結束，雖然沒當上賭神，至少沒被班導叫出去罰站！');
+
+        S.lastResult = { status: 'clear', mode: 'highcard', score, rank, myWins, affinityGains, evidence: EVIDENCE_G4 };
+
+        engine.showVictoryModal({
+          score,
+          rank,
+          rankLabel,
+          title: myWins >= 2 ? '桌下比大小稱霸！🎲' : '比大小驚險收攤！🎲',
+          retryLabel: '🎲 再開一桌',
+          extraHtml,
+          summary,
+          affinityGains,
+          evidence: EVIDENCE_G4
+        });
+      }
+
+      // ===== Debug / Verification Hooks =====
+      window.__sneakyGame04 = {
+        getEngine: () => engine,
+        getState: () => ({
+          mode: S.mode,
+          phase: S.phase,
+          players: S.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name, handLen: p.hand.length, hasJoker: p.hand.some((c) => c.isJoker) })),
+          isHidden: S.isHidden,
+          hideTransition: S.hideTransition,
+          droppedCard: !!S.droppedCard,
+          droppedCount: S.droppedCount,
+          omTurn: S.omTurn,
+          omStep: S.omStep,
+          omDiscardPairs: S.omDiscardPairs,
+          omLoser: S.omLoser,
+          playerReorderedSinceJoker: S.playerReorderedSinceJoker,
+          hcRound: S.hcRound,
+          hcStep: S.hcStep,
+          hcPeeked: S.hcPeeked,
+          hcPot: S.hcPot,
+          hcWins: S.hcWins.slice(),
+          cheerActive: S.cheerActive,
+          cheerProgress: S.cheerProgress,
+          cheerSuppressedCount: S.cheerSuppressedCount,
+          cheerFailedCount: S.cheerFailedCount,
+          fengjiReportActive: S.fengjiReportActive,
+          lastRandomEvent: S.lastRandomEvent,
+          quirkLog: { ...S.quirkLog },
+          lastResult: S.lastResult
+        }),
+        forceTeacherState: (st, dur) => {
+          if (engine && !engine.ended) engine._enterState(st, dur || 999);
+        },
+        triggerRandomEvent: (kind) => triggerRandomEvent(kind),
+        spawnDroppedCard: (reason) => spawnDroppedCard(reason),
+        // Deterministic test helpers for verifying specific quirks / endgames without RNG flakiness
+        setOldMaidHands: (handsBySeat, turn, step) => {
+          handsBySeat.forEach((h, i) => { if (S.players[i]) S.players[i].hand = h; });
+          if (typeof turn === 'number') S.omTurn = turn;
+          if (step) S.omStep = step;
+          S.playerReorderedSinceJoker = false;
+          renderOldMaid();
+        },
+        setHighCardHands: (cards) => {
+          S.hcCards = cards;
+          renderHighCard();
+        },
+        stepAiNow: () => {
+          if (S.mode === 'oldmaid' && S.omStep === 'ai_wait') {
+            performAiDraw(S.omTurn);
+          }
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
