@@ -866,6 +866,38 @@
     }
     .ring-pull-el.show { display: block; }
     .ring-pull-el img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    .ring-pull-el.pulse img { animation: ringPulse 1.1s ease-in-out infinite; }
+    @keyframes ringPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(255, 190, 40, 0.95)); }
+      50% { transform: scale(1.13); filter: drop-shadow(0 0 3px #fff4a8) drop-shadow(0 0 7px #f5a623) drop-shadow(0 0 3px #e58a00); }
+    }
+    .ring-guide {
+      display: none;
+      position: absolute;
+      left: 0; top: 0;
+      padding: 3px 9px;
+      border: 2px solid #a85b16;
+      border-radius: 999px;
+      background: #fff5c9;
+      color: #8c3d00;
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 2px 0 rgba(91,67,56,0.25);
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      z-index: 27;
+    }
+    .ring-guide.show { display: block; }
+    .ring-guide .ring-guide-arrow { display: inline-block; animation: ringArrow 1.1s ease-in-out infinite; }
+    @keyframes ringArrow { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-2px); } }
+    .status-strip .hint-pill.ring-hint {
+      white-space: normal;
+      font-size: 11px;
+      line-height: 12px;
+    }
 
     .stifle-hand {
       display: none;
@@ -998,6 +1030,7 @@
         <div class="side-gauge slosh" id="sloshGauge"><div class="g-label" id="sloshLabel">力道</div><div class="g-fill" id="sloshFill"></div><div class="g-limit" id="sloshLimit"></div></div>
         <div class="pack-straw-el" id="packStrawEl"><img id="packStrawImg" src="assets/drink/small_straw_wrap.webp" alt="小吸管" draggable="false"></div>
         <div class="ring-pull-el" id="ringPullEl"><img src="assets/drink/ring_pull.webp" alt="拉環" draggable="false"></div>
+        <div class="ring-guide" id="ringGuide" aria-hidden="true"><span class="ring-guide-arrow">⬆</span> 往上拉</div>
         <div class="stifle-hand" id="stifleHand"><img src="assets/drink/stifle_hand.webp" alt="摀嘴" draggable="false"></div>
       </div>
     </div>
@@ -1377,6 +1410,81 @@
         try { localStorage.setItem(GHOST_KEY, '1'); } catch (err) {}
       }
 
+      // 汽水專用開罐示範：不影響開封後的喝飲料示範
+      const ringGuide = document.getElementById('ringGuide');
+      let ringDemoTime = -1;
+      let ringDemoPending = false;
+      let ringIdleTime = 0;
+      function stopRingDemo() {
+        if (ringDemoTime >= 0) {
+          ghostFinger.classList.remove('show');
+          ghostFinger.style.opacity = '';
+        }
+        ringDemoTime = -1;
+        ringIdleTime = 0;
+      }
+      function resetRingDemo(isSoda) {
+        stopRingDemo();
+        ringDemoPending = isSoda;
+      }
+      function updateRingGuide() {
+        const closed = S.drinkType === 'soda' && !S.inserted && !S.mateShare;
+        const ended = !!(engine && engine.ended);
+        const draggingCup = !!(S.drag && S.drag.kind === 'cup');
+        const visible = closed && !ended && !draggingCup && S.cupMode !== 'sliding' && !S.puddle && !S.burpEvent;
+        ringGuide.classList.toggle('show', visible);
+        ringPullEl.classList.toggle('pulse', closed && !ended && !S.shaken && !draggingCup && !(S.drag && S.drag.kind === 'ring'));
+        if (visible) {
+          const w = ringGuide.offsetWidth || 84;
+          let x = S.cupX + L.cupW + 10;
+          if (x + w > L.w - 6) x = S.cupX - w - 10;
+          x = Math.max(6, Math.min(L.w - w - 6, x));
+          const y = Math.max(4, Math.min(L.h - 30, S.ringY + 8));
+          ringGuide.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+        }
+      }
+      function updateRingDemo(dt) {
+        const active = S.drinkType === 'soda' && !S.inserted;
+        if (!active) {
+          stopRingDemo();
+          ringDemoPending = false;
+          return;
+        }
+        const blocked = !!S.drag || S.cupMode === 'sliding' || !!S.puddle || S.shaken ||
+                        !!S.mateShare || !!S.burpEvent || !!S.wobble;
+        if (blocked) {
+          if (ringDemoTime >= 0) stopRingDemo();
+          ringIdleTime = 0;
+          return;
+        }
+        if (ringDemoPending) {
+          ringDemoPending = false;
+          ringDemoTime = 0;
+          ringIdleTime = 0;
+        } else if (ringDemoTime < 0) {
+          ringIdleTime += dt;
+          if (ringIdleTime >= 8) {
+            ringDemoTime = 0;
+            ringIdleTime = 0;
+          }
+        }
+        if (ringDemoTime < 0) return;
+        ringDemoTime += dt;
+        const cycle = 1.8;
+        if (ringDemoTime >= cycle * 2) {
+          stopRingDemo();
+          return;
+        }
+        const t = ringDemoTime % cycle;
+        let q = Math.max(0, Math.min(1, (t - 0.35) / 0.95));
+        q = q * q * (3 - 2 * q);
+        const x = S.ringX + 27;
+        const y = S.ringY + 20 - 48 * q;
+        ghostFinger.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+        ghostFinger.style.opacity = String(t < 0.15 ? t / 0.15 : t > 1.6 ? Math.max(0, (cycle - t) / 0.2) : 0.95);
+        ghostFinger.classList.add('show');
+      }
+
       function layout() {
         const r = desk.getBoundingClientRect();
         L.w = r.width; L.h = r.height;
@@ -1430,7 +1538,7 @@
       function placeRingDefault() {
         if (!L.deskPos) return;
         S.ringX = S.cupX + L.cupW / 2 - 27;
-        S.ringY = S.cupY - 22;
+        S.ringY = S.cupY - 22 - Math.min(TUNE.canPullDist, S.ringPullDist || 0) * 0.65;
       }
 
       function placeCupByMode() {
@@ -1505,11 +1613,13 @@
 
         // 汽水拉環
         if (S.drinkType === 'soda' && !S.inserted && !S.mateShare) {
+          placeRingDefault();
           ringPullEl.classList.add('show');
           ringPullEl.style.transform = 'translate(' + S.ringX.toFixed(1) + 'px,' + S.ringY.toFixed(1) + 'px)';
         } else {
           ringPullEl.classList.remove('show');
         }
+        updateRingGuide();
 
         // 汽水摀嘴手
         if (S.burpEvent) {
@@ -1905,7 +2015,10 @@
           steadyCup();
         }
         if (S.puddle || S.mateShare || S.burpEvent) return; // 擦拭／分享／忍打嗝時不能拿杯子
-        if (ghostTime >= 0 || !ghostSeen) endGhost();
+        if (S.drinkType === 'soda' && !S.inserted) {
+          ringDemoPending = false;
+          stopRingDemo();
+        } else if (ghostTime >= 0 || !ghostSeen) endGhost();
         S.hideAnim = null;
         S.drag = {
           kind: 'cup', id: e.pointerId, touch: isTouch(e), tol: tol(e),
@@ -2354,10 +2467,12 @@
           addNoise(28, '搞笑王大喊「好險」！');
         }
         const d = Save.load();
+        if (!d.splashedMates) d.splashedMates = {};
+        d.splashedMates[id] = true;
         if (typeof d.affinity[id] === 'number' && delta !== 0) {
           d.affinity[id] = Math.max(0, d.affinity[id] + delta);
-          Save.save(d);
         }
+        Save.save(d);
       }
 
       function spill(cause, opts) {
@@ -2575,8 +2690,11 @@
       }
 
       // ===== 主迴圈 =====
+      const RING_HINT = '按住罐子上半部往上拉開拉環（可以分幾次慢慢拉）';
+      const RING_HINT_COVER = '🔊 噪音掩護中！按住上半部往上拉（可分幾次）';
       function setHint(text) {
         if (hintPill.textContent !== text) hintPill.textContent = text;
+        hintPill.classList.toggle('ring-hint', text === RING_HINT || text === RING_HINT_COVER);
       }
       function updateOverlay(dt) {
         const d = S.drag;
@@ -2588,8 +2706,14 @@
             suctionGauge.classList.remove('show');
             forceGauge.classList.remove('show');
             if (ghostTime >= 0) endGhost();
+            stopRingDemo();
           }
         } else {
+          if (S.drinkType === 'soda' && !S.inserted) updateRingDemo(dt);
+          else if (ringDemoTime >= 0 || ringDemoPending) {
+            stopRingDemo();
+            ringDemoPending = false;
+          }
           if (S.inserted && !ghostSeen && ghostTime < 0 && !d && !S.puddle) {
             ghostTime = 0;
           }
@@ -2627,8 +2751,8 @@
             else setHint('小吸管拖到鋁箔圓孔，慢慢往下戳');
           } else if (S.drinkType === 'soda') {
             if (S.shaken) setHint('剛搖晃起泡中！先等氣泡消退再開罐');
-            else if (S.noiseCover > 0) setHint('🔊 噪音掩護中！快慢慢往上拉開拉環');
-            else setHint('按住拉環往上拉開（趁噪音掩護最安靜）');
+            else if (S.noiseCover > 0) setHint(RING_HINT_COVER);
+            else setHint(RING_HINT);
           } else {
             setHint((d && d.kind === 'straw' && d.inserting) || S.strawResting ? '慢慢往下插，左右輕晃更安靜' : '粗吸管拖到杯蓋，慢慢往下插');
           }
@@ -2659,6 +2783,7 @@
           if (S.bumpsLeft > 0 && S.t >= S.nextBump && !S.wobble && !S.puddle) startBump();
         }
         updateOverlay(dt);
+        if (S.drinkType === 'soda' || ringGuide.classList.contains('show')) updateRingGuide();
         drawCup(ts);
         requestAnimationFrame(frame);
       }
@@ -2794,16 +2919,22 @@
       function hitRingPull(p, e) {
         if (S.drinkType !== 'soda' || S.inserted) return false;
         const k = tol(e);
-        return p.x >= S.ringX - 18 * k && p.x <= S.ringX + 72 * k &&
-               p.y >= S.ringY - 18 * k && p.y <= S.ringY + 84 * k;
+        // 未開封汽水：整個上半部都可拉開拉環，下半部拿起整罐
+        const mid = S.cupY + L.cupH / 2;
+        if (p.y >= mid) return false;
+        const upper = p.x > S.cupX - 8 * k && p.x < S.cupX + L.cupW + 8 * k &&
+                      p.y >= S.cupY - 12 * k;
+        const ring = p.x >= S.ringX - 18 * k && p.x <= S.ringX + 72 * k &&
+                     p.y >= S.ringY - 18 * k && p.y <= S.ringY + 84 * k;
+        return upper || ring;
       }
       function startRingPull(e, p) {
         const now = performance.now();
         S.drag = {
           kind: 'ring', id: e.pointerId, touch: isTouch(e), tol: tol(e),
           startY: p.y, lastY: p.y, lastT: now,
-          samples: [{ t: now, y: p.y }],
-          speed: 0, pull: 0
+          samples: [{ t: now, y: p.y }], lastX: p.x,
+          speed: 0, pull: S.ringPullDist || 0, basePull: S.ringPullDist || 0
         };
         forceGauge.classList.add('show');
       }
@@ -2816,10 +2947,11 @@
         const f = a[0];
         const upSp = Math.max(0, (f.y - p.y) / Math.max(0.04, (now - f.t) / 1000));
         d.speed = d.speed * 0.35 + upSp * 0.65;
-        d.lastY = p.y; d.lastT = now;
+        d.lastX = p.x; d.lastY = p.y; d.lastT = now;
 
-        const pull = Math.max(0, d.startY - p.y);
+        const pull = d.basePull + Math.max(0, d.startY - p.y);
         d.pull = Math.max(d.pull, pull);
+        S.ringPullDist = Math.min(TUNE.canPullDist, d.pull);
         S.ringY = (S.cupY - 22) - Math.min(TUNE.canPullDist, d.pull) * 0.65;
         const lim = TUNE.canFastSpeed * d.tol;
         const pct = Math.min(100, (d.speed / (lim * 1.5)) * 100);
@@ -3047,6 +3179,11 @@
           else return;
         }
         const p = deskPoint(e);
+        if (S.drinkType === 'soda' && !S.inserted) {
+          ringIdleTime = 0;
+          if (ringDemoTime >= 0) stopRingDemo();
+          ringDemoPending = false;
+        }
         if (S.burpEvent && hitStifleHand(p, e)) {
           startStifleHand(e, p);
         } else if (S.puddle && !S.puddle.big) {
@@ -3061,6 +3198,8 @@
           startPackStraw(e, p);
         } else if (S.drinkType === 'soda' && hitRingPull(p, e)) {
           startRingPull(e, p);
+        } else if (S.drinkType === 'soda' && !S.inserted && hitCup(p, e) && p.y >= S.cupY + L.cupH / 2) {
+          startCup(e, p);
         } else if (S.inserted && hitCup(p, e)) {
           startCup(e, p);
         }
@@ -3425,6 +3564,7 @@
         layout();
         if (S.drinkType === 'pack') placePackStrawDefault();
         if (S.drinkType === 'soda') placeRingDefault();
+        resetRingDemo(S.drinkType === 'soda');
         renderCup();
         updateDrunkUI();
         startEngine();
