@@ -755,6 +755,184 @@
         width: 62px;
       }
     }
+
+    /* ===== v3: 固定區域塗抹化妝 ===== */
+    .mirror-frame {
+      width: min(236px, 58vw);
+      height: min(236px, 58vw);
+    }
+    .book-shield-col { width: 50px; }
+    .book-shield-img { width: 52px; }
+    .step-card { min-width: 84px; max-width: 112px; padding: 5px 6px; }
+    .step-tool-img { width: 32px; height: 32px; }
+    .zone-stat-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+    .zone-grades {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .zone-grades .zg {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px;
+      border-radius: 6px;
+      background: #f4ebdd;
+    }
+    .zone-grades .zg.g-perfect { background: #ffe3a3; }
+    .zone-grades .zg.g-good { background: #d9f3df; }
+    .zone-grades .zg.g-ok { background: #e6e9f7; }
+    .zone-grades .zg.g-bad { background: #f8d9d6; }
+    .btn-next-step {
+      width: 100%;
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffe08a, #ffc34d);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .btn-next-step:disabled { opacity: 0.45; cursor: default; }
+    .makeup-grade-box {
+      margin: 4px auto 2px;
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--outline);
+      background: #fff3c4;
+      font-size: 13px;
+      font-weight: 900;
+      color: #8a4b00;
+    }
+    .makeup-breakdown {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      margin: 4px 0 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: left;
+    }
+    .makeup-breakdown div {
+      border: 1.5px solid var(--outline);
+      border-radius: 9px;
+      padding: 2px 6px;
+      background: #fffef8;
+    }
+    @media (max-height: 760px) {
+      .mirror-frame {
+        width: min(214px, 56vw);
+        height: min(214px, 56vw);
+      }
+      .book-shield-col { width: 44px; }
+      .book-shield-img { width: 46px; }
+    }
+    @media (max-width: 350px) {
+      .book-shield-col { display: none; }
+    }
+
+
+    /* ===== v4: 自由選工具・全區域同時顯示 ===== */
+    .makeup-desk-layer { height: 50%; min-height: 270px; max-height: 372px; }
+    .makeup-station { flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 2px 6px 4px; }
+    .station-row { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 6px; }
+    .mirror-frame { height: 100%; width: auto; max-width: min(250px, 64vw); aspect-ratio: 1 / 1; }
+    .book-shield-col { width: 46px; }
+    .book-shield-img { width: 48px; }
+    .tool-palette {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 5px;
+      width: 100%;
+      max-width: 420px;
+      justify-content: center;
+      z-index: 7;
+      touch-action: manipulation;
+    }
+    .tool-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 78px;
+      min-height: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 3px 2px;
+      border: 2.5px solid var(--outline);
+      border-radius: 13px;
+      background: #fffdf6;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(73, 55, 48, 0.2);
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tool-btn .tool-ico { font-size: 20px; line-height: 1; }
+    .tool-btn .tool-name { font-size: 10px; font-weight: 900; white-space: nowrap; }
+    .tool-btn.selected { background: linear-gradient(180deg, #ffe7a3, #ffc95c); transform: translateY(-2px); box-shadow: 0 4px 0 rgba(73, 55, 48, 0.28), 0 0 0 2px #fff inset; }
+    .tool-btn:active { transform: translateY(1px); }
+    .tool-btn.fine-brow .tool-ico { filter: none; }
+    .remover-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(190, 226, 255, 0.55);
+      color: #1d4f7a;
+      font-size: 12px;
+      font-weight: 900;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .remover-overlay.hidden { display: none; }
+    .remover-bottle { font-size: 30px; animation: pourTilt 1.5s ease-in-out forwards; transform-origin: 70% 80%; }
+    @keyframes pourTilt { 0% { transform: translateY(-18px) rotate(0deg); } 30% { transform: translateY(0) rotate(-120deg); } 85% { transform: translateY(0) rotate(-120deg); } 100% { transform: translateY(-18px) rotate(0deg); } }
+    .remover-stream {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 10px;
+      margin-left: 6px;
+      background: linear-gradient(180deg, rgba(120, 200, 255, 0.9), rgba(200, 235, 255, 0.7));
+      border-radius: 6px;
+      animation: pourStream 1.5s ease-in forwards;
+    }
+    @keyframes pourStream { 0% { height: 0; opacity: 0; } 25% { height: 45%; opacity: 1; } 80% { height: 100%; opacity: 0.9; } 100% { height: 100%; opacity: 0; } }
+    .remover-bar { width: 64%; height: 7px; border: 1.5px solid var(--outline); border-radius: 999px; background: #fff; overflow: hidden; }
+    .remover-bar i { display: block; height: 100%; width: 0; background: #5fb4f0; animation: pourBar 1.5s linear forwards; }
+    @keyframes pourBar { from { width: 0; } to { width: 100%; } }
+    .btn-finish-main { background: linear-gradient(180deg, #ffb3cc, #ff7fa6) !important; }
+    @media (max-height: 760px) {
+      .makeup-desk-layer { height: 52%; min-height: 250px; }
+      .mirror-frame { height: 100%; width: auto; max-width: min(230px, 62vw); }
+      .tool-btn { min-height: 46px; }
+      .tool-btn .tool-ico { font-size: 18px; }
+    }
+    @media (max-width: 350px) {
+      .book-shield-col { display: none; }
+      .tool-btn .tool-name { font-size: 9px; }
+    }
   </style>
 </head>
 <body>
@@ -763,7 +941,7 @@
     <div class="hud-bar">
       <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
       <div class="hud-pill">⏱ <span id="hudTimer">75s</span></div>
-      <div class="hud-pill">💄 <span id="hudStep">1/4</span></div>
+      <div class="hud-pill">💄 <span id="hudStep">粉底刷</span></div>
 
       <div class="hud-meters">
         <div class="meter-box">
@@ -812,6 +990,7 @@
 
         <!-- Open Makeup Station -->
         <div class="makeup-station" id="makeupStation">
+         <div class="station-row">
           <div class="book-shield-col">
             <img class="book-shield-img" src="assets/makeup/book_standing.webp" alt="立起的課本">
           </div>
@@ -819,6 +998,12 @@
           <div class="mirror-frame" id="mirrorFrame">
             <div class="mirror-canvas-wrap">
               <canvas id="makeupCanvas" width="240" height="240"></canvas>
+              <div class="remover-overlay hidden" id="removerOverlay">
+                <div class="remover-stream"></div>
+                <div class="remover-bottle">🧴</div>
+                <div>倒卸妝水中…不能闔書！</div>
+                <div class="remover-bar"><i></i></div>
+              </div>
               <div class="mirror-lock-overlay hidden" id="mirrorLockOverlay">
                 <div style="font-size:22px;">💄</div>
                 <div id="mirrorLockText">口紅滾到桌下了！<br>快點下方「撿口紅」</div>
@@ -826,21 +1011,13 @@
             </div>
           </div>
 
-          <div class="step-card">
-            <img class="step-tool-img" id="stepToolImg" src="assets/makeup/tool_foundation.webp" alt="工具">
-            <div class="step-name" id="stepName">① 拍粉底</div>
-            <div class="step-hint" id="stepHint">在臉上來回塗勻</div>
-            <div class="step-prog-track"><div class="step-prog-fill" id="stepProgFill"></div></div>
-            <div class="step-meta-row">
-              <span id="stepPct">0%</span>
-              <span id="neatBadge">工整 100%</span>
-            </div>
-            <div class="step-dots" id="stepDots">
-              <span class="step-dot active">1</span>
-              <span class="step-dot">2</span>
-              <span class="step-dot">3</span>
-              <span class="step-dot">4</span>
-            </div>
+         </div>
+          <div class="tool-palette" id="toolPalette" role="toolbar" aria-label="化妝工具">
+            <button type="button" class="tool-btn selected" data-tool="foundation"><span class="tool-ico">🖌️</span><span class="tool-name">粉底刷</span></button>
+            <button type="button" class="tool-btn fine-brow" data-tool="fine"><span class="tool-ico" id="fineIco">✏️</span><span class="tool-name" id="fineName">細緻筆・眉</span></button>
+            <button type="button" class="tool-btn" data-tool="lipstick"><span class="tool-ico">💄</span><span class="tool-name">口紅</span></button>
+            <button type="button" class="tool-btn" data-tool="cotton"><span class="tool-ico">🧽</span><span class="tool-name">卸妝棉</span></button>
+            <button type="button" class="tool-btn" data-tool="remover"><span class="tool-ico">🧴</span><span class="tool-name">卸妝水</span></button>
           </div>
         </div>
 
@@ -855,9 +1032,9 @@
     <!-- Bottom Thumb Dock + Fixed Rightmost Emergency 闔書！ Button (matching game01) -->
     <div class="control-dock">
       <div class="control-main">
-        <button class="btn btn-primary" id="btnAssist">
-          <span>✨ 穩手描妝</span>
-          <small>按住 / E・較慢</small>
+        <button class="btn btn-primary btn-finish-main" id="btnFinish">
+          <span>💖 完妝！</span>
+          <small>檢查妝容</small>
         </button>
         <button class="btn btn-sky" id="btnMishap">
           <span>🌬️ 吹散粉霧</span>
@@ -896,8 +1073,8 @@
       <div class="modal-card">
         <h2 class="modal-title">💄 偷化妝小抄</h2>
         <div class="tut-step">
-          <strong>1. 四步驟依序完妝</strong>
-          粉底（臉上來回塗勻）→ 畫眉 → 眼線 → 口紅（沿鏡子虛線拖曳描畫）。電腦也可按住 <strong>E / Enter</strong> 輔助描線，但速度較慢、偶爾會手抖；自己描畫最精準！工整度低於 35% 或急忙闔書暈妝 3 次會「妝花了」。
+          <strong>1. 自由選工具，在虛線區域裡化妝</strong>
+          鏡子裡同時顯示所有虛線區域：粉底（額頭、兩頰、下巴）、眉毛、上眼皮眼線、嘴唇。下方工具列可隨時切換：<strong>粉底刷</strong>（大刷）、<strong>細緻筆</strong>（細筆，再點一下可切換眉筆棕色／眼線黑色）、<strong>口紅</strong>、<strong>卸妝棉</strong>（擦掉局部）、<strong>卸妝水</strong>（清空整張臉，倒的 1.5 秒內不能闔書！）。用<strong>滑鼠拖曳或手指塗抹</strong>，塗滿區域、不塗出界、用對顏色，分數越高；沒塗的區域是 0 分。完成後按左下<strong>「完妝！」</strong>評分。工整度低於 35% 或急忙闔書暈妝 3 次會「妝花了」。
         </div>
         <div class="tut-step">
           <strong>2. 老師回頭就「闔書！」</strong>
@@ -931,7 +1108,7 @@
           id: 'foundation',
           label: '① 拍粉底',
           short: '粉底',
-          hint: '在臉上五區來回拍勻',
+          hint: '在兩頰與下巴來回拍勻',
           toolImg: 'assets/makeup/tool_foundation.webp',
           type: 'rub',
           color: 'rgba(255, 240, 224, 0.24)',
@@ -945,7 +1122,7 @@
           id: 'brow',
           label: '② 畫眉毛',
           short: '畫眉',
-          hint: '沿著眉上虛線描兩邊',
+          hint: '在兩邊眉毛區域來回描',
           toolImg: 'assets/makeup/tool_brow.webp',
           type: 'trace',
           color: 'rgba(92, 58, 40, 0.88)',
@@ -958,7 +1135,7 @@
           id: 'eyeliner',
           label: '③ 畫眼線',
           short: '眼線',
-          hint: '沿眼尾細虛線小心描',
+          hint: '沿兩邊上眼皮細細描',
           toolImg: 'assets/makeup/tool_eyeliner.webp',
           type: 'trace',
           color: 'rgba(28, 22, 26, 0.94)',
@@ -971,7 +1148,7 @@
           id: 'lipstick',
           label: '④ 塗口紅',
           short: '口紅',
-          hint: '沿嘴唇虛線塗上唇色',
+          hint: '在嘴唇區域內塗滿',
           toolImg: 'assets/makeup/tool_lipstick.webp',
           type: 'trace',
           color: 'rgba(226, 56, 86, 0.9)',
@@ -1086,7 +1263,10 @@
       const glareBanner = document.getElementById('glareBanner');
       const powderCloud = document.getElementById('powderCloud');
 
-      const btnAssist = document.getElementById('btnAssist');
+      const btnFinish = document.getElementById('btnFinish');
+      const fineName = document.getElementById('fineName');
+      const fineIco = document.getElementById('fineIco');
+      const removerOverlay = document.getElementById('removerOverlay');
       const btnMishap = document.getElementById('btnMishap');
       const btnHide = document.getElementById('btnHide');
 
@@ -1109,36 +1289,33 @@
       let baseFaceImg = null;
       let baseFaceLoaded = false;
 
-      let stepIdx = 0;
+      let currentTool = 'foundation'; // foundation | fine | lipstick | cotton | remover
+      let fineKind = 'brow';          // 細緻筆：brow | eyeliner
+      let lastPaintKind = 'foundation';
+      let pouring = false;
+      let pourTimer = null;
+      let strokeTick = 0;
+      let sneezeDone = false;
       let isHidden = false;
       let isDrawing = false;
-      let isAssistHeld = false;
       let lastPt = null;
       let pendingStartAfterTut = false;
 
       // Guide checkpoints & accuracy tracking
-      let guidePaths = [];      // array of polylines [{x,y}[]] for current step
-      let guideHits = [];       // boolean per checkpoint
-      let onPathSamples = 0;
-      let offPathSamples = 0;
-      let assistCount = 0;
       let manualCount = 0;
-      let assistPenalty = 0;
-      let assistWobbleIn = 3;
       let nextLaughAt = 50;
       let laughCount = 0;
       let lastLaugher = null;
       let lastLaughJump = 0;
       let smearCount = 0;
+      let strayRatio = 0;
       let smearTypes = [];
       let neatness = 100;
-      let stepProgress = 0;     // 0..100
       let animPhase = 0;
 
       // Mishaps
       let activeMishap = null;  // null | 'glare' | 'lipstick_roll'
       let mishapCooldown = 7.5;
-      let sneezeDoneThisStep = false;
 
       // Classmate Mode target risk & state
       let targetRisk = 0;       // 0..100
@@ -1155,102 +1332,210 @@
         setTimeout(() => el.remove(), 960);
       }
 
-      function computeNeatness() {
-        const total = onPathSamples + offPathSamples;
-        const offRatio = offPathSamples / Math.max(12, total);
-        const strokePenalty = Math.max(0, (offRatio - 0.14) * 95);
-        const smearPenalty = smearCount * 14;
-        neatness = Math.max(8, Math.min(100, Math.round(100 - strokePenalty - smearPenalty - assistPenalty)));
-        neatBadge.textContent = '工整 ' + neatness + '%';
-        neatBadge.style.color = neatness >= 80 ? '#1c6b3b' : neatness >= 50 ? '#b86a00' : '#c9352b';
+      // ===== v4: 自由選工具・全區域同時評分 =====
+      // 每張臉在 240x240 鏡子座標中的五官位置：[x, y, rx, ry, 旋轉角度]
+      const FACE_LANDMARKS = {
+        self_f: { forehead: [], found: [[76,156,17,11,0],[164,156,17,11,0],[120,186,16,7,0]], brow: [[87,116,19,4.5,-4],[149,116,19,4.5,4]], eye: [[86,129,19,3.5,-3],[150,129,19,3.5,3]], lip: [[120,170,14,5,0]] },
+        self_m: { forehead: [], found: [[80,166,17,11,0],[166,166,17,11,0],[122,194,16,7,0]], brow: [[92,122,20,4.5,-3],[152,121,20,4.5,3]], eye: [[92,139,19,3.5,0],[152,139,19,3.5,0]], lip: [[122,180,15,5,0]] },
+        nanshen: { forehead: [[128,118,13,9,-6]], found: [[62,206,20,11,-8],[184,190,20,11,-8],[120,226,18,7,-6]], brow: [[76,160,24,5,-8],[156,143,26,5,-10]], eye: [[80,172,22,4,-8],[160,156,24,4,-8]], lip: [[116,207,17,6,-6]] },
+        nushen: { forehead: [[100,104,17,12,-4]], found: [[52,206,18,11,-6],[160,190,18,11,-6],[100,226,16,7,0]], brow: [[70,150,20,5,-8],[132,126,22,5,-6]], eye: [[72,168,20,4,-6],[140,154,22,4,-6]], lip: [[106,208,17,7,-4]] },
+        badminton: { forehead: [[100,112,26,7,0]], found: [[42,190,18,11,0],[166,188,18,11,0],[104,224,18,7,0]], brow: [[70,128,18,4.5,-8],[132,126,18,4.5,8]], eye: [[66,142,20,4,0],[140,140,20,4,0]], lip: [[108,198,20,8,0]] },
+        xueba: { forehead: [[126,104,9,6,0]], found: [[50,190,18,10,0],[168,178,18,10,0],[110,214,18,7,0]], brow: [[70,128,20,4.5,-4],[140,112,22,4.5,4]], eye: [[70,144,20,3.5,0],[150,134,22,3.5,0]], lip: [[108,184,15,5,0]] },
+        clown: { forehead: [], found: [[50,196,18,10,0],[180,176,18,10,0]], brow: [[72,132,18,4.5,-6],[150,116,18,4.5,6]], eye: [[72,150,20,4,0],[156,138,20,4,0]], lip: [[118,196,20,7,0]] },
+        fengji: { forehead: [[140,98,28,12,0]], found: [[92,184,18,10,0],[208,176,18,10,0],[140,214,16,7,0]], brow: [[112,128,22,4.5,-10],[180,118,22,4.5,10]], eye: [[112,144,20,4,0],[196,136,20,4,0]], lip: [[140,190,14,5,0]] }
+      };
+      // 四個評分區域：需要的顏料種類、容許溢出範圍
+      const ZONE_DEFS = [
+        { id: 'foundation', short: '粉底', cat: 1, margin: 7, need: 0.70 },
+        { id: 'brow', short: '眉毛', cat: 2, margin: 4, need: 0.70 },
+        { id: 'eyeliner', short: '眼線', cat: 3, margin: 3.5, need: 0.70 },
+        { id: 'lipstick', short: '口紅', cat: 4, margin: 5, need: 0.70 }
+      ];
+      const CAT_NAME = { 1: '粉底', 2: '眉筆', 3: '眼線', 4: '口紅' };
+      // 顏料種類 1..4
+      const TOOLS = {
+        foundation: { name: '粉底刷', radius: 8, cat: 1 },
+        brow: { name: '細緻筆・眉筆', radius: 2.8, cat: 2 },
+        eyeliner: { name: '細緻筆・眼線', radius: 3.4, cat: 3 },
+        lipstick: { name: '口紅', radius: 4.4, cat: 4 },
+        cotton: { name: '卸妝棉', radius: 9, cat: 0 },
+        remover: { name: '卸妝水', radius: 0, cat: 0 }
+      };
+      const GRADE_TEXT = { perfect: '完美', good: '不錯', ok: '普通', bad: '失敗' };
+
+      function gradeOf(score) {
+        if (score >= 85) return 'perfect';
+        if (score >= 65) return 'good';
+        if (score >= 40) return 'ok';
+        return 'bad';
       }
 
-      function buildGuidePathsForStep(idx) {
-        // Coordinates in 240x240 logical mirror canvas
-        const W = 240, H = 240;
-        const isMate = (gameMode === 'mate');
-        const yOff = isMate ? 8 : 0;
+      function currentFaceKey() {
+        if (gameMode === 'mate' && targetMateId) return targetMateId;
+        return Save.getGender() === 'f' ? 'self_f' : 'self_m';
+      }
+      function currentLandmarks() {
+        return FACE_LANDMARKS[currentFaceKey()] || FACE_LANDMARKS.self_f;
+      }
 
-        const lerpArc = (x0, y0, cx, cy, x1, y1, count) => {
-          const pts = [];
-          for (let i = 0; i <= count; i++) {
-            const t = i / count;
-            const mt = 1 - t;
-            pts.push({
-              x: mt * mt * x0 + 2 * mt * t * cx + t * t * x1,
-              y: mt * mt * y0 + 2 * mt * t * cy + t * t * y1
-            });
+      function makeMaskCanvas() {
+        const c = document.createElement('canvas');
+        c.width = 240;
+        c.height = 240;
+        return c;
+      }
+      // 顏料分布圖：每個像素記錄最後塗上的種類（0 無、1 粉底、2 眉筆、3 眼線、4 口紅）
+      const catMap = new Uint8Array(240 * 240);
+      const smearCanvas = makeMaskCanvas();
+      const sctx = smearCanvas.getContext('2d');
+
+      let zoneMasks = [];   // [{def, shapes, target:Uint8Array, allow:Uint8Array}]
+      let zoneResults = [];
+      let cheekShapes = [];
+
+      function ellipsePath(c, e, grow) {
+        c.save();
+        c.translate(e[0], e[1]);
+        c.rotate((e[4] || 0) * Math.PI / 180);
+        c.beginPath();
+        c.ellipse(0, 0, Math.max(1, e[2] + grow), Math.max(1, e[3] + grow), 0, 0, Math.PI * 2);
+        c.fillStyle = '#fff';
+        c.fill();
+        c.restore();
+      }
+
+      function shapesForZone(def, lm) {
+        if (def.id === 'foundation') return (lm.forehead || []).concat(lm.found);
+        if (def.id === 'brow') return lm.brow;
+        if (def.id === 'eyeliner') return lm.eye;
+        return lm.lip;
+      }
+
+      function buildZoneMasks() {
+        const lm = currentLandmarks();
+        cheekShapes = lm.found.slice(0, 2);
+        zoneMasks = ZONE_DEFS.map((def) => {
+          const shapes = shapesForZone(def, lm);
+          const tc = makeMaskCanvas();
+          const tctx = tc.getContext('2d', { willReadFrequently: true });
+          const ac = makeMaskCanvas();
+          const actx = ac.getContext('2d', { willReadFrequently: true });
+          shapes.forEach((e) => {
+            ellipsePath(tctx, e, 0);
+            ellipsePath(actx, e, def.margin);
+          });
+          const td = tctx.getImageData(0, 0, 240, 240).data;
+          const ad = actx.getImageData(0, 0, 240, 240).data;
+          const target = new Uint8Array(240 * 240);
+          const allow = new Uint8Array(240 * 240);
+          for (let i = 0; i < target.length; i++) {
+            target[i] = td[i * 4 + 3] > 100 ? 1 : 0;
+            allow[i] = ad[i * 4 + 3] > 100 ? 1 : 0;
           }
-          return pts;
-        };
-
-        const step = STEPS[idx];
-        if (step.id === 'foundation') {
-          // 5 face zones: forehead, left cheek, right cheek, nose, chin
-          const zones = [
-            { x: W * 0.50, y: H * 0.36 + yOff },
-            { x: W * 0.31, y: H * 0.62 + yOff },
-            { x: W * 0.69, y: H * 0.62 + yOff },
-            { x: W * 0.50, y: H * 0.56 + yOff },
-            { x: W * 0.50, y: H * 0.77 + yOff },
-            { x: W * 0.38, y: H * 0.44 + yOff },
-            { x: W * 0.62, y: H * 0.44 + yOff },
-            { x: W * 0.39, y: H * 0.71 + yOff },
-            { x: W * 0.61, y: H * 0.71 + yOff }
-          ];
-          guidePaths = [zones];
-          guideHits = zones.map(() => false);
-        } else if (step.id === 'brow') {
-          const leftBrow = lerpArc(W * 0.27, H * 0.44 + yOff, W * 0.35, H * 0.40 + yOff, W * 0.43, H * 0.43 + yOff, 7);
-          const rightBrow = lerpArc(W * 0.57, H * 0.43 + yOff, W * 0.65, H * 0.40 + yOff, W * 0.73, H * 0.44 + yOff, 7);
-          guidePaths = [leftBrow, rightBrow];
-          guideHits = new Array(leftBrow.length + rightBrow.length).fill(false);
-        } else if (step.id === 'eyeliner') {
-          const leftEye = lerpArc(W * 0.25, H * 0.51 + yOff, W * 0.34, H * 0.48 + yOff, W * 0.43, H * 0.52 + yOff, 8);
-          const rightEye = lerpArc(W * 0.57, H * 0.52 + yOff, W * 0.66, H * 0.48 + yOff, W * 0.75, H * 0.51 + yOff, 8);
-          guidePaths = [leftEye, rightEye];
-          guideHits = new Array(leftEye.length + rightEye.length).fill(false);
-        } else {
-          // lipstick
-          const lip = lerpArc(W * 0.41, H * 0.72 + yOff, W * 0.50, H * 0.76 + yOff, W * 0.59, H * 0.72 + yOff, 9);
-          guidePaths = [lip];
-          guideHits = new Array(lip.length).fill(false);
-        }
-        stepProgress = 0;
-        sneezeDoneThisStep = false;
-        renderStepUI();
+          return { def, shapes, target, allow };
+        });
       }
 
-      function renderStepUI() {
-        const s = STEPS[stepIdx];
-        hudStep.textContent = (stepIdx + 1) + '/4';
-        stepToolImg.src = s.toolImg;
-        stepName.textContent = s.label;
-        stepHint.textContent = s.hint;
-        stepProgFill.style.width = stepProgress + '%';
-        stepPct.textContent = stepProgress + '%';
-        computeNeatness();
-
-        const dots = stepDots.querySelectorAll('.step-dot');
-        dots.forEach((d, i) => {
-          d.classList.remove('done', 'active');
-          if (i < stepIdx) d.classList.add('done');
-          else if (i === stepIdx) d.classList.add('active');
+      function analyzeFace() {
+        return zoneMasks.map((z) => {
+          const cat = z.def.cat;
+          let targetN = 0, covered = 0, wrong = 0, touched = 0, own = 0, ownOutside = 0;
+          for (let i = 0; i < catMap.length; i++) {
+            const c = catMap[i];
+            if (c === cat) {
+              own++;
+              if (!z.allow[i]) ownOutside++;
+            }
+            if (z.target[i]) {
+              targetN++;
+              if (c !== 0) touched++;
+              if (c === cat) covered++;
+              else if (c !== 0) wrong++;
+            }
+          }
+          const coverage = targetN ? covered / targetN : 0;
+          const wrongRatio = targetN ? wrong / targetN : 0;
+          const spill = own ? ownOutside / own : 0;
+          const isTouched = touched > 0 || own > 0;
+          // 沒碰到的區域 0 分；否則：覆蓋達 70% 視為塗滿，溢出每 1% 扣 1.6 分，區域內塗錯顏色每 1% 扣 1.2 分
+          const score = !isTouched ? 0 : Math.max(0, Math.min(100, Math.round(
+            100 * Math.min(1, coverage / z.def.need) - 160 * spill - 120 * wrongRatio
+          )));
+          return {
+            id: z.def.id, short: z.def.short, coverage, spill, wrong: wrongRatio,
+            touched: isTouched, score, grade: gradeOf(score)
+          };
         });
+      }
+
+      function computeNeatness(finalGrade) {
+        zoneResults = analyzeFace();
+        let parts;
+        if (finalGrade) {
+          parts = zoneResults.map((r) => r.score);
+        } else {
+          // 進行中：還沒塗的區域不算，避免一開始就被當成畫壞
+          parts = zoneResults.filter((r) => r.touched).map((r) => r.score);
+        }
+        const avg = parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : 100;
+        // 畫到所有區域（含容許範圍）之外的顏料：佔全部上色面積的比例，每 1% 扣 1.2 分
+        let painted = 0, stray = 0;
+        for (let i = 0; i < catMap.length; i++) {
+          if (!catMap[i]) continue;
+          painted++;
+          if (!zoneMasks.some((z) => z.allow[i])) stray++;
+        }
+        strayRatio = painted ? stray / painted : 0;
+        neatness = Math.max(8, Math.min(100, Math.round(avg - 120 * strayRatio - smearCount * 14)));
+      }
+
+      function renderToolUI() {
+        const t = currentTool === 'fine' ? TOOLS[fineKind] : TOOLS[currentTool];
+        hudStep.textContent = t.name;
+        document.querySelectorAll('#toolPalette .tool-btn').forEach((b) => {
+          b.classList.toggle('selected', b.dataset.tool === currentTool);
+        });
+        fineName.textContent = fineKind === 'brow' ? '細緻筆・眉' : '細緻筆・眼線';
+        fineIco.textContent = fineKind === 'brow' ? '✏️' : '✒️';
+      }
+
+      function rebuildPaint() {
+        const img = pctx.createImageData(240, 240);
+        const d = img.data;
+        const COL = {
+          1: [255, 238, 222, 120],
+          2: [92, 58, 40, 225],
+          3: [28, 22, 26, 240],
+          4: [226, 56, 86, 230]
+        };
+        for (let i = 0; i < catMap.length; i++) {
+          const c = catMap[i];
+          if (!c) continue;
+          const col = COL[c];
+          const o = i * 4;
+          d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = col[3];
+          if (c === 1) {
+            // 粉底刷經過臉頰時帶一點自然腮紅
+            const x = i % 240, y = (i / 240) | 0;
+            if (cheekShapes.some((e) => Math.hypot(x - e[0], y - e[1]) < Math.max(e[2], e[3]) + 2)) {
+              d[o] = 255; d[o + 1] = 196; d[o + 2] = 204; d[o + 3] = 150;
+            }
+          }
+        }
+        pctx.putImageData(img, 0, 0);
+        pctx.drawImage(smearCanvas, 0, 0);
       }
 
       function renderCanvas() {
         const W = canvas.width, H = canvas.height;
         ctx.clearRect(0, 0, W, H);
 
-        // Soft pastel mirror backdrop
         const bgGrad = ctx.createRadialGradient(W * 0.35, H * 0.28, 12, W * 0.5, H * 0.5, W * 0.72);
         bgGrad.addColorStop(0, '#fffdf6');
         bgGrad.addColorStop(1, '#f3e7d8');
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
 
-        // Draw base bare face
         if (baseFaceImg && baseFaceLoaded) {
           if (gameMode === 'self') {
             const aspect = baseFaceImg.width / baseFaceImg.height;
@@ -1260,67 +1545,40 @@
           } else {
             const meta = MATE_META[targetMateId];
             const c = meta.crop;
-            const sx = baseFaceImg.width * c.sx;
-            const sy = baseFaceImg.height * c.sy;
-            const sw = baseFaceImg.width * c.sw;
-            const sh = baseFaceImg.height * c.sh;
-            ctx.drawImage(baseFaceImg, sx, sy, sw, sh, 8, 8, W - 16, H - 16);
+            ctx.drawImage(baseFaceImg, baseFaceImg.width * c.sx, baseFaceImg.height * c.sy, baseFaceImg.width * c.sw, baseFaceImg.height * c.sh, 8, 8, W - 16, H - 16);
           }
         }
 
-        // Composite persistent player makeup + smears
         ctx.drawImage(paintCanvas, 0, 0);
 
-        // Draw animated dotted guide path for current step
-        const s = STEPS[stepIdx];
-        if (!s || (engine && engine.ended)) return;
-
-        ctx.save();
-        if (s.type === 'rub') {
-          const pts = guidePaths[0] || [];
-          pts.forEach((pt, i) => {
-            if (guideHits[i]) return;
-            const pulse = 1 + Math.sin(animPhase * 4 + i) * 0.14;
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 13 * pulse, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(232, 92, 134, 0.78)';
-            ctx.lineWidth = 2.2;
-            ctx.setLineDash([4, 3]);
-            ctx.stroke();
-            ctx.fillStyle = 'rgba(255, 200, 215, 0.28)';
-            ctx.fill();
-          });
-        } else {
-          let flatIdx = 0;
-          guidePaths.forEach((poly) => {
-            ctx.beginPath();
-            poly.forEach((pt, i) => {
-              if (i === 0) ctx.moveTo(pt.x, pt.y);
-              else ctx.lineTo(pt.x, pt.y);
-            });
-            ctx.strokeStyle = 'rgba(232, 74, 122, 0.72)';
-            ctx.lineWidth = 3;
-            ctx.lineCap = 'round';
-            ctx.setLineDash([5, 5]);
-            ctx.lineDashOffset = -animPhase * 14;
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Highlight unhit checkpoints as small glowing dots
-            poly.forEach((pt) => {
-              if (!guideHits[flatIdx]) {
-                ctx.beginPath();
-                ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
-                ctx.fillStyle = '#ff5b8d';
-                ctx.fill();
-              }
-              flatIdx++;
+        // v4.1: 所有區域同時以清晰的雙色虛線顯示
+        if (!(engine && engine.ended)) {
+          const activeCat = currentTool === 'fine' ? TOOLS[fineKind].cat : (TOOLS[currentTool] ? TOOLS[currentTool].cat : 0);
+          zoneMasks.forEach((z) => {
+            const active = z.def.cat === activeCat;
+            z.shapes.forEach((e) => {
+              ctx.save();
+              ctx.translate(e[0], e[1]);
+              ctx.rotate((e[4] || 0) * Math.PI / 180);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, e[2], e[3], 0, 0, Math.PI * 2);
+              ctx.setLineDash([4, 3]);
+              ctx.lineDashOffset = -animPhase * 10;
+              // 僅顯示提示，不寫入顏料資料；淺色外緣讓深淺膚色上都看得清楚
+              ctx.lineCap = 'round';
+              ctx.lineWidth = active ? 4.2 : 3.8;
+              ctx.strokeStyle = 'rgba(255, 252, 242, 0.9)';
+              ctx.stroke();
+              ctx.lineWidth = active ? 2.6 : 2.2;
+              ctx.strokeStyle = active
+                ? 'rgba(168, 28, 82, 0.98)'
+                : (z.def.id === 'foundation' ? 'rgba(105, 55, 30, 0.95)' : 'rgba(92, 49, 67, 0.95)');
+              ctx.stroke();
+              ctx.restore();
             });
           });
         }
-        ctx.restore();
 
-        // Mirror corner reflection sheen
         ctx.save();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
         ctx.lineWidth = 6;
@@ -1332,7 +1590,7 @@
         ctx.restore();
       }
 
-      // ===== Drawing & Tracing Logic =====
+      // ===== Drawing Logic =====
       function getCanvasPoint(e) {
         const rect = canvas.getBoundingClientRect();
         return {
@@ -1341,206 +1599,140 @@
         };
       }
 
-      function applyMakeupStroke(fromPt, toPt, assist) {
-        if (!engine || engine.ended || isHidden) return;
+      function stampCircle(cx, cy, r, cat) {
+        const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(239, Math.ceil(cx + r));
+        const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(239, Math.ceil(cy + r));
+        const rr = r * r;
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+            if (dx * dx + dy * dy <= rr) catMap[y * 240 + x] = cat;
+          }
+        }
+      }
+
+      function applyMakeupStroke(fromPt, toPt) {
+        if (!engine || engine.ended || isHidden || pouring) return;
         if (activeMishap === 'lipstick_roll') {
           showToast('口紅滾到桌下了！快點下方「撿口紅」！', 1400);
           return;
         }
-        const s = STEPS[stepIdx];
-
-        // Paint onto persistent layer
-        pctx.save();
-        pctx.lineCap = 'round';
-        pctx.lineJoin = 'round';
-        if (s.id === 'foundation') {
-          pctx.fillStyle = s.color;
-          pctx.beginPath();
-          pctx.arc(toPt.x, toPt.y, s.lineWidth * 0.72, 0, Math.PI * 2);
-          pctx.fill();
-          // Subtle rosy blush on cheek area
-          if (toPt.y > 130 && toPt.y < 180 && (toPt.x < 95 || toPt.x > 145)) {
-            pctx.fillStyle = s.blushColor;
-            pctx.beginPath();
-            pctx.arc(toPt.x, toPt.y, 14, 0, Math.PI * 2);
-            pctx.fill();
-          }
-        } else {
-          pctx.strokeStyle = s.color;
-          pctx.lineWidth = s.lineWidth;
-          pctx.beginPath();
-          pctx.moveTo(fromPt.x, fromPt.y);
-          pctx.lineTo(toPt.x, toPt.y);
-          pctx.stroke();
-          if (s.id === 'lipstick') {
-            // Glossy highlight dot
-            pctx.fillStyle = 'rgba(255, 240, 245, 0.55)';
-            pctx.beginPath();
-            pctx.arc(toPt.x - 1, toPt.y - 1.5, 1.8, 0, Math.PI * 2);
-            pctx.fill();
-          }
+        if (currentTool === 'remover') return;
+        const tool = currentTool === 'fine' ? TOOLS[fineKind] : TOOLS[currentTool];
+        const r = tool.radius;
+        const dist = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y);
+        const n = Math.max(1, Math.ceil(dist / Math.max(1, r * 0.4)));
+        for (let k = 0; k <= n; k++) {
+          const t = k / n;
+          stampCircle(fromPt.x + (toPt.x - fromPt.x) * t, fromPt.y + (toPt.y - fromPt.y) * t, r, tool.cat);
         }
-        pctx.restore();
+        manualCount++;
+        rebuildPaint();
 
-        // Check nearest guide checkpoint
-        let minDist = Infinity;
-        let flatIdx = 0;
-        let hitNew = false;
-        guidePaths.forEach((poly) => {
-          poly.forEach((pt) => {
-            const d = Math.hypot(toPt.x - pt.x, toPt.y - pt.y);
-            if (d < minDist) minDist = d;
-            if (d <= s.tolerance && !guideHits[flatIdx]) {
-              guideHits[flatIdx] = true;
-              hitNew = true;
-            }
-            flatIdx++;
-          });
-        });
-
-        if (assist) {
-          assistCount++;
-          if (assist.wobble) {
-            // 輔助描妝手滑：先畫歪一小段，再把筆拉回目標點
-            const wx = Math.max(12, Math.min(228, toPt.x + assist.dx));
-            const wy = Math.max(12, Math.min(228, toPt.y + assist.dy));
-            pctx.save();
-            pctx.strokeStyle = s.id === 'foundation' ? 'rgba(255, 248, 238, 0.65)' : s.color;
-            pctx.fillStyle = s.id === 'foundation' ? 'rgba(255, 248, 238, 0.55)' : s.color;
-            pctx.lineWidth = s.id === 'foundation' ? 12 : s.lineWidth;
-            pctx.lineCap = 'round';
-            pctx.lineJoin = 'round';
-            pctx.beginPath();
-            pctx.moveTo(toPt.x, toPt.y);
-            pctx.lineTo(wx, wy);
-            pctx.stroke();
-            pctx.restore();
-            assistPenalty += assist.penalty;
-          }
-        } else {
-          manualCount++;
-        }
-
-        if (minDist <= s.tolerance * 1.15) {
-          onPathSamples++;
-        } else {
-          offPathSamples++;
-        }
-
-        // Update progress (85% of checkpoints covered = 100% step done)
-        const hitCount = guideHits.filter(Boolean).length;
-        const needed = Math.max(1, Math.ceil(guideHits.length * 0.85));
-        stepProgress = Math.min(100, Math.round((hitCount / needed) * 100));
-
-        // Risk meters rise slightly while drawing
         const mult = gameMode === 'mate' ? MATE_META[targetMateId].riskMult : 1;
-        engine.noise = Math.min(100, engine.noise + s.noiseRate * 0.045 * mult);
-        engine.smell = Math.min(100, engine.smell + s.glareRate * 0.03 * mult);
-        if (gameMode === 'mate') {
-          targetRisk = Math.min(100, targetRisk + 0.55 * mult);
-        }
+        engine.noise = Math.min(100, engine.noise + 0.35 * mult);
+        engine.smell = Math.min(100, engine.smell + 0.18 * mult);
+        if (gameMode === 'mate') targetRisk = Math.min(100, targetRisk + 0.25 * mult);
 
-        // Occasional tactile SFX
-        if (hitNew) {
-          if (s.id === 'foundation') SFX.powderPuff();
-          else if (s.id === 'lipstick') SFX.lipstickPop();
+        strokeTick++;
+        if (strokeTick % 6 === 1) {
+          if (tool.cat === 1) SFX.powderPuff();
+          else if (tool.cat === 4) SFX.lipstickPop();
           else SFX.rustle();
         }
 
-        // Powder puff sneeze mishap trigger on foundation ~55%
-        if (s.id === 'foundation' && !sneezeDoneThisStep && stepProgress >= 55 && Math.random() < 0.65) {
-          sneezeDoneThisStep = true;
+        const found = zoneResults;
+        computeNeatness(false);
+        const f = zoneResults[0];
+        if (!sneezeDone && f && f.coverage >= 0.55 && Math.random() < 0.5) {
+          sneezeDone = true;
           triggerPowderSneeze();
         }
 
-        // Check if teacher is looking right at you!
         if (engine.isDangerous()) {
-          engine.suspicion = Math.min(100, engine.suspicion + 6.5);
+          engine.suspicion = Math.min(100, engine.suspicion + 1.6);
           if (engine.suspicion >= 82) {
             engine.triggerCaught('老師都轉過來了，你還在鏡子前猛畫！', false);
             return;
           }
         }
-
-        renderStepUI();
         checkLaugh();
-        if (engine.ended) return;
+      }
 
-        if (stepProgress >= 100) {
-          advanceStep();
-        }
+      function clearAllMakeup() {
+        catMap.fill(0);
+        sctx.clearRect(0, 0, 240, 240);
+        rebuildPaint();
+        computeNeatness(false);
       }
 
       function applySmearOnBookSlam() {
-        const s = STEPS[stepIdx];
+        const smearKind = lastPaintKind;
         smearCount++;
-        smearTypes.push(s.id);
+        smearTypes.push(smearKind);
 
-        pctx.save();
-        pctx.lineCap = 'round';
+        const lm = FACE_LANDMARKS[currentFaceKey()] || FACE_LANDMARKS.self_f;
+        const eyeL = lm.eye[0], eyeR = lm.eye[1];
+        const browL = lm.brow[0], browR = lm.brow[1];
+        const lip = lm.lip[0];
+        const cheekL = lm.found[0], cheekR = lm.found[1];
+
+        sctx.save();
+        sctx.lineCap = 'round';
         const dir = Math.random() < 0.5 ? 1 : -1;
-        if (s.id === 'eyeliner') {
-          pctx.strokeStyle = 'rgba(22, 18, 22, 0.92)';
-          pctx.lineWidth = 6.5;
-          pctx.beginPath();
-          const sx = dir > 0 ? 158 : 82;
-          pctx.moveTo(sx, 122);
-          pctx.quadraticCurveTo(sx + dir * 28, 118, sx + dir * 56, 134);
-          pctx.stroke();
+        if (smearKind === 'eyeliner') {
+          const eye = dir > 0 ? eyeR : eyeL;
+          sctx.strokeStyle = 'rgba(22, 18, 22, 0.92)';
+          sctx.lineWidth = 6.5;
+          sctx.beginPath();
+          sctx.moveTo(eye[0] + dir * eye[2] * 0.6, eye[1] + 2);
+          sctx.quadraticCurveTo(eye[0] + dir * (eye[2] + 14), eye[1] - 2, eye[0] + dir * (eye[2] + 34), eye[1] + 14);
+          sctx.stroke();
           spawnFloat('💥 急著闔書！眼線飛到耳朵去了！');
-        } else if (s.id === 'lipstick') {
-          pctx.strokeStyle = 'rgba(224, 48, 82, 0.88)';
-          pctx.lineWidth = 11;
-          pctx.beginPath();
-          pctx.moveTo(120, 174);
-          pctx.quadraticCurveTo(120 + dir * 26, 170, 120 + dir * 52, 152);
-          pctx.stroke();
+        } else if (smearKind === 'lipstick') {
+          sctx.strokeStyle = 'rgba(224, 48, 82, 0.88)';
+          sctx.lineWidth = 11;
+          sctx.beginPath();
+          sctx.moveTo(lip[0], lip[1]);
+          sctx.quadraticCurveTo(lip[0] + dir * 26, lip[1] - 4, lip[0] + dir * 50, lip[1] - 22);
+          sctx.stroke();
           spawnFloat('💥 手一滑！口紅畫到臉頰上啦！');
-        } else if (s.id === 'brow') {
-          pctx.strokeStyle = 'rgba(92, 58, 40, 0.88)';
-          pctx.lineWidth = 7.5;
-          pctx.beginPath();
-          const sx = dir > 0 ? 150 : 90;
-          pctx.moveTo(sx, 102);
-          pctx.lineTo(sx + dir * 32, 74);
-          pctx.stroke();
+        } else if (smearKind === 'brow') {
+          const brow = dir > 0 ? browR : browL;
+          sctx.strokeStyle = 'rgba(92, 58, 40, 0.88)';
+          sctx.lineWidth = 7.5;
+          sctx.beginPath();
+          sctx.moveTo(brow[0], brow[1]);
+          sctx.lineTo(brow[0] + dir * 30, brow[1] - 28);
+          sctx.stroke();
           spawnFloat('💥 急忙蓋書！眉毛歪成海鷗了！');
         } else {
-          pctx.fillStyle = 'rgba(255, 248, 230, 0.85)';
-          pctx.beginPath();
-          pctx.arc(120 + dir * 36, 145, 24, 0, Math.PI * 2);
-          pctx.fill();
+          const cheek = dir > 0 ? cheekR : cheekL;
+          sctx.fillStyle = 'rgba(255, 248, 230, 0.85)';
+          sctx.beginPath();
+          sctx.arc(cheek[0], cheek[1] - 4, 22, 0, Math.PI * 2);
+          sctx.fill();
           spawnFloat('💥 粉撲一壓！臉上白了一大塊！');
         }
-        pctx.restore();
+        sctx.restore();
+        rebuildPaint();
         computeNeatness();
         checkLaugh();
       }
 
-      function advanceStep() {
+      function requestFinish() {
+        if (!engine || engine.ended || engine.paused) return;
+        if (pouring) {
+          showToast('卸妝水還在倒，等一下再檢查妝容！', 1200);
+          return;
+        }
+        if (isHidden) {
+          showToast('先打開課本，對著鏡子檢查妝容喔！', 1400);
+          return;
+        }
         isDrawing = false;
         lastPt = null;
-        if (engine) engine._assistAcc = -0.3;
-        SFX.share();
-
-        if (gameMode === 'mate' && targetMateId) {
-          const meta = MATE_META[targetMateId];
-          showMateBubble(targetMateId, meta.lines[stepIdx] || '「好像滿不錯的！」');
-        }
-
-        if (stepIdx < STEPS.length - 1) {
-          stepIdx++;
-          spawnFloat('✨ ' + STEPS[stepIdx - 1].short + '完成！接著' + STEPS[stepIdx].short + '！');
-          buildGuidePathsForStep(stepIdx);
-          if (gameMode === 'mate' && targetMateId) {
-            const meta = MATE_META[targetMateId];
-            setTimeout(() => {
-              if (engine && !engine.ended) showMateBubble(targetMateId, meta.lines[stepIdx]);
-            }, 650);
-          }
-        } else {
-          finishVictory();
-        }
+        finishVictory();
       }
 
       // ===== Mishaps =====
@@ -1578,7 +1770,6 @@
         } else if (type === 'lipstick_roll') {
           activeMishap = 'lipstick_roll';
           isDrawing = false;
-          isAssistHeld = false;
           mirrorLockOverlay.classList.remove('hidden');
           mirrorLockText.innerHTML = '口紅滾到桌下了！<br>快按「撿口紅 (F)」';
           SFX.rustle();
@@ -1629,12 +1820,15 @@
         if (!engine || engine.ended) return;
         const wasHidden = isHidden;
         if (hidden === wasHidden) return;
+        if (hidden && pouring) {
+          showToast('🧴 卸妝水倒到一半，現在不能闔書！', 1300);
+          return;
+        }
 
         // Mid-stroke smear check when slamming book closed!
-        if (hidden && (isDrawing || isAssistHeld)) {
+        if (hidden && isDrawing) {
           applySmearOnBookSlam();
           isDrawing = false;
-          isAssistHeld = false;
           lastPt = null;
         }
 
@@ -1730,7 +1924,7 @@
             SFX.click();
             if (s.isTarget) {
               const meta = MATE_META[s.id];
-              showMateBubble(s.id, meta.lines[stepIdx] || '「快點畫完啦～」');
+              showMateBubble(s.id, meta.lines[Math.min(3, manualCount > 0 ? 1 : 0)] || '「快點畫完啦～」');
             } else {
               showMateBubble(s.id, '「噓～我幫你把風！」');
             }
@@ -1796,7 +1990,6 @@
         engine.ended = true;
         engine.stop();
         isDrawing = false;
-        isAssistHeld = false;
         SFX.fail();
 
         const changes = {};
@@ -1848,6 +2041,8 @@
             '<img class="result-portrait-img" src="' + snapUrl + '" alt="花掉的妝">' +
             '<div class="result-makeup-caption">' + caption + '</div>' +
           '</div>' +
+          '<div class="makeup-grade-box">妝容評分：失敗・' + neatness + ' 分</div>' +
+          makeupBreakdownHtml().replace(/<div class="makeup-grade-box">[^<]*<\/div>/, '') +
           '<p class="ruined-summary">' + reason + '<br>工整 ' + neatness + '%・急忙闔書暈妝 ' + smearCount + ' 次</p>' +
           '<div class="ruined-reactions">' + rowsHtml + '</div>' +
           '<div class="result-actions">' +
@@ -1861,9 +2056,22 @@
         engine._wireResultButtons();
       }
 
+      function makeupBreakdownHtml() {
+        if (!zoneResults.length) return '';
+        return '<div class="makeup-breakdown">' + zoneResults.map((r) =>
+          '<div>' + r.short + '：' + (r.touched ? GRADE_TEXT[r.grade] : '未上妝') + '<br><small>' +
+          (r.touched
+            ? '覆蓋 ' + Math.round(r.coverage * 100) + '%・溢出 ' + Math.round(r.spill * 100) + '%' + (r.wrong > 0.005 ? '・錯色 ' + Math.round(r.wrong * 100) + '%' : '')
+            : '這個區域沒有化妝，0 分') +
+          '</small></div>'
+        ).join('') + '</div>' +
+        (smearCount > 0 ? '<div style="font-size:10.5px;color:#7e6558;">急忙闔書暈妝 ' + smearCount + ' 次（每次 −14）</div>' : '');
+      }
+
       function finishVictory() {
         if (!engine || engine.ended) return;
         const gender = Save.getGender();
+        computeNeatness(true);
         const baseScore = gameMode === 'mate' ? 1150 : 900;
         const totalScore = Math.max(
           350,
@@ -1874,8 +2082,7 @@
         let makeupTitle = '';
         let summary = '';
 
-        const assistOnly = assistCount > 0 && manualCount === 0;
-        if (neatness >= 85 && smearCount === 0 && !assistOnly) {
+        if (neatness >= 85 && smearCount === 0) {
           rank = 'S';
           if (gameMode === 'mate') {
             makeupTitle = '✨ 頂級神之手造型師 ✨';
@@ -1928,7 +2135,6 @@
         }
         sctx.drawImage(paintCanvas, 0, 0);
         const snapUrl = snap.toDataURL('image/png');
-        if (assistCount > 0 && manualCount === 0) neatness = Math.min(neatness, 75);
 
         if (neatness < 35 || smearCount >= 3) {
           showRuinedResult(snapUrl);
@@ -1945,10 +2151,10 @@
         }
 
         const rankLabel = rank === 'S'
-          ? '完妝神手 S'
+          ? '完美・完妝神手 S'
           : rank === 'A'
-            ? '偷妝高手 A'
-            : '驚險完妝 B';
+            ? '不錯・偷妝高手 A'
+            : '普通・驚險完妝 B';
 
         engine.showVictoryModal({
           score: totalScore,
@@ -1961,7 +2167,7 @@
             '<div class="result-portrait-wrap">' +
               '<img class="result-portrait-img" src="' + snapUrl + '" alt="完妝成果">' +
               '<div class="result-makeup-caption">' + makeupTitle + '（工整 ' + neatness + '%）</div>' +
-            '</div>',
+            '</div>' + '<div class="makeup-grade-box">妝容評分：' + GRADE_TEXT[gradeOf(neatness)] + '・' + neatness + ' 分</div>' + makeupBreakdownHtml(),
           summary,
           affinityGains,
           evidence: {
@@ -1989,16 +2195,19 @@
         }
 
         pctx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-        stepIdx = 0;
+        currentTool = 'foundation';
+        fineKind = 'brow';
+        lastPaintKind = 'foundation';
+        pouring = false;
+        clearTimeout(pourTimer);
+        removerOverlay.classList.add('hidden');
+        strokeTick = 0;
+        sneezeDone = false;
         isHidden = false;
         isDrawing = false;
-        isAssistHeld = false;
-        onPathSamples = 0;
-        offPathSamples = 0;
-        assistCount = 0;
         manualCount = 0;
-        assistPenalty = 0;
-        assistWobbleIn = 3;
+        catMap.fill(0);
+        sctx.clearRect(0, 0, 240, 240);
         nextLaughAt = 50;
         laughCount = 0;
         lastLaugher = null;
@@ -2020,7 +2229,10 @@
           btnHide.innerHTML = '<span>闔書！</span><small>Space/下滑</small>';
         updateMishapButton();
 
-        buildGuidePathsForStep(0);
+        buildZoneMasks();
+        rebuildPaint();
+        computeNeatness(false);
+        renderToolUI();
         renderClassmates();
 
         if (!Save.hasSeenTutorial('game02')) {
@@ -2041,52 +2253,6 @@
           difficulty: gameMode === 'mate' ? 1.15 : 1.0,
           onTick(dt, eng) {
             animPhase += dt;
-
-            // Keyboard / button assist steady tracing
-            if (isAssistHeld && !isHidden && activeMishap !== 'lipstick_roll') {
-              // Find first unhit checkpoint along current step
-              let flatIdx = 0;
-              let nextPt = null;
-              for (const poly of guidePaths) {
-                for (const pt of poly) {
-                  if (!guideHits[flatIdx]) {
-                    nextPt = pt;
-                    break;
-                  }
-                  flatIdx++;
-                }
-                if (nextPt) break;
-              }
-              if (nextPt) {
-                // 輔助描妝：速度減半（每 0.28 秒一點），抖動較大且偶爾畫歪
-                if (!eng._assistAcc) eng._assistAcc = 0;
-                eng._assistAcc += dt;
-                if (eng._assistAcc >= 0.28) {
-                  eng._assistAcc -= 0.28;
-                  const tol = STEPS[stepIdx].tolerance;
-                  const amp = Math.min(8, tol * 0.4);
-                  const cur = {
-                    x: nextPt.x + (Math.random() - 0.5) * 2 * amp,
-                    y: nextPt.y + (Math.random() - 0.5) * 2 * amp
-                  };
-                  assistWobbleIn--;
-                  const wobble = assistWobbleIn <= 0;
-                  if (wobble) assistWobbleIn = 3 + Math.floor(Math.random() * 2);
-                  const dir = Math.random() < 0.5 ? -1 : 1;
-                  const reach = Math.max(20, Math.min(34, tol * 1.3));
-                  const info = {
-                    wobble,
-                    dx: dir * reach * 0.65,
-                    dy: (Math.random() < 0.5 ? -1 : 1) * reach * 0.6,
-                    penalty: 5.4 + Math.random() * 1.8
-                  };
-                  const jumped = !lastPt || Math.hypot(cur.x - lastPt.x, cur.y - lastPt.y) > 22;
-                  const prev = jumped ? { x: cur.x - 2, y: cur.y } : lastPt;
-                  applyMakeupStroke(prev, cur, info);
-                  if (!engine.ended && stepProgress > 0) lastPt = cur;
-                }
-              }
-            }
 
             // Active glare mishap raises glare meter & suspicion if teacher looks
             if (activeMishap === 'glare') {
@@ -2147,7 +2313,7 @@
               mishapCooldown -= dt;
               if (mishapCooldown <= 0) {
                 mishapCooldown = 10 + Math.random() * 6;
-                if (stepIdx >= 2 && Math.random() < 0.45) {
+                if (manualCount > 12 && Math.random() < 0.45) {
                   triggerMishap('lipstick_roll');
                 } else {
                   triggerMishap('glare');
@@ -2182,7 +2348,7 @@
         btnSelf.innerHTML =
           '<img src="' + selfFace + '" alt="自己完妝">' +
           '<div class="mode-meta">' +
-            '<div class="mode-title-row"><strong>🪞 自己完妝</strong><span class="mode-badge">四步驟描線</span></div>' +
+            '<div class="mode-title-row"><strong>🪞 自己完妝</strong><span class="mode-badge">自由化妝</span></div>' +
             '<div class="mode-desc">立起課本偷照小鏡子，依序完成粉底、畫眉、眼線、口紅！</div>' +
           '</div>';
         btnSelf.onclick = () => {
@@ -2243,7 +2409,8 @@
 
       // ===== Pointer Drawing on Mirror Canvas =====
       canvas.addEventListener('pointerdown', (e) => {
-        if (!engine || engine.ended || isHidden) return;
+        if (!engine || engine.ended || isHidden || pouring) return;
+        if (currentTool === 'remover') return;
         e.preventDefault();
         canvas.setPointerCapture(e.pointerId);
         const pt = getCanvasPoint(e);
@@ -2268,23 +2435,110 @@
       }
       canvas.addEventListener('pointerup', stopDrawing);
       canvas.addEventListener('pointercancel', stopDrawing);
+      canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !canvas.hasPointerCapture?.(e.pointerId)) stopDrawing(); });
 
-      // ===== Bottom Action Bar Controls =====
-      function startAssist(e) {
-        if (e) e.preventDefault();
+      // 塗抹途中被老師抓到時，放開手指的點擊不可穿透到結果視窗
+      let canvasGesture = false;
+      let suppressResultClickUntil = 0;
+      canvas.addEventListener('pointerdown', () => { canvasGesture = true; });
+      window.addEventListener('pointerup', () => {
+        if (canvasGesture && engine && engine.ended) suppressResultClickUntil = performance.now() + 800;
+        canvasGesture = false;
+      }, true);
+      canvas.addEventListener('touchend', (e) => {
+        if (engine && engine.ended && e.cancelable) e.preventDefault();
+      }, { passive: false });
+      window.addEventListener('click', (e) => {
+        if (e.detail !== 0 && performance.now() < suppressResultClickUntil) {
+          suppressResultClickUntil = 0;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+
+      // ===== Tool Palette =====
+      function selectTool(tool) {
+        if (!engine || engine.ended) return;
+        if (tool === 'fine' && currentTool === 'fine') {
+          fineKind = fineKind === 'brow' ? 'eyeliner' : 'brow';
+          spawnFloat(fineKind === 'brow' ? '✏️ 細緻筆：眉筆（棕色）' : '✒️ 細緻筆：眼線（黑色）');
+        }
+        if (tool === 'remover') {
+          startPourRemover();
+          renderToolUI();
+          return;
+        }
+        currentTool = tool;
+        if (tool === 'foundation' || tool === 'lipstick') lastPaintKind = tool;
+        if (tool === 'fine') lastPaintKind = fineKind;
+        SFX.click();
+        renderToolUI();
+      }
+      document.querySelectorAll('#toolPalette .tool-btn').forEach((b) => {
+        // 用 pointerup 觸發：手機觸控在畫布上畫完後，緊接著點工具鈕時瀏覽器偶爾不會補送 click
+        let downId = null;
+        b.addEventListener('pointerdown', (e) => { downId = e.pointerId; });
+        b.addEventListener('pointercancel', () => { downId = null; });
+        b.addEventListener('pointerup', (e) => {
+          if (downId !== e.pointerId) return;
+          downId = null;
+          e.preventDefault();
+          selectTool(b.dataset.tool);
+        });
+        // 鍵盤（Tab + Enter/Space）仍會送出 detail 0 的 click
+        b.addEventListener('click', (e) => {
+          if (e.detail === 0) selectTool(b.dataset.tool);
+        });
+      });
+      // 細緻筆切換後記住種類
+      const fineBtn = document.querySelector('#toolPalette .tool-btn[data-tool="fine"]');
+
+      function startPourRemover() {
         if (!engine || engine.ended || engine.paused) return;
-        if (isHidden) setHidden(false);
-        isAssistHeld = true;
-      }
-      function stopAssist() {
-        isAssistHeld = false;
+        if (pouring) return;
+        if (isHidden) {
+          showToast('先打開課本才能用卸妝水喔！', 1200);
+          return;
+        }
+        pouring = true;
+        isDrawing = false;
         lastPt = null;
+        removerOverlay.classList.remove('hidden');
+        SFX.rustle();
+        engine.noise = Math.min(100, engine.noise + 8);
+        const roundEngine = engine;
+        clearTimeout(pourTimer);
+        pourTimer = setTimeout(() => {
+          if (engine !== roundEngine) return;
+          pouring = false;
+          removerOverlay.classList.add('hidden');
+          if (!engine.ended) {
+            clearAllMakeup();
+            spawnFloat('🧴 卸妝水沖掉了整張臉的妝！');
+          }
+        }, 1500);
       }
-      btnAssist.addEventListener('pointerdown', startAssist);
-      window.addEventListener('pointerup', stopAssist);
-      window.addEventListener('pointercancel', stopAssist);
 
-      btnMishap.addEventListener('click', () => {
+      // 手機觸控在畫布上畫完後，緊接著點按鈕時瀏覽器偶爾不會補送 click，所以改用 pointerup 觸發
+      function onTap(btn, fn) {
+        let downId = null;
+        let handledAt = -1e9;
+        btn.addEventListener('pointerdown', (e) => { downId = e.pointerId; });
+        btn.addEventListener('pointercancel', () => { downId = null; });
+        btn.addEventListener('pointerup', (e) => {
+          if (downId !== e.pointerId) return;
+          downId = null;
+          handledAt = performance.now();
+          fn();
+        });
+        btn.addEventListener('click', () => {
+          if (performance.now() - handledAt < 700) return;
+          fn();
+        });
+      }
+      onTap(btnFinish, () => requestFinish());
+
+      onTap(btnMishap, () => {
         if (!engine || engine.ended) return;
         if (activeMishap) {
           clearActiveMishap();
@@ -2296,7 +2550,7 @@
         }
       });
 
-      btnHide.addEventListener('click', () => {
+      onTap(btnHide, () => {
         if (!engine || engine.ended) return;
         setHidden(!isHidden);
       });
@@ -2323,16 +2577,10 @@
         if (e.code === 'Space' || e.code === 'ArrowDown' || e.key === 's' || e.key === 'S') {
           e.preventDefault();
           if (!e.repeat) setHidden(!isHidden);
-        } else if (e.key === 'e' || e.key === 'E' || e.code === 'Enter') {
-          e.preventDefault();
-          if (!e.repeat) startAssist();
+        } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+          if (!e.repeat) selectTool(['foundation', 'fine', 'lipstick', 'cotton', 'remover'][Number(e.key) - 1]);
         } else if (e.key === 'f' || e.key === 'F') {
           if (!e.repeat) btnMishap.click();
-        }
-      });
-      window.addEventListener('keyup', (e) => {
-        if (e.key === 'e' || e.key === 'E' || e.code === 'Enter') {
-          stopAssist();
         }
       });
 
@@ -2366,21 +2614,26 @@
         getState: () => ({
           gameMode,
           targetMateId,
-          stepIdx,
-          stepId: STEPS[stepIdx] ? STEPS[stepIdx].id : null,
-          stepProgress,
+          currentTool,
+          fineKind,
           neatness,
           smearCount,
           isHidden,
+          pouring,
           activeMishap,
           targetRisk,
           laughCount,
           lastLaugher,
           lastLaughJump,
-          assistCount,
           manualCount
         }),
-        getGuides: () => guidePaths.map((p) => p.map((pt) => ({ x: pt.x, y: pt.y }))),
+        getZones: () => ({
+          face: currentFaceKey(),
+          zones: zoneMasks.map((z) => ({ id: z.def.id, shapes: z.shapes.map((e) => e.slice()) })),
+          results: analyzeFace()
+        }),
+        finish: () => requestFinish(),
+        selectTool: (t) => selectTool(t),
         triggerMishap
       };
 
