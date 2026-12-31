@@ -700,3 +700,26 @@ html, body {
 .result-actions-row .btn {
   flex: 1;
 }
+
+/* 防止手機誤觸縮放或整頁偏移；保留視窗內的單指捲動 */
+html, body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body { position: fixed; inset: 0; }
+html, body, body * { touch-action: manipulation; }
+.classroom-stage,
+.classroom-stage .desk-layer,
+.classroom-stage .desk-layer *,
+.makeup-desk-layer .mirror-frame,
+.makeup-desk-layer .mirror-frame *,
+.makeup-desk-layer .station-row,
+.drink-desk,
+.drink-desk *,
+.game-shell .classroom-stage { touch-action: none; }
+.game-shell .classroom-stage canvas,
+.game-shell .makeup-desk-layer .station-row *,
+.game-shell .under-desk-zone,
+.game-shell .under-desk-zone * { touch-action: none; }

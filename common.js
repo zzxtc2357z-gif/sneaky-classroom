@@ -498,6 +498,64 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), ms || 2100);
   }
 
+  /* 防止 iOS Safari 與其他手機瀏覽器誤觸放大 */
+  (function lockPageViewport() {
+    const cancel = (e) => { if (e.cancelable) e.preventDefault(); };
+    ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'].forEach((type) => {
+      document.addEventListener(type, cancel, { passive: false });
+    });
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1 || (typeof e.scale === 'number' && e.scale !== 1)) cancel(e);
+    }, { passive: false });
+
+    let lastTap = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTap < 350) {
+        // 可點元素保留原生 click，並由 touch-action 防止雙擊縮放
+        const target = e.target;
+        const clickable = target && target.closest &&
+          target.closest('button, a, input, select, textarea, label, [role="button"], .modal-card');
+        if (!clickable) cancel(e);
+        lastTap = 0;
+      } else {
+        lastTap = now;
+      }
+    }, { passive: false });
+
+    const VIEWPORT = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+    let lastReset = 0;
+    function restore() {
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+      [document.documentElement, document.body, document.querySelector('.app-shell')].forEach((el) => {
+        if (!el) return;
+        if (el.scrollTop) el.scrollTop = 0;
+        if (el.scrollLeft) el.scrollLeft = 0;
+      });
+      const vv = window.visualViewport;
+      if (vv && (Math.abs(vv.scale - 1) > 0.01 || Math.abs(vv.offsetTop) > 1 || Math.abs(vv.offsetLeft) > 1)) {
+        const now = Date.now();
+        const meta = document.querySelector('meta[name="viewport"]');
+        if (meta && now - lastReset > 500) {
+          lastReset = now;
+          if (Math.abs(vv.scale - 1) > 0.01) {
+            meta.setAttribute('content', VIEWPORT + ', maximum-scale=1.0');
+            requestAnimationFrame(() => meta.setAttribute('content', VIEWPORT));
+          }
+        }
+        window.scrollTo(0, 0);
+      }
+    }
+    window.addEventListener('scroll', restore, { passive: true });
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('resize', restore);
+    window.addEventListener('orientationchange', restore);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', restore);
+      window.visualViewport.addEventListener('scroll', restore);
+    }
+  })();
+
   global.Sneaky = {
     AUDIO_FILES,
     CAST,

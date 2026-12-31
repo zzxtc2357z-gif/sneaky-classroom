@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>第二節・化妝｜課堂上偷偷摸摸</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="common.css">
@@ -933,6 +933,76 @@
       .book-shield-col { display: none; }
       .tool-btn .tool-name { font-size: 9px; }
     }
+
+    /* ===== 目標區域與化妝工具對應提示 ===== */
+    #toolPalette .tool-btn[data-tool="foundation"] { --zc: #c66a00; --zb: #ffe6ad; }
+    #toolPalette .tool-btn[data-tool="fine"] { --zc: #1878b8; --zb: #d8efff; }
+    #toolPalette .tool-btn[data-tool="fine"][data-fine="eyeliner"] { --zc: #7544bd; --zb: #eadfff; }
+    #toolPalette .tool-btn[data-tool="lipstick"] { --zc: #d52f61; --zb: #ffd8e5; }
+    #toolPalette .tool-btn[data-zone-tool] {
+      background: var(--zb);
+      border-color: var(--zc);
+    }
+    #toolPalette .tool-btn[data-tool="fine"] {
+      background: linear-gradient(90deg, #1878b8 0 50%, #7544bd 50% 100%) bottom / 100% 4px no-repeat,
+                  linear-gradient(var(--zb), var(--zb));
+    }
+    #toolPalette .tool-btn.zone-pending { animation: toolZonePulse 1.5s ease-in-out infinite; }
+    #toolPalette .tool-btn[data-zone-tool].selected {
+      border-color: #493730;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #493730;
+    }
+    #toolPalette .tool-btn[data-zone-tool].zone-complete { opacity: 0.78; }
+    @keyframes toolZonePulse {
+      0%, 100% { outline: 0 solid transparent; outline-offset: 0; }
+      50% { outline: 3px solid var(--zc); outline-offset: 1px; }
+    }
+    .zone-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      overflow: hidden;
+    }
+    .zone-label {
+      position: absolute;
+      left: 0; top: 0;
+      display: flex;
+      align-items: center;
+      gap: 1px;
+      padding: 0 3px;
+      height: 17px;
+      border: 1.5px solid var(--zc);
+      border-radius: 9px;
+      background: var(--zb);
+      color: #30251f;
+      font-size: 10px;
+      line-height: 1;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 1px 1px rgba(60, 38, 22, 0.18);
+      pointer-events: none;
+    }
+    .zone-label .zl-icon { font-size: 10px; }
+    .zone-label.done { display: none; }
+    #game02WrongToast {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      pointer-events: none;
+      padding: 4px 11px;
+      border: 2px solid var(--zc, #5b4338);
+      border-radius: 999px;
+      background: #fffdf6;
+      color: #493730;
+      font-size: 13px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(60, 38, 22, 0.25);
+      display: none;
+    }
+    #game02WrongToast.show { display: block; }
   </style>
 </head>
 <body>
@@ -998,6 +1068,7 @@
           <div class="mirror-frame" id="mirrorFrame">
             <div class="mirror-canvas-wrap">
               <canvas id="makeupCanvas" width="240" height="240"></canvas>
+        <div class="zone-labels" id="zoneLabels" aria-hidden="true"></div>
               <div class="remover-overlay hidden" id="removerOverlay">
                 <div class="remover-stream"></div>
                 <div class="remover-bottle">🧴</div>
@@ -1487,6 +1558,7 @@
         }
         strayRatio = painted ? stray / painted : 0;
         neatness = Math.max(8, Math.min(100, Math.round(avg - 120 * strayRatio - smearCount * 14)));
+        if (typeof updateZoneHints === 'function' && zoneLabels) updateZoneHints();
       }
 
       function renderToolUI() {
@@ -1497,13 +1569,14 @@
         });
         fineName.textContent = fineKind === 'brow' ? '細緻筆・眉' : '細緻筆・眼線';
         fineIco.textContent = fineKind === 'brow' ? '✏️' : '✒️';
+        updateZoneHints();
       }
 
       function rebuildPaint() {
         const img = pctx.createImageData(240, 240);
         const d = img.data;
         const COL = {
-          1: [255, 238, 222, 120],
+          1: [244, 190, 126, 180],
           2: [92, 58, 40, 225],
           3: [28, 22, 26, 240],
           4: [226, 56, 86, 230]
@@ -1524,6 +1597,216 @@
         }
         pctx.putImageData(img, 0, 0);
         pctx.drawImage(smearCanvas, 0, 0);
+      }
+
+      // ===== 各區域需要的工具提示 =====
+      const ZONE_STYLE = {
+        foundation: { tool: 'foundation', icon: '🖌️', name: '粉底', color: '#c66a00', bg: '#ffe6ad' },
+        brow:       { tool: 'fine',       icon: '✏️', name: '眉筆', color: '#1878b8', bg: '#d8efff' },
+        eyeliner:   { tool: 'fine',       icon: '✒️', name: '眼線', color: '#7544bd', bg: '#eadfff' },
+        lipstick:   { tool: 'lipstick',   icon: '💄', name: '口紅', color: '#d52f61', bg: '#ffd8e5' }
+      };
+      const zoneLabels = document.getElementById('zoneLabels');
+      let hintItems = [];
+      let hintLayoutKey = '';
+      let wrongToastTimer = 0;
+      let lastWrongToast = { id: '', time: 0 };
+      const wrongToast = document.createElement('div');
+      wrongToast.id = 'game02WrongToast';
+      wrongToast.setAttribute('role', 'status');
+      document.querySelector('.app-shell').appendChild(wrongToast);
+
+      function inZoneEllipse(e, x, y, grow) {
+        const a = (e[4] || 0) * Math.PI / 180;
+        const dx = x - e[0], dy = y - e[1];
+        const lx = dx * Math.cos(a) + dy * Math.sin(a);
+        const ly = -dx * Math.sin(a) + dy * Math.cos(a);
+        return (lx * lx) / Math.pow(e[2] + grow, 2) + (ly * ly) / Math.pow(e[3] + grow, 2) <= 1;
+      }
+
+      function buildHintItems() {
+        zoneLabels.innerHTML = '';
+        hintItems = [];
+        hintLayoutKey = '';
+        zoneMasks.forEach((z) => {
+          z.shapes.forEach((e) => {
+            const st = ZONE_STYLE[z.def.id];
+            const el = document.createElement('div');
+            el.className = 'zone-label';
+            el.dataset.zone = z.def.id;
+            el.style.setProperty('--zc', st.color);
+            el.style.setProperty('--zb', st.bg);
+            const icon = document.createElement('span');
+            icon.className = 'zl-icon';
+            icon.textContent = st.icon;
+            el.appendChild(icon);
+            el.appendChild(document.createTextNode(st.name));
+            zoneLabels.appendChild(el);
+            const pixels = [];
+            for (let y = Math.max(0, Math.floor(e[1] - Math.max(e[2], e[3]))); y <= Math.min(239, Math.ceil(e[1] + Math.max(e[2], e[3]))); y++) {
+              for (let x = Math.max(0, Math.floor(e[0] - Math.max(e[2], e[3]))); x <= Math.min(239, Math.ceil(e[0] + Math.max(e[2], e[3]))); x++) {
+                const i = y * 240 + x;
+                if (z.target[i] && inZoneEllipse(e, x + 0.5, y + 0.5, 0)) pixels.push(i);
+              }
+            }
+            hintItems.push({ z, e, el, pixels, rect: null });
+          });
+        });
+      }
+
+      function layoutZoneLabels() {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        const key = w + 'x' + h + ':' + canvas.offsetLeft + ':' + canvas.offsetTop;
+        if (key === hintLayoutKey) return;
+        hintLayoutKey = key;
+        zoneLabels.style.inset = 'auto';
+        zoneLabels.style.left = canvas.offsetLeft + 'px';
+        zoneLabels.style.top = canvas.offsetTop + 'px';
+        zoneLabels.style.width = w + 'px';
+        zoneLabels.style.height = h + 'px';
+        const sx = w / 240, sy = h / 240;
+        const zones = hintItems.map((it) => {
+          const e = it.e;
+          const a = (e[4] || 0) * Math.PI / 180;
+          const rx = Math.sqrt(Math.pow(e[2] * Math.cos(a), 2) + Math.pow(e[3] * Math.sin(a), 2)) + 2;
+          const ry = Math.sqrt(Math.pow(e[2] * Math.sin(a), 2) + Math.pow(e[3] * Math.cos(a), 2)) + 2;
+          return { x: (e[0] - rx) * sx, y: (e[1] - ry) * sy, w: rx * 2 * sx, h: ry * 2 * sy };
+        });
+        const overlap = (a, b) =>
+          Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+          Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+        const placed = [];
+
+        hintItems.forEach((it, idx) => {
+          // 即使已完成而隱藏，也保留原本量到的尺寸
+          const wasDone = it.el.classList.contains('done');
+          it.el.classList.remove('done');
+          const lw = it.el.offsetWidth, lh = it.el.offsetHeight;
+          if (wasDone) it.el.classList.add('done');
+          const b = zones[idx];
+          const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+          let best = null, bestScore = Infinity;
+          for (const gap of [3, 10, 18, 28, 40]) {
+            const candidates = [
+              [cx - lw / 2, b.y - lh - gap],
+              [cx - lw / 2, b.y + b.h + gap],
+              [b.x - lw - gap, cy - lh / 2],
+              [b.x + b.w + gap, cy - lh / 2],
+              [b.x - lw - gap, b.y - lh - gap],
+              [b.x + b.w + gap, b.y - lh - gap],
+              [b.x - lw - gap, b.y + b.h + gap],
+              [b.x + b.w + gap, b.y + b.h + gap],
+              [b.x - lw + 5, b.y - lh - gap],
+              [b.x + b.w - 5, b.y - lh - gap],
+              [b.x - lw + 5, b.y + b.h + gap],
+              [b.x + b.w - 5, b.y + b.h + gap]
+            ];
+            candidates.forEach(([x, y], ci) => {
+              const r = { x, y, w: lw, h: lh };
+              let score = gap * 2 + ci * 0.5;
+              if (x < 1 || y < 1 || x + lw > w - 1 || y + lh > h - 1) score += 100000;
+              zones.forEach((z) => { score += overlap(r, z) * 100; });
+              placed.forEach((q) => {
+                score += overlap({ x: x - 1, y: y - 1, w: lw + 2, h: lh + 2 }, q) * 100;
+              });
+              if (score < bestScore) { bestScore = score; best = r; }
+            });
+          }
+          placed.push(best);
+          it.rect = best;
+          it.el.style.transform = 'translate(' + best.x.toFixed(1) + 'px,' + best.y.toFixed(1) + 'px)';
+        });
+      }
+
+      function updateZoneHints() {
+        if (!zoneLabels) return;
+        let needFineSwitch = false;
+        const done = {};
+        zoneMasks.forEach((z, i) => {
+          const r = zoneResults[i];
+          done[z.def.id] = !!(r && r.id === z.def.id && r.coverage >= z.def.need);
+        });
+        hintItems.forEach((it) => {
+          let n = 0;
+          for (const i of it.pixels) if (catMap[i] === it.z.def.cat) n++;
+          const complete = it.pixels.length > 0 && n / it.pixels.length >= it.z.def.need;
+          it.el.classList.toggle('done', complete);
+          it.done = complete;
+        });
+        document.querySelectorAll('#toolPalette .tool-btn').forEach((b) => {
+          const tool = b.dataset.tool;
+          if (!['foundation', 'fine', 'lipstick'].includes(tool)) return;
+          b.dataset.zoneTool = '1';
+          if (tool === 'fine') b.dataset.fine = fineKind;
+          const pending = tool === 'fine' ? (!done.brow || !done.eyeliner) : !done[tool];
+          const active = !(engine && engine.ended);
+          b.classList.toggle('zone-pending', pending && active);
+          b.classList.toggle('zone-complete', !pending && active);
+          if (tool === 'fine' && active) {
+            // 目前的細緻筆模式已完成，但另一種還沒完成時，提示再點一下切換
+            needFineSwitch = (fineKind === 'brow' && done.brow && !done.eyeliner) ||
+                             (fineKind === 'eyeliner' && done.eyeliner && !done.brow);
+          }
+        });
+        const fb = document.querySelector('#toolPalette .tool-btn[data-tool="fine"]');
+        if (fb) {
+          fb.title = needFineSwitch ? '再點一下切換' + (fineKind === 'brow' ? '眼線' : '眉筆') : '';
+          if (needFineSwitch) fb.dataset.fine = fineKind === 'brow' ? 'eyeliner' : 'brow';
+        }
+        layoutZoneLabels();
+      }
+
+      function drawZoneLeaders() {
+        if (!canvas.clientWidth) return;
+        ctx.save();
+        ctx.setLineDash([]);
+        ctx.lineWidth = 1.2;
+        hintItems.forEach((it) => {
+          if (it.done || !it.rect) return;
+          const w = canvas.clientWidth, h = canvas.clientHeight;
+          const r = it.rect;
+          const x = it.e[0] / 240 * w, y = it.e[1] / 240 * h;
+          const px = Math.max(r.x, Math.min(x, r.x + r.w));
+          const py = Math.max(r.y, Math.min(y, r.y + r.h));
+          const lx = px / w * 240, ly = py / h * 240;
+          const dx = lx - it.e[0], dy = ly - it.e[1];
+          const len = Math.hypot(dx / it.e[2], dy / it.e[3]);
+          if (len <= 1.25) return;
+          ctx.strokeStyle = ZONE_STYLE[it.z.def.id].color;
+          ctx.beginPath();
+          ctx.moveTo(it.e[0] + dx / len, it.e[1] + dy / len);
+          ctx.lineTo(lx, ly);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      function showWrongToolToast(pt) {
+        if (!pt) return;
+        const selected = currentTool === 'fine' ? TOOLS[fineKind] : TOOLS[currentTool];
+        if (!selected || !selected.cat) return;
+        const x = Math.floor(pt.x), y = Math.floor(pt.y);
+        if (x < 0 || y < 0 || x >= 240 || y >= 240) return;
+        const i = y * 240 + x;
+        let hit = zoneMasks.find((z) => z.target[i] && z.def.cat === selected.cat);
+        if (hit) return;
+        hit = zoneMasks.find((z) => z.target[i]);
+        if (!hit) return;
+        const st = ZONE_STYLE[hit.def.id];
+        const now = performance.now();
+        if (lastWrongToast.id === hit.def.id && now - lastWrongToast.time < 700 && wrongToast.classList.contains('show')) return;
+        lastWrongToast = { id: hit.def.id, time: now };
+        let msg = st.icon + ' 這裡要用' + st.name;
+        if (currentTool === 'fine' && st.tool === 'fine') msg += '（再點細緻筆切換）';
+        wrongToast.textContent = msg;
+        wrongToast.style.setProperty('--zc', st.color);
+        const shell = document.querySelector('.app-shell').getBoundingClientRect();
+        const mirror = mirrorFrame.getBoundingClientRect();
+        wrongToast.style.top = Math.max(52, mirror.top - shell.top - 34) + 'px';
+        wrongToast.classList.add('show');
+        clearTimeout(wrongToastTimer);
+        wrongToastTimer = setTimeout(() => wrongToast.classList.remove('show'), 1400);
       }
 
       function renderCanvas() {
@@ -1570,15 +1853,22 @@
               ctx.strokeStyle = 'rgba(255, 252, 242, 0.9)';
               ctx.stroke();
               ctx.lineWidth = active ? 2.6 : 2.2;
-              ctx.strokeStyle = active
-                ? 'rgba(168, 28, 82, 0.98)'
-                : (z.def.id === 'foundation' ? 'rgba(105, 55, 30, 0.95)' : 'rgba(92, 49, 67, 0.95)');
+              ctx.strokeStyle = ZONE_STYLE[z.def.id].color;
               ctx.stroke();
               ctx.restore();
             });
           });
         }
 
+        const showHints = !(engine && engine.ended);
+        zoneLabels.style.display = showHints ? '' : 'none';
+        if (showHints) {
+          layoutZoneLabels();
+          drawZoneLeaders();
+        } else {
+          wrongToast.classList.remove('show');
+          document.querySelectorAll('#toolPalette .zone-pending').forEach((b) => b.classList.remove('zone-pending'));
+        }
         ctx.save();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
         ctx.lineWidth = 6;
@@ -2230,6 +2520,9 @@
         updateMishapButton();
 
         buildZoneMasks();
+        buildHintItems();
+        wrongToast.classList.remove('show');
+        lastWrongToast = { id: '', time: 0 };
         rebuildPaint();
         computeNeatness(false);
         renderToolUI();
@@ -2408,12 +2701,17 @@
       };
 
       // ===== Pointer Drawing on Mirror Canvas =====
+      let drawPointerId = null;
       canvas.addEventListener('pointerdown', (e) => {
         if (!engine || engine.ended || isHidden || pouring) return;
         if (currentTool === 'remover') return;
         e.preventDefault();
+        // 畫圖時忽略第二根手指，避免多指觸控留下線條
+        if (isDrawing && drawPointerId !== null && e.pointerId !== drawPointerId) return;
+        drawPointerId = e.pointerId;
         canvas.setPointerCapture(e.pointerId);
         const pt = getCanvasPoint(e);
+        showWrongToolToast(pt);
         isDrawing = true;
         lastPt = pt;
         applyMakeupStroke(pt, pt);
@@ -2421,8 +2719,10 @@
 
       canvas.addEventListener('pointermove', (e) => {
         if (!isDrawing || !engine || engine.ended || isHidden) return;
+        if (drawPointerId !== null && e.pointerId !== drawPointerId) return;
         e.preventDefault();
         const pt = getCanvasPoint(e);
+        showWrongToolToast(pt);
         if (lastPt && Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y) >= 2.5) {
           applyMakeupStroke(lastPt, pt);
           lastPt = pt;
@@ -2432,9 +2732,14 @@
       function stopDrawing() {
         isDrawing = false;
         lastPt = null;
+        drawPointerId = null;
       }
-      canvas.addEventListener('pointerup', stopDrawing);
-      canvas.addEventListener('pointercancel', stopDrawing);
+      function endCanvasPointer(e) {
+        if (drawPointerId !== null && e.pointerId !== drawPointerId) return;
+        stopDrawing();
+      }
+      canvas.addEventListener('pointerup', endCanvasPointer);
+      canvas.addEventListener('pointercancel', endCanvasPointer);
       canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !canvas.hasPointerCapture?.(e.pointerId)) stopDrawing(); });
 
       // 塗抹途中被老師抓到時，放開手指的點擊不可穿透到結果視窗
