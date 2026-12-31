@@ -650,6 +650,268 @@
     }
     .classroom-stage > .teacher-speech { width: max-content; line-height: 1.2; padding: 3px 10px; }
     .app-shell.dragging .classroom-stage > .teacher-speech { opacity: 0; }
+  
+    /* ===== Full Game03: 3 Drinks, Release Force, Sharing ===== */
+    .drink-pick-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; text-align: left; }
+    .drink-pick-btn {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 9px 11px;
+      border: 2.5px solid var(--outline); border-radius: 14px;
+      background: #fffdf6; cursor: pointer; text-align: left;
+      box-shadow: 0 3px 0 rgba(91,67,56,0.2);
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+    .drink-pick-btn:active { transform: translateY(2px); }
+    .drink-pick-btn:hover { background: #fff4d2; }
+    .drink-pick-icon { font-size: 28px; flex: 0 0 36px; text-align: center; }
+    .drink-pick-info { flex: 1 1 auto; min-width: 0; }
+    .drink-pick-title { font-size: 14.5px; font-weight: 900; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+    .drink-pick-stars { font-size: 12px; color: #d98218; letter-spacing: 1px; }
+    .drink-pick-desc { font-size: 11.5px; color: #6e584c; margin-top: 2px; line-height: 1.3; }
+
+    .cover-pill {
+      display: none;
+      flex: 0 0 auto;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 2px solid #2e7d52;
+      background: #d7f5e1;
+      color: #1f5c3a;
+      font-size: 10.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      animation: coverPulse 0.7s ease-in-out infinite alternate;
+    }
+    .cover-pill.show { display: inline-flex; align-items: center; gap: 3px; }
+    @keyframes coverPulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+    .burp-pill {
+      display: none;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 2px solid var(--outline);
+      background: #fff3d6;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .burp-pill.show { display: inline-flex; }
+    .burp-mini-track { width: 44px; height: 8px; border-radius: 999px; background: #e8dcc8; overflow: hidden; border: 1px solid var(--outline); }
+    .burp-mini-fill { height: 100%; width: 0%; background: #3ea86b; transition: width 0.08s linear; }
+
+    /* 6位同學座位與分享高亮、連坐風險條 */
+    .classmates-layer { overflow: visible !important; z-index: 16; }
+    .classmates-layer .seat-mate {
+      pointer-events: auto !important;
+      width: 50px !important;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .classmates-layer .seat-mate img { width: 44px !important; height: 44px !important; }
+    .classmates-layer .seat-mate.side-left:nth-child(1) { left: 2px !important; right: auto !important; }
+    .classmates-layer .seat-mate.side-left:nth-child(2) { left: 14.5% !important; right: auto !important; }
+    .classmates-layer .seat-mate.side-left:nth-child(3) { left: 27% !important; right: auto !important; }
+    .classmates-layer .seat-mate.side-right:nth-child(4) { right: 2px !important; left: auto !important; }
+    .classmates-layer .seat-mate.side-right:nth-child(5) { right: 14.5% !important; left: auto !important; }
+    .classmates-layer .seat-mate.side-right:nth-child(6) { right: 27% !important; left: auto !important; }
+    .classmates-layer .seat-mate.share-hot {
+      transform: scale(1.16) translateY(-4px);
+      filter: drop-shadow(0 0 8px rgba(255, 190, 60, 0.95));
+      z-index: 25;
+    }
+    .classmates-layer .seat-mate.shared-done { opacity: 0.78; }
+    .mate-risk-wrap {
+      display: none;
+      position: absolute;
+      left: 50%; bottom: -6px;
+      transform: translateX(-50%);
+      width: 46px; height: 7px;
+      background: #fff6e5;
+      border: 1.5px solid var(--outline);
+      border-radius: 999px;
+      overflow: hidden;
+      z-index: 26;
+    }
+    .seat-mate.mate-drinking .mate-risk-wrap { display: block; }
+    .mate-risk-fill { height: 100%; width: 0%; background: #f0a429; transition: width 0.08s linear; }
+    .seat-mate.mate-drinking .mate-risk-fill.high { background: #d9483b; }
+    .seat-mate .mate-bubble {
+      position: absolute;
+      bottom: calc(100% + 2px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fffdf6;
+      border: 2px solid var(--outline);
+      border-radius: 10px;
+      padding: 2px 6px;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: var(--ink);
+      white-space: nowrap;
+      max-width: 158px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      z-index: 30;
+    }
+    .seat-mate.side-left .mate-bubble { left: 0; transform: none; }
+    .seat-mate.side-right .mate-bubble { left: auto; right: 0; transform: none; }
+    .seat-mate .mate-bubble.show { opacity: 1; }
+    @media (max-height: 720px) {
+      .classmates-layer .seat-mate { width: 44px !important; }
+      .classmates-layer .seat-mate img { width: 38px !important; height: 38px !important; }
+    }
+
+    /* 飲料專屬視覺 */
+    .cup-wrap .drink-art {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; pointer-events: none; display: none;
+    }
+    .cup-wrap[data-drink="boba"] .cup-img,
+    .cup-wrap[data-drink="boba"] #cupCanvas { display: block; }
+    .cup-wrap[data-drink="pack"] .cup-img,
+    .cup-wrap[data-drink="pack"] .lid-hole,
+    .cup-wrap[data-drink="pack"] #cupCanvas,
+    .cup-wrap[data-drink="soda"] .cup-img,
+    .cup-wrap[data-drink="soda"] .lid-hole,
+    .cup-wrap[data-drink="soda"] #cupCanvas { display: none !important; }
+
+    .cup-wrap[data-drink="pack"].pack-back-mode .art-pack-back { display: block; }
+    .cup-wrap[data-drink="pack"]:not(.pack-back-mode) .art-pack-front { display: block; }
+    .cup-wrap[data-drink="pack"].crumpled .art-pack-front { transform: scaleX(0.86) scaleY(0.95); }
+
+    .pack-foil-target {
+      display: none;
+      position: absolute;
+      left: 50%; top: 7%;
+      width: 24px; height: 24px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      border: 2.5px dashed #d98218;
+      background: rgba(255, 232, 140, 0.58);
+      box-shadow: 0 0 0 4px rgba(255, 210, 80, 0.3);
+      pointer-events: none;
+      z-index: 6;
+      animation: mouthPulse 1.1s ease-in-out infinite;
+    }
+    .cup-wrap[data-drink="pack"].pack-need-pierce .pack-foil-target { display: block; }
+
+    .cup-wrap[data-drink="soda"]:not(.pierced) .art-can-closed { display: block; }
+    .cup-wrap[data-drink="soda"].pierced .art-can-open { display: block; }
+
+    .fizz-foam-el {
+      display: none;
+      position: absolute;
+      left: 50%; top: -18px;
+      width: 96%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 9;
+    }
+    .fizz-foam-el.show { display: block; animation: foamPulse 0.35s ease-in-out infinite alternate; }
+    @keyframes foamPulse { from { transform: translateX(-50%) scale(0.95); } to { transform: translateX(-50%) scale(1.08) translateY(-3px); } }
+
+    .shaken-badge {
+      display: none;
+      position: absolute;
+      left: 50%; top: -24px;
+      transform: translateX(-50%);
+      background: #ffe08a;
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #8c3d00;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .shaken-badge.show { display: block; }
+
+    /* 利樂包小吸管（含套／已拆）與汽水拉環、摀嘴手 */
+    .pack-straw-el {
+      display: none;
+      position: absolute;
+      left: 0; top: 0;
+      width: 30px; height: 126px;
+      z-index: 25;
+      cursor: grab;
+      touch-action: none;
+    }
+    .pack-straw-el.show { display: block; }
+    .pack-straw-el img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    .pack-straw-el.attached {
+      left: 50%; top: -34px;
+      width: 14px; height: 66px;
+      transform: translateX(-50%) rotate(6deg);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .ring-pull-el {
+      display: none;
+      position: absolute;
+      left: 0; top: 0;
+      width: 54px; height: 66px;
+      z-index: 25;
+      cursor: grab;
+      touch-action: none;
+      filter: drop-shadow(0 2px 3px rgba(60,38,22,0.35));
+    }
+    .ring-pull-el.show { display: block; }
+    .ring-pull-el img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+
+    .stifle-hand {
+      display: none;
+      position: absolute;
+      left: 0; top: 0;
+      width: 82px; height: 118px;
+      z-index: 32;
+      cursor: grab;
+      touch-action: none;
+      filter: drop-shadow(0 4px 5px rgba(60,38,22,0.35));
+    }
+    .stifle-hand.show { display: block; }
+    .stifle-hand img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+
+    .mouth-stifle-bar {
+      display: none;
+      position: absolute;
+      left: 8px; right: 8px; bottom: -10px;
+      height: 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--outline);
+      background: #fff8e6;
+      overflow: hidden;
+    }
+    .mouth-stifle-bar.show { display: block; }
+    .mouth-stifle-fill { height: 100%; width: 0%; background: #3ea86b; }
+
+    .side-gauge.slosh { background: #fff4df; }
+    .side-gauge.slosh.danger { background: #ffd8d4; border-color: #c9352b; }
+
+    .share-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .share-opt-btn {
+      width: 100%; padding: 10px 12px; text-align: left;
+      border: 2.5px solid var(--outline); border-radius: 13px;
+      background: #fffdf6; cursor: pointer;
+      box-shadow: 0 3px 0 rgba(91,67,56,0.18);
+    }
+    .share-opt-btn:hover { background: #fff1be; }
+    .share-opt-btn strong { display: block; font-size: 14px; color: var(--ink); }
+    .share-opt-btn small { display: block; font-size: 11.5px; color: #6e584c; margin-top: 2px; }
+    .share-mate-head { display: flex; align-items: center; gap: 10px; text-align: left; background: #fff8e8; border: 2px dashed #e0cfb6; border-radius: 12px; padding: 7px 10px; margin-top: 6px; }
+    .share-mate-head img { width: 48px; height: 48px; object-fit: contain; }
+    .status-strip .hint-pill { z-index: 1; flex: 1 1 auto; min-width: 0; text-align: center; }
+    .status-strip .feedback { z-index: 26; }
+    .status-strip .bump-banner { z-index: 27; }
+
   </style>
 </head>
 <body>
@@ -657,7 +919,7 @@
     <div class="hud-bar">
       <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
       <div class="hud-pill">⏱ <span id="hudTimer">75s</span></div>
-      <div class="hud-pill">🧋 <span id="hudDrunk">0%</span></div>
+      <div class="hud-pill"><span id="hudDrinkIcon">🧋</span> <span id="hudDrunk">0%</span></div>
       <div class="hud-meters">
         <div class="meter-box">
           <div class="meter-label"><span>動靜</span></div>
@@ -678,7 +940,9 @@
     <div class="status-strip" id="statusStrip">
         <div class="hint-pill" id="hintPill">粗吸管拖到杯蓋，慢慢往下插</div>
         <div class="drink-pill" id="drinkPill">已喝 0%</div>
-        <div class="smell-pill" id="smellPill">奶茶味</div>
+        <div class="cover-pill" id="coverPill">🔊 噪音掩護中</div>
+        <div class="burp-pill" id="burpPill"><span>🫧</span><div class="burp-mini-track"><div class="burp-mini-fill" id="burpMiniFill"></div></div></div>
+        <div class="smell-pill" id="smellPill">飲料味</div>
         <div class="feedback" id="feedback"></div>
         <div class="bump-banner" id="bumpBanner">💥 撞桌子了！快按住杯子</div>
     </div>
@@ -704,12 +968,19 @@
 
         <div class="tissue-pack" id="tissuePack"><img src="assets/drink/tissue_pack.webp" alt="衛生紙"></div>
 
-        <div class="mouth-zone" id="mouthZone" aria-label="嘴邊"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="lip-open" d="M8 25 Q23 23 31 15 Q36 10 40 17 Q44 10 49 15 Q57 23 72 25 Q58 43 40 43 Q22 43 8 25Z" fill="#ffb3bd" stroke="#5b4338" stroke-width="3" stroke-linejoin="round"/><path class="lip-inner" d="M13 25 Q40 29 67 25 Q55 36 40 37 Q25 36 13 25Z" fill="#8b3f43" stroke="#5b4338" stroke-width="2" stroke-linejoin="round"/></svg></div>
+        <div class="mouth-zone" id="mouthZone" aria-label="嘴邊"><svg viewBox="0 0 80 48" aria-hidden="true"><path class="lip-open" d="M8 25 Q23 23 31 15 Q36 10 40 17 Q44 10 49 15 Q57 23 72 25 Q58 43 40 43 Q22 43 8 25Z" fill="#ffb3bd" stroke="#5b4338" stroke-width="3" stroke-linejoin="round"/><path class="lip-inner" d="M13 25 Q40 29 67 25 Q55 36 40 37 Q25 36 13 25Z" fill="#8b3f43" stroke="#5b4338" stroke-width="2" stroke-linejoin="round"/></svg><div class="mouth-stifle-bar" id="mouthStifleBar"><div class="mouth-stifle-fill" id="mouthStifleFill"></div></div></div>
 
-        <div class="cup-wrap locked" id="cupWrap">
+        <div class="cup-wrap locked" id="cupWrap" data-drink="boba">
           <canvas id="cupCanvas" width="208" height="320"></canvas>
           <img class="cup-img" src="assets/drink/cup.webp" alt="珍奶杯">
           <img class="lid-hole" src="assets/drink/lid_pierced.webp" alt="">
+          <img class="drink-art art-pack-back" src="assets/drink/pack_back.webp" alt="利樂包背面">
+          <img class="drink-art art-pack-front" src="assets/drink/pack_front.webp" alt="利樂包正面">
+          <div class="pack-foil-target" id="packFoilTarget"></div>
+          <img class="drink-art art-can-closed" src="assets/drink/can_closed.webp" alt="未開汽水罐">
+          <img class="drink-art art-can-open" src="assets/drink/can_open.webp" alt="已開汽水罐">
+          <img class="fizz-foam-el" id="fizzFoamEl" src="assets/drink/fizz_foam.webp" alt="汽水泡沫">
+          <div class="shaken-badge" id="shakenBadge">搖晃起泡中！</div>
           <div class="cup-tag" id="cupTag">封膜珍奶</div>
         </div>
 
@@ -724,19 +995,63 @@
 
         <div class="side-gauge" id="forceGauge"><div class="g-label">力道</div><div class="g-fill" id="forceFill"></div><div class="g-limit" id="forceLimit"></div></div>
         <div class="side-gauge suction" id="suctionGauge"><div class="g-label" id="suctionLabel">吸力</div><div class="g-fill" id="suctionFill"></div><div class="zone-marks"><i style="bottom:33%"></i><i style="bottom:66%"></i></div></div>
+        <div class="side-gauge slosh" id="sloshGauge"><div class="g-label" id="sloshLabel">力道</div><div class="g-fill" id="sloshFill"></div><div class="g-limit" id="sloshLimit"></div></div>
+        <div class="pack-straw-el" id="packStrawEl"><img id="packStrawImg" src="assets/drink/small_straw_wrap.webp" alt="小吸管" draggable="false"></div>
+        <div class="ring-pull-el" id="ringPullEl"><img src="assets/drink/ring_pull.webp" alt="拉環" draggable="false"></div>
+        <div class="stifle-hand" id="stifleHand"><img src="assets/drink/stifle_hand.webp" alt="摀嘴" draggable="false"></div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="drinkModal">
+      <div class="modal-card">
+        <div style="font-size:12px;font-weight:900;color:#a04a2a;">第三節・喝飲料</div>
+        <h2 class="modal-title">今天偷喝哪一杯？</h2>
+        <p class="modal-sub">三種飲料開封與風險都不同，拖到同學頭像還能分一口加好感喔！</p>
+        <div class="drink-pick-list" id="drinkPickList">
+          <button type="button" class="drink-pick-btn" data-drink="pack">
+            <div class="drink-pick-icon">🧃</div>
+            <div class="drink-pick-info">
+              <div class="drink-pick-title">利樂包 <span class="drink-pick-stars">★ 簡單</span></div>
+              <div class="drink-pick-desc">撕下背面吸管、推出塑膠套、戳開鋁箔孔；小心別捏爆或吸扁。</div>
+            </div>
+          </button>
+          <button type="button" class="drink-pick-btn" data-drink="boba">
+            <div class="drink-pick-icon">🧋</div>
+            <div class="drink-pick-info">
+              <div class="drink-pick-title">手搖珍奶 <span class="drink-pick-stars">★★ 普通</span></div>
+              <div class="drink-pick-desc">慢插粗吸管不啵聲；小心珍珠噴出與最後一成見底「嗶嚕嚕嚕」。</div>
+            </div>
+          </button>
+          <button type="button" class="drink-pick-btn" data-drink="soda">
+            <div class="drink-pick-icon">🥤</div>
+            <div class="drink-pick-info">
+              <div class="drink-pick-title">罐裝汽水 <span class="drink-pick-stars">★★★ 困難</span></div>
+              <div class="drink-pick-desc">趁老師噪音掩護拉拉環；看不見水位、小心搖晃冒泡、空罐叩聲與打嗝！</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="shareModal">
+      <div class="modal-card">
+        <div style="font-size:12px;font-weight:900;color:#a04a2a;">分享飲料・連坐風險</div>
+        <h2 class="modal-title" id="shareModalTitle">分給同學喝？</h2>
+        <div class="share-mate-head" id="shareMateHead"></div>
+        <div class="share-opts" id="shareOpts"></div>
+        <button type="button" class="btn" id="btnShareCancel" style="width:100%;margin-top:8px;">先自己喝</button>
       </div>
     </div>
 
     <div class="modal-backdrop" id="tutorialModal">
       <div class="modal-card">
-        <div style="font-size:12px;font-weight:900;color:#a04a2a;">第三節・喝飲料（試玩版）</div>
-        <h2 class="modal-title">🧋 偷喝珍奶小抄</h2>
-        <div class="tut-step"><strong>1. 插吸管</strong>按住粗吸管，拖到杯蓋上往下插。插太快會「啵」一聲！慢慢往下、同時左右輕輕晃比較安靜。旁邊的力道條超過紅線就會啵。</div>
-        <div class="tut-step"><strong>2. 喝</strong>按住杯子往下拖到下方的嘴唇，杯子會自動吸附並開始吸。旁邊的吸力條越久越強：綠→黃→紅。紅色喝得快，但珍珠可能噴出去或發出「咻嚕」。放開手，杯子會回到桌下半藏。</div>
-        <div class="tut-step"><strong>3. 杯底陷阱</strong>剩不到一成時水位線會閃，這時只能一下一下短吸，吸太久會「嗶嚕嚕嚕」！</div>
-        <div class="tut-step"><strong>4. 藏與意外</strong>把杯子拖進左下角的抽屜可以完全藏好，但杯子很滿時拖太快會灑。隔壁撞桌子時畫面會晃，快按住杯子扶穩！小灑要從衛生紙包拖出衛生紙來回擦掉。</div>
-        <div class="tut-step"><strong>5. 成績</strong>喝到三成以上才算過關；三～六成 B、六～九成 A、九成以上且沒有見底聲 S。全部喝光又沒聲音可拿隱藏成就「一滴不剩」。</div>
-        <button class="btn btn-primary" style="width:100%;margin-top:8px;" id="btnTutDone">懂了，開始偷喝！</button>
+        <div style="font-size:12px;font-weight:900;color:#a04a2a;">第三節・喝飲料</div>
+        <h2 class="modal-title">🧋 偷喝飲料小抄</h2>
+        <div class="tut-step"><strong>1. 三種飲料・各有開封技巧</strong>🧃利樂包：撕吸管→推塑膠套→戳鋁箔孔；🧋珍奶：慢插粗吸管不啵聲；🥤汽水：趁「🔊噪音掩護中」慢慢拉拉環。</div>
+        <div class="tut-step"><strong>2. 拖到嘴邊喝・放開進抽屜</strong>按住飲料拖到下方嘴唇自動開喝。原地輕放會慢慢滑進左下抽屜（不會灑，但約 0.65 秒才藏好）；甩快一點藏得更快，但太滿甩太猛會灑出來！</div>
+        <div class="tut-step"><strong>3. 專屬陷阱</strong>珍奶怕見底聲與珍珠噴飛；利樂包怕捏噴與吸扁；汽水看不見水位、怕搖晃噴泡、空罐重放「叩」聲與打嗝（快把手拖到嘴唇按住忍住！）。</div>
+        <div class="tut-step"><strong>4. 分給同學・連坐風險</strong>把開封的飲料拖到上方同學頭像就能分他喝！對方喝的量也算你的，送最愛飲料好感加更多，但對方被抓你也會連坐罰站！</div>
+        <button class="btn btn-primary" style="width:100%;margin-top:8px;" id="btnTutDone">懂了，選飲料！</button>
       </div>
     </div>
 
@@ -774,7 +1089,86 @@
         wobbleWindow: 0.6,
         bigSpillLeft: 0.5,
         smellSeconds: 12,
-        passDrunk: 0.30
+        passDrunk: 0.30,
+        // 放手力道（滑鼠基準，觸控 * touchLoosen）
+        gentleSpeed: 160,          // 低於此速度＝原地輕放，約 0.65s 滑進抽屜且必不灑
+        gentleHideDur: 0.65,
+        fastHideMinDur: 0.09,
+        releaseSafeSpeed: 760,     // 超過此速度開始依 speed×fullness 判定灑出
+        nearEmptyLevel: 0.16,      // 低於此水位幾乎不會灑（汽水空罐會叩一聲）
+        // 利樂包
+        packPeelDist: 52,
+        packPeelFastSpeed: 520,
+        packUnwrapDist: 46,
+        packPierceDist: 42,
+        packPierceFastSpeed: 560,
+        packSqueezeChance: 0.35,
+        // 汽水
+        canPullDist: 42,
+        canFastSpeed: 380,
+        canCoverCut: 0.3,          // 噪音掩護中降噪剩 30%
+        canShakenDur: 3.0,
+        burpRate: { green: 12, yellow: 25, red: 44 },
+        burpDecay: 6,
+        burpLimit: 2.3,
+        burpStifleHold: 0.95,
+        // 分享
+        shareDrinkDur: 4.4,
+        shareAmount: 0.18
+      };
+
+      const DRINKS = {
+        pack: {
+          id: 'pack', name: '利樂包', icon: '🧃', stars: '★',
+          smellLabel: '奶香味', sFailName: '被吸扁的「噗啵啵」聲'
+        },
+        boba: {
+          id: 'boba', name: '珍奶', icon: '🧋', stars: '★★',
+          smellLabel: '奶茶味', sFailName: '杯底的「嗶嚕嚕嚕」見底聲'
+        },
+        soda: {
+          id: 'soda', name: '汽水', icon: '🥤', stars: '★★★',
+          smellLabel: '汽水味', sFailName: '忍不住的大聲打嗝'
+        }
+      };
+
+      const MATES = {
+        nanshen: {
+          id: 'nanshen', fav: 'boba', riskMult: 1.0,
+          same: { pts: 10, favBonus: 4, line: '間接接吻？無所謂啦，別被老師看到就好。' },
+          extra: { pts: 6, favBonus: 4, line: '謝啦，打完球剛好渴了。' },
+          splash: { delta: -5, line: '喂！濺到我球衣了啦！' }
+        },
+        nushen: {
+          id: 'nushen', fav: 'pack', riskMult: 1.0,
+          same: { pts: -2, favBonus: 2, line: '咦～同一根不太好吧…姊妹們都在看耶！' },
+          extra: { pts: 8, favBonus: 4, line: '哇你好貼心！還多拿一根，這口味我超愛～' },
+          splash: { delta: -5, line: '啊！我的制服！姊妹們快幫我擦！' }
+        },
+        fengji: {
+          id: 'fengji', fav: 'soda', riskMult: 0.9,
+          same: { pts: 8, favBonus: 4, line: '咳…下不為例喔，這次就先不記你違規。' },
+          extra: { pts: 6, favBonus: 4, line: '算你懂事，這節課我就睜一隻眼閉一隻眼。' },
+          splash: { delta: -3, line: '飲料噴到我桌上，這條我記下了。' }
+        },
+        xueba: {
+          id: 'xueba', fav: 'pack', riskMult: 0.85,
+          same: { pts: 7, favBonus: 4, line: '等等，這幾分糖？…好吧半糖我勉強喝一口。' },
+          extra: { pts: 6, favBonus: 4, line: '先問一下無糖還是微糖？…謝謝，配參考書剛好。' },
+          splash: { delta: 0, line: '沒事，我先把考卷移開，你快擦桌子。' }
+        },
+        badminton: {
+          id: 'badminton', fav: 'soda', riskMult: 1.1,
+          same: { pts: 9, favBonus: 5, line: '汽水就是要對嘴灌才爽！放學來羽球社！' },
+          extra: { pts: 6, favBonus: 5, line: '太讚了！這氣泡感跟殺球一樣痛快！' },
+          splash: { delta: 0, line: '哈哈沒關係，運動員不怕弄濕！' }
+        },
+        clown: {
+          id: 'clown', fav: 'boba', riskMult: 1.48, loudSlurper: true,
+          same: { pts: 9, favBonus: 4, line: '喔喔間接接吻！看我大力吸——咻嚕嚕！' },
+          extra: { pts: 6, favBonus: 4, line: '謝啦兄弟！我幫你製造點緊張感喔哈哈哈！' },
+          splash: { delta: 8, line: '好險喔老師沒看到！！（超大聲）' }
+        }
       };
 
       // ===== 音效：沿用共用槽位，未放檔時用合成音 =====
@@ -834,7 +1228,17 @@
         spill() { playSlot('sfx_spill', () => { noise(0.35, 900, 0.16); tone(240, 0.25, 'sine', 0.08, 90); }); },
         tissueWipe() { playSlot('sfx_tissue_wipe', () => noise(0.12, 2600, 0.05)); },
         deskBump() { playSlot('sfx_desk_bump', () => { tone(110, 0.16, 'triangle', 0.2, 60); noise(0.12, 400, 0.14); }); },
-        loudSlurp() { playSlot('sfx_slurp', () => tone(260, 0.3, 'sawtooth', 0.12, 980)); }
+        loudSlurp() { playSlot('sfx_slurp', () => tone(260, 0.3, 'sawtooth', 0.12, 980)); },
+        tapePeel() { playSlot('sfx_tape_peel', () => noise(0.22, 3600, 0.13)); },
+        wrapper() { playSlot('sfx_wrapper', () => noise(0.16, 4200, 0.08)); },
+        packSqueeze() { playSlot('sfx_pack_squeeze', () => { tone(360, 0.12, 'sine', 0.12, 680); noise(0.15, 1600, 0.1); }); },
+        packCrumple() { playSlot('sfx_pack_crumple', () => { for (let i = 0; i < 4; i++) { tone(210 + i * 35, 0.08, 'sawtooth', 0.09, 130, i * 0.07); noise(0.08, 1200, 0.08, i * 0.07); } }); },
+        canOpen() { playSlot('sfx_can_open', () => { tone(780, 0.06, 'triangle', 0.1, 420); noise(0.18, 4800, 0.07, 0.05); }); },
+        canHissLoud() { playSlot('sfx_can_hiss_loud', () => { tone(920, 0.07, 'square', 0.13, 380); noise(0.36, 5200, 0.18, 0.04); }); },
+        fizz() { playSlot('sfx_fizz', () => noise(0.45, 3800, 0.14)); },
+        burp() { playSlot('sfx_burp', () => { tone(155, 0.32, 'sawtooth', 0.16, 95); tone(210, 0.28, 'triangle', 0.12, 120, 0.04); }); },
+        burpStifle() { playSlot('sfx_burp_stifle', () => tone(240, 0.12, 'sine', 0.07, 195)); },
+        canClank() { playSlot('sfx_can_clank', () => { tone(620, 0.09, 'triangle', 0.15, 290); tone(1180, 0.07, 'sine', 0.1, 820, 0.02); }); }
       };
 
       // ===== DOM =====
@@ -864,6 +1268,27 @@
       const bumpBanner = document.getElementById('bumpBanner');
       const tutorialModal = document.getElementById('tutorialModal');
       const classmatesLayer = document.getElementById('classmatesLayer');
+      const hudDrinkIcon = document.getElementById('hudDrinkIcon');
+      const coverPill = document.getElementById('coverPill');
+      const burpPill = document.getElementById('burpPill');
+      const burpMiniFill = document.getElementById('burpMiniFill');
+      const sloshGauge = document.getElementById('sloshGauge');
+      const sloshFill = document.getElementById('sloshFill');
+      const sloshLimit = document.getElementById('sloshLimit');
+      const sloshLabel = document.getElementById('sloshLabel');
+      const packStrawEl = document.getElementById('packStrawEl');
+      const packStrawImg = document.getElementById('packStrawImg');
+      const ringPullEl = document.getElementById('ringPullEl');
+      const fizzFoamEl = document.getElementById('fizzFoamEl');
+      const shakenBadge = document.getElementById('shakenBadge');
+      const stifleHand = document.getElementById('stifleHand');
+      const mouthStifleBar = document.getElementById('mouthStifleBar');
+      const mouthStifleFill = document.getElementById('mouthStifleFill');
+      const drinkModal = document.getElementById('drinkModal');
+      const shareModal = document.getElementById('shareModal');
+      const shareModalTitle = document.getElementById('shareModalTitle');
+      const shareMateHead = document.getElementById('shareMateHead');
+      const shareOpts = document.getElementById('shareOpts');
 
       // ===== 狀態 =====
       let engine = null;
@@ -896,11 +1321,40 @@
           spillCount: 0,
           caughtReason: null,
           finished: false,
+          resultShown: false,
           t: 0,
           tilt: 0,
           strawX: 0, strawY: 0,
           lastTeacherDanger: false,
-          teacherTurns: 0
+          teacherTurns: 0,
+          // 多飲料與新機制狀態
+          drinkType: S.drinkType || 'boba',
+          hideAnim: null,          // { x0, y0, t, dur }
+          slosh: 0,
+          // 利樂包
+          packStep: 0,             // 0:撕背面 1:推出塑膠套 2:戳鋁箔 3:完成
+          packStrawX: 0, packStrawY: 0,
+          packCrumpled: false,
+          packSqueezed: 0,
+          // 汽水
+          ringX: 0, ringY: 0, ringPullDist: 0,
+          noiseCover: 0,
+          chalkCoverT: 0,
+          shaken: false,
+          shakenTimer: 0,
+          fizzShowT: 0,
+          burp: 0,
+          burpEvent: null,         // { t, holdT, handX, handY }
+          loudBurp: false,
+          clankCount: 0,
+          // 分享與好感
+          sharedMates: {},
+          mateShare: null,         // { mateId, t, dur, risk, amt, pts, option, line }
+          affinityGains: {},
+          splashAffinity: {},
+          pendingShareMate: null,
+          hoverMateId: null,
+          fengjiHintT: 8
         });
       }
       resetState();
@@ -939,8 +1393,11 @@
         const dz = drawerZone.getBoundingClientRect();
         L.drawer = { x: dz.left - r.left, y: dz.top - r.top, w: dz.width, h: dz.height };
         L.deskPos = { x: L.cx - L.cupW / 2, y: Math.max(L.deskTop + 20, L.mouth.y - L.cupH - Math.min(110, Math.max(78, L.h * 0.23))) };
-        L.halfPos = { x: L.w - L.cupW - 5, y: L.frontTop - L.cupH * 0.60 };
-        L.drawerPos = { x: L.drawer.x + L.drawer.w / 2 - L.cupW / 2, y: L.h - L.cupH * 0.36 };
+        L.drawerPos = {
+          x: Math.max(4, L.drawer.x + L.drawer.w / 2 - L.cupW / 2),
+          y: L.h - L.cupH * 0.38
+        };
+        L.halfPos = L.drawerPos; // 統一單一藏匿點：左下抽屜
         L.strawHome = { x: L.w - 59, y: L.deskPos.y + L.cupH * 0.08 };
         L.attachedH = L.h < 390 ? 100 : 116;
         strawFree.style.setProperty('--attached-h', L.attachedH + 'px');
@@ -948,16 +1405,38 @@
           S.strawX = L.strawHome.x; S.strawY = L.strawHome.y;
           S.restDepth = 0; S.strawResting = false; strawAngle = 12;
         }
+        if (S.drinkType === 'pack' && !S.inserted && !(S.drag && S.drag.kind === 'packStraw')) {
+          placePackStrawDefault();
+        }
+        if (S.drinkType === 'soda' && !S.inserted && !(S.drag && S.drag.kind === 'ring')) {
+          placeRingDefault();
+        }
         placeCupByMode();
         renderStraw();
         renderCup();
       }
 
+      function placePackStrawDefault() {
+        if (!L.deskPos) return;
+        if (S.packStep === 0) {
+          S.packStrawX = S.cupX + L.cupW * 0.36;
+          S.packStrawY = S.cupY + L.cupH * 0.14;
+        } else if (S.packStep === 1 || S.packStep === 2) {
+          S.packStrawX = Math.min(L.w - 44, S.cupX + L.cupW + 18);
+          S.packStrawY = S.cupY + L.cupH * 0.08;
+        }
+      }
+
+      function placeRingDefault() {
+        if (!L.deskPos) return;
+        S.ringX = S.cupX + L.cupW / 2 - 27;
+        S.ringY = S.cupY - 22;
+      }
+
       function placeCupByMode() {
-        if (S.cupMode === 'drag') return;
+        if (S.cupMode === 'drag' || S.cupMode === 'sliding') return;
         let p = L.deskPos;
-        if (S.cupMode === 'half') p = L.halfPos;
-        else if (S.cupMode === 'drawer') p = L.drawerPos;
+        if (S.cupMode === 'drawer' || S.cupMode === 'half') p = L.drawerPos;
         else if (S.cupMode === 'mouth') p = mouthCupPos();
         if (!p) return;
         S.cupX = p.x; S.cupY = p.y;
@@ -970,22 +1449,84 @@
       function renderCup() {
         const snapped = !!(S.drag && S.drag.kind === 'cup' && S.drag.snapped);
         let rot = snapped ? 0 : S.tilt;
+        // 汽水罐不透明：喝的時候靠傾斜角度判斷剩餘量（越空傾越多）
+        if (S.drinkType === 'soda' && snapped && S.sipActive) {
+          rot = -(12 + S.drunk * 46);
+        }
+        cupWrap.dataset.drink = S.drinkType;
         cupWrap.style.transform = 'translate(' + S.cupX.toFixed(1) + 'px,' + S.cupY.toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
-        cupWrap.classList.toggle('in-drawer', S.cupMode === 'drawer');
+        cupWrap.classList.toggle('in-drawer', S.cupMode === 'drawer' || S.cupMode === 'sliding');
         cupWrap.classList.toggle('locked', !S.inserted);
         cupWrap.classList.toggle('pierced', S.inserted);
         cupWrap.classList.toggle('snapped', snapped);
         cupWrap.classList.toggle('lifting', !!(S.drag && S.drag.kind === 'cup' && !snapped));
-        if (S.cupMode === 'half' || S.cupMode === 'drawer') {
-          const cut = Math.max(0, S.cupY + L.cupH - (S.cupMode === 'drawer' ? L.drawer.y + L.drawer.h * 0.55 : L.frontTop));
+        cupWrap.classList.toggle('pack-back-mode', S.drinkType === 'pack' && S.packStep === 0);
+        cupWrap.classList.toggle('pack-need-pierce', S.drinkType === 'pack' && S.packStep === 2 && !S.inserted);
+        cupWrap.classList.toggle('crumpled', S.drinkType === 'pack' && S.packCrumpled);
+        cupWrap.style.opacity = S.mateShare ? '0.2' : '1';
+
+        if (S.cupMode === 'drawer' || S.cupMode === 'sliding') {
+          const cut = Math.max(0, S.cupY + L.cupH - (L.drawer.y + L.drawer.h * 0.58));
           cupWrap.style.clipPath = 'inset(-240px -60px ' + cut.toFixed(1) + 'px -60px)';
         } else {
           cupWrap.style.clipPath = '';
         }
+
+        // 汽水泡沫與搖晃標籤
+        const showFoam = S.drinkType === 'soda' && (S.fizzShowT > 0 || (S.shaken && !S.inserted));
+        fizzFoamEl.classList.toggle('show', showFoam);
+        shakenBadge.classList.toggle('show', S.drinkType === 'soda' && S.shaken && !S.inserted);
+        if (S.drinkType === 'soda' && S.shaken && !S.inserted) {
+          shakenBadge.textContent = '搖晃起泡中 ' + Math.max(0.1, S.shakenTimer).toFixed(1) + 's';
+        }
+
         cupTag.textContent = '';
         renderStraw();
+        renderDrinkHandles();
+      }
+      function renderDrinkHandles() {
+        // 利樂包小吸管
+        if (S.drinkType === 'pack') {
+          if (S.inserted) {
+            if (packStrawEl.parentNode !== cupWrap) cupWrap.appendChild(packStrawEl);
+            packStrawEl.classList.add('show', 'attached');
+            packStrawImg.src = 'assets/drink/small_straw.webp';
+            packStrawEl.style.transform = '';
+          } else {
+            if (packStrawEl.parentNode !== desk) desk.insertBefore(packStrawEl, desk.querySelector('.desk-front'));
+            packStrawEl.classList.remove('attached');
+            packStrawEl.classList.add('show');
+            packStrawImg.src = S.packStep >= 2 ? 'assets/drink/small_straw.webp' : 'assets/drink/small_straw_wrap.webp';
+            packStrawEl.style.transform = 'translate(' + S.packStrawX.toFixed(1) + 'px,' + S.packStrawY.toFixed(1) + 'px)';
+          }
+        } else {
+          packStrawEl.classList.remove('show', 'attached');
+        }
+
+        // 汽水拉環
+        if (S.drinkType === 'soda' && !S.inserted && !S.mateShare) {
+          ringPullEl.classList.add('show');
+          ringPullEl.style.transform = 'translate(' + S.ringX.toFixed(1) + 'px,' + S.ringY.toFixed(1) + 'px)';
+        } else {
+          ringPullEl.classList.remove('show');
+        }
+
+        // 汽水摀嘴手
+        if (S.burpEvent) {
+          stifleHand.classList.add('show');
+          stifleHand.style.transform = 'translate(' + S.burpEvent.handX.toFixed(1) + 'px,' + S.burpEvent.handY.toFixed(1) + 'px)';
+          mouthStifleBar.classList.toggle('show', S.burpEvent.holdT > 0);
+          mouthStifleFill.style.width = Math.min(100, (S.burpEvent.holdT / TUNE.burpStifleHold) * 100) + '%';
+        } else {
+          stifleHand.classList.remove('show');
+          mouthStifleBar.classList.remove('show');
+        }
       }
       function renderStraw() {
+        if (S.drinkType !== 'boba') {
+          strawFree.classList.add('hidden');
+          return;
+        }
         const cupImg = cupWrap.querySelector('.cup-img');
         if (S.inserted) {
           if (strawFree.parentNode !== cupWrap) cupWrap.insertBefore(strawFree, cupImg);
@@ -1033,7 +1574,14 @@
           g.addColorStop(0, '#e2b27e');
           g.addColorStop(1, '#c98d55');
           cctx.fillStyle = g;
-          cctx.fillRect(0, surface, W, bot - surface + 10);
+          const sl = (S.slosh || 0) * 1.6;
+          cctx.beginPath();
+          cctx.moveTo(0, surface - sl);
+          cctx.lineTo(W, surface + sl);
+          cctx.lineTo(W, bot + 10);
+          cctx.lineTo(0, bot + 10);
+          cctx.closePath();
+          cctx.fill();
           // 液面
           const low = lvl < TUNE.lowLevel;
           const flash = low && Math.floor(time / 220) % 2 === 0;
@@ -1356,15 +1904,16 @@
         if (S.wobble && !S.wobble.steadied) {
           steadyCup();
         }
-        if (S.puddle) return; // 擦拭時不能拿杯子
+        if (S.puddle || S.mateShare || S.burpEvent) return; // 擦拭／分享／忍打嗝時不能拿杯子
         if (ghostTime >= 0 || !ghostSeen) endGhost();
+        S.hideAnim = null;
         S.drag = {
           kind: 'cup', id: e.pointerId, touch: isTouch(e), tol: tol(e),
           ox: p.x - S.cupX, oy: p.y - S.cupY,
           startX: p.x, startY: p.y,
           lastX: p.x, lastY: p.y, lastT: performance.now(),
           samples: [{ t: performance.now(), x: p.x, y: p.y }],
-          speed: 0, from: S.cupMode, moved: 0, spilled: false,
+          speed: 0, vx: 0, vy: 0, from: S.cupMode, moved: 0, spilled: false,
           snapped: false, drawer: false, coolUntil: false
         };
         S.cupMode = 'drag';
@@ -1435,29 +1984,55 @@
         d.gaugeIndex = undefined;
       }
 
-      function moveCup(p, now) {
+      function updateSloshGauge(d) {
+        if (!d || d.kind !== 'cup' || d.snapped || d.moved < 10) {
+          sloshGauge.classList.remove('show');
+          return;
+        }
+        const safe = TUNE.releaseSafeSpeed * d.tol;
+        const maxSp = safe * 1.4;
+        const pct = Math.min(100, (d.speed / maxSp) * 100);
+        const limPct = Math.min(95, (safe / maxSp) * 100);
+        const over = d.speed > safe;
+        sloshGauge.classList.add('show');
+        sloshGauge.classList.toggle('danger', over);
+        sloshFill.style.width = (pct / 100 * 86) + 'px';
+        sloshFill.style.background = over ? '#e24a42' : (pct > limPct * 0.72 ? '#f0a429' : '#3ea86b');
+        sloshLimit.style.left = (7 + limPct / 100 * 86) + 'px';
+        if (S.drinkType === 'soda' && S.inserted && S.level <= TUNE.nearEmptyLevel) {
+          sloshLabel.textContent = over ? '小心叩聲！' : '空罐輕放';
+        } else {
+          sloshLabel.textContent = over ? '太快會灑！' : '晃動力道';
+        }
+        placeSideGauge(sloshGauge, S.cupX, S.cupY, L.cupW, L.cupH, d, false);
+      }
+
+      function moveCup(p, now, clientX, clientY) {
         const d = S.drag;
         const dx = p.x - d.lastX, dy = p.y - d.lastY;
         d.moved += Math.hypot(dx, dy);
+        // 80ms 平滑速度視窗
         let a = d.samples;
-        if (now - d.lastT > 180) a = d.samples = [{ t: now - 90, x: d.lastX, y: d.lastY }];
+        if (now - d.lastT > 160) a = d.samples = [{ t: now - 50, x: d.lastX, y: d.lastY }];
         a.push({ t: now, x: p.x, y: p.y });
-        while (a.length > 2 && now - a[1].t >= 120) a.shift();
+        while (a.length > 2 && now - a[1].t >= 80) a.shift();
         const f = a[0];
-        const sp = Math.hypot(p.x - f.x, p.y - f.y) / (Math.max(80, now - f.t) / 1000);
-        d.speed = d.speed * 0.4 + sp * 0.6;
+        const span = Math.max(0.04, (now - f.t) / 1000);
+        const vx = (p.x - f.x) / span, vy = (p.y - f.y) / span;
+        const sp = Math.hypot(vx, vy);
+        d.vx = d.vx * 0.35 + vx * 0.65;
+        d.vy = d.vy * 0.35 + vy * 0.65;
+        d.speed = d.speed * 0.35 + sp * 0.65;
         d.curX = p.x; d.curY = p.y;
         d.lastX = p.x; d.lastY = p.y; d.lastT = now;
-
-        const drawerPointer = p.x <= L.drawer.x + L.drawer.w + 8 &&
-                              p.y >= L.drawer.y - 12 &&
-                              Math.hypot(p.x - d.startX, p.y - d.startY) >= 12;
+        if (typeof clientX === 'number') { d.clientX = clientX; d.clientY = clientY; }
 
         if (d.snapped) {
           const leaveUp = p.y < d.snapY - 65 * d.tol;
           const leaveSide = Math.abs(p.x - d.snapX) > 85 * d.tol;
-          if (leaveUp || leaveSide || drawerPointer) unsnapMouth(p);
+          if (leaveUp || leaveSide) unsnapMouth(p);
           else {
+            sloshGauge.classList.remove('show');
             updateSuctionGauge(suctionZone());
             if (!S.sipActive) suctionGauge.classList.remove('show');
             renderCup();
@@ -1466,50 +2041,140 @@
         }
 
         S.cupX = Math.max(-L.cupW * 0.3, Math.min(L.w - L.cupW * 0.7, p.x - d.ox));
-        S.cupY = Math.max(-L.cupH * 0.2, Math.min(L.h - L.cupH * 0.25, p.y - d.oy));
-        S.tilt = Math.max(-8, Math.min(8, dx * 0.3));
+        S.cupY = Math.max(-L.cupH * 0.65, Math.min(L.h - L.cupH * 0.25, p.y - d.oy));
+        // 拖曳時液體與杯身隨速度傾斜晃動
+        S.slosh = Math.max(-14, Math.min(14, (d.vx / 90)));
+        S.tilt = Math.max(-12, Math.min(12, d.vx / 110));
 
-        // 很滿又拖太快 → 灑出來
-        if (!d.spilled && S.level >= TUNE.hideFullLevel && d.speed > TUNE.hideFastSpeed * d.tol && d.moved > 30) {
-          d.spilled = true;
-          spill('fast');
-          return;
-        }
-        const drawer = nearDrawer(p, d);
-        const mouth = !drawer && nearMouth(p, d);
+        // 檢查是否拖到上方同學頭像準備分享
+        const mateId = (S.inserted && S.level > 0.08 && typeof d.clientX === 'number') ? hitMateAt(d.clientX, d.clientY) : null;
+        setHoverMate(mateId);
+
+        const mouth = !mateId && nearMouth(p, d);
         if (d.blocked && !mouth) d.blocked = false;
         if (mouth && !d.blocked) {
           snapToMouth(p);
+          sloshGauge.classList.remove('show');
         } else {
-          d.drawer = drawer;
           mouthZone.classList.toggle('hot', false);
+          updateSloshGauge(d);
         }
-        drawerZone.classList.toggle('hot', !!d.drawer);
+        drawerZone.classList.toggle('hot', !mouth && !mateId && d.moved > 12);
         renderCup();
       }
 
-      function releaseCup() {
+      function computeReleaseOutcome(speed, tolK) {
+        const gentle = TUNE.gentleSpeed * tolK;
+        const safe = TUNE.releaseSafeSpeed * tolK;
+        if (speed < gentle) {
+          return { kind: 'gentle', dur: TUNE.gentleHideDur, spilled: false, clank: false, shaken: false };
+        }
+        const t = Math.max(0, Math.min(1, (speed - gentle) / (safe * 1.45 - gentle)));
+        const dur = TUNE.gentleHideDur - t * (TUNE.gentleHideDur - TUNE.fastHideMinDur);
+        if (speed <= safe) {
+          return { kind: 'safe_flick', dur, spilled: false, clank: false, shaken: false };
+        }
+        const excess = Math.min(2, (speed - safe) / safe);
+        // 汽水未開：只搖晃起泡，不灑
+        if (S.drinkType === 'soda' && !S.inserted) {
+          return { kind: 'fast_flick', dur, spilled: false, clank: false, shaken: true };
+        }
+        // 汽水快喝完（空罐）：重放「叩」一聲，不灑
+        if (S.drinkType === 'soda' && S.inserted && S.level <= TUNE.nearEmptyLevel) {
+          return { kind: 'fast_flick', dur, spilled: false, clank: true, shaken: false };
+        }
+        // 快見底的珍奶／利樂包：幾乎不會灑
+        if (S.level <= TUNE.nearEmptyLevel) {
+          return { kind: 'fast_flick', dur, spilled: false, clank: false, shaken: false };
+        }
+        const risk = excess * S.level;
+        const spilled = risk >= 0.16;
+        return {
+          kind: 'fast_flick',
+          dur,
+          spilled,
+          smallOnly: S.drinkType === 'pack',
+          clank: false,
+          shaken: S.drinkType === 'soda'
+        };
+      }
+
+      function releaseCup(overrideSpeed) {
         const d = S.drag;
-        const toDrawer = overDrawer();
+        const mateId = S.hoverMateId;
+        setHoverMate(null);
         S.drag = null;
         S.tilt = 0;
+        S.slosh = 0;
         S.sipActive = false;
         S.suction = 0;
         suctionGauge.classList.remove('show');
+        sloshGauge.classList.remove('show');
         mouthZone.classList.remove('hot', 'sipping');
         drawerZone.classList.remove('hot');
         if (S.puddle) { renderCup(); return; }
-        if (toDrawer) {
+
+        // 放手在同學頭像上 → 打開分享選項
+        if (mateId && S.inserted && S.level > 0.08 && !S.sharedMates[mateId] && !S.mateShare) {
           S.cupMode = 'drawer';
-          SFX.hide();
-        } else if (d && d.from === 'drawer' && d.moved < 12) {
-          S.cupMode = 'drawer';
-        } else {
-          // 放開就回到桌下半藏
-          if (d && d.from !== 'half' && d.moved > 12) SFX.hide();
-          S.cupMode = 'half';
+          placeCupByMode();
+          renderCup();
+          openShareModal(mateId);
+          return;
         }
-        placeCupByMode();
+
+        // 若超過 110ms 沒動，視為原地輕放
+        const stale = d && (performance.now() - d.lastT > 110);
+        const speed = typeof overrideSpeed === 'number' ? overrideSpeed : (stale || !d ? 0 : d.speed);
+        const tolK = d ? d.tol : 1;
+        const out = computeReleaseOutcome(speed, tolK);
+
+        if (out.shaken && S.drinkType === 'soda') {
+          S.shaken = true;
+          S.shakenTimer = TUNE.canShakenDur;
+          S.fizzShowT = 1.1;
+          DS.fizz();
+        }
+        if (out.clank) {
+          S.clankCount++;
+          DS.canClank();
+          addNoise(26, '叩！空罐重放！');
+        }
+        if (out.spilled) {
+          if (S.drinkType === 'soda') {
+            S.fizzShowT = 1.5;
+            DS.fizz();
+          }
+          spill('fast', { smallOnly: out.smallOnly, lossAmt: out.smallOnly ? 0.16 : null, wipeNeed: out.smallOnly ? 340 : 520 });
+          return;
+        }
+
+        // 統一滑進左下抽屜
+        if (d && d.from === 'drawer' && d.moved < 12) {
+          S.cupMode = 'drawer';
+          S.hideAnim = null;
+          placeCupByMode();
+        } else {
+          SFX.hide();
+          S.cupMode = 'sliding';
+          S.hideAnim = { x0: S.cupX, y0: S.cupY, t: 0, dur: out.dur, kind: out.kind };
+        }
+        renderCup();
+      }
+
+      function updateHideAnim(dt) {
+        if (!S.hideAnim) return;
+        const h = S.hideAnim;
+        h.t += dt;
+        const p = Math.min(1, h.t / Math.max(0.05, h.dur));
+        const ease = 1 - Math.pow(1 - p, 2);
+        S.cupX = h.x0 + (L.drawerPos.x - h.x0) * ease;
+        S.cupY = h.y0 + (L.drawerPos.y - h.y0) * ease;
+        if (p >= 1) {
+          S.hideAnim = null;
+          S.cupMode = 'drawer';
+          placeCupByMode();
+        }
         renderCup();
       }
 
@@ -1534,21 +2199,31 @@
         if (S.level < TUNE.lowLevel) S.sipHold += dt; else S.sipHold = 0;
         const zone = suctionZone();
 
-        // 杯底：剩不到一成，單次按住太久就見底
-        if (S.level < TUNE.lowLevel) {
+        // 最後一成陷阱：珍奶見底聲／利樂包吸扁（汽水改為打嗝機制）
+        if (S.level < TUNE.lowLevel && S.drinkType !== 'soda') {
           if (!S.bottomLock && S.sipHold > TUNE.shortTap) {
-            bottomSlurp();
+            if (S.drinkType === 'pack') packCrumple();
+            else bottomSlurp();
             return;
           }
         }
 
         let rate = TUNE.sipRate[zone];
-        if (S.level < TUNE.lowLevel) rate *= 0.6;
+        if (S.level < TUNE.lowLevel && S.drinkType !== 'soda') rate *= 0.6;
         const before = S.level;
         S.level = Math.max(0, S.level - rate * dt);
         S.drunk = 1 - S.level;
-        if (before > 0 && S.level < TUNE.lowLevel && before >= TUNE.lowLevel) {
-          floatText('快見底了！改成短吸', S.cupX + L.cupW / 2, S.cupY - 26, '#d98218');
+        if (before > 0 && S.level < TUNE.lowLevel && before >= TUNE.lowLevel && S.drinkType !== 'soda') {
+          floatText(S.drinkType === 'pack' ? '快空了！別吸太久會吸扁' : '快見底了！改成短吸', S.cupX + L.cupW / 2, S.cupY - 26, '#d98218');
+        }
+
+        // 汽水打嗝條累積
+        if (S.drinkType === 'soda') {
+          S.burp = Math.min(100, S.burp + TUNE.burpRate[zone] * dt);
+          if (S.burp >= 100 && !S.burpEvent) {
+            startBurpEvent();
+            return;
+          }
         }
 
         // 吸的聲音與動靜
@@ -1566,13 +2241,43 @@
           if (S.redTimer >= TUNE.redEventGap) {
             S.redTimer = 0;
             const r = Math.random();
-            if (r < TUNE.pearlChance && S.level > 0.08) pearlShoot();
-            else if (r < TUNE.pearlChance + TUNE.loudChance) loudSlurp();
+            if (S.drinkType === 'boba') {
+              if (r < TUNE.pearlChance && S.level > 0.08) pearlShoot();
+              else if (r < TUNE.pearlChance + TUNE.loudChance) loudSlurp();
+            } else if (S.drinkType === 'pack') {
+              if (r < TUNE.packSqueezeChance && S.level > 0.08) packSqueeze();
+              else if (r < TUNE.packSqueezeChance + 0.25) loudSlurp();
+            } else if (S.drinkType === 'soda') {
+              if (r < 0.28) loudSlurp();
+            }
           }
         } else {
           S.redTimer = 0;
         }
         updateSuctionGauge(zone);
+        updateDrunkUI();
+      }
+
+      function packSqueeze() {
+        S.packSqueezed++;
+        DS.packSqueeze();
+        S.level = Math.max(0, S.level - 0.05);
+        addNoise(22, '捏太大力噴出來了！');
+        S.smellLeft = Math.max(S.smellLeft, 6);
+        smellPill.textContent = DRINKS.pack.smellLabel;
+        smellPill.classList.add('show');
+        updateDrunkUI();
+      }
+
+      function packCrumple() {
+        S.packCrumpled = true;
+        S.bottomSlurp = true;
+        S.bottomLock = true;
+        DS.packCrumple();
+        S.level = 0;
+        S.drunk = 1;
+        addNoise(44, '噗啵啵！吸扁了！');
+        renderCup();
         updateDrunkUI();
       }
 
@@ -1626,40 +2331,74 @@
 
       function updateDrunkUI() {
         const pct = Math.round(S.drunk * 100);
-        hudDrunk.textContent = pct + '%';
-        drinkPill.textContent = '已喝 ' + pct + '%';
+        if (S.drinkType === 'soda') {
+          hudDrunk.textContent = '???';
+          drinkPill.textContent = '傾斜判斷';
+        } else {
+          hudDrunk.textContent = pct + '%';
+          drinkPill.textContent = '已喝 ' + pct + '%';
+        }
+        hudDrinkIcon.textContent = (DRINKS[S.drinkType] || DRINKS.boba).icon;
       }
 
       // ===== 灑出來 =====
-      function spill(cause) {
+      function splashMate(mateId) {
+        const ids = Object.keys(MATES);
+        const id = mateId && MATES[mateId] ? mateId : ids[Math.floor(Math.random() * ids.length)];
+        const m = MATES[id];
+        if (!m) return;
+        const delta = m.splash.delta;
+        S.splashAffinity[id] = (S.splashAffinity[id] || 0) + delta;
+        showMateBubble(id, m.splash.line, 2800);
+        if (id === 'clown') {
+          addNoise(28, '搞笑王大喊「好險」！');
+        }
+        const d = Save.load();
+        if (typeof d.affinity[id] === 'number' && delta !== 0) {
+          d.affinity[id] = Math.max(0, d.affinity[id] + delta);
+          Save.save(d);
+        }
+      }
+
+      function spill(cause, opts) {
         if (S.finished || (engine && engine.ended)) return;
+        opts = opts || {};
         S.spillCount++;
         DS.spill();
         const left = S.level;
         S.drag = null;
+        S.hideAnim = null;
         forceGauge.classList.remove('show');
         suctionGauge.classList.remove('show');
+        sloshGauge.classList.remove('show');
         S.sipActive = false;
         S.tilt = 0;
+        S.slosh = 0;
         S.wobble = null;
         cupWrap.classList.remove('wobbling');
         stage.classList.remove('shaking');
         bumpBanner.classList.remove('show');
-        // 杯子裡剩下的全灑出來
-        S.level = 0;
-        S.cupMode = 'half';
+
+        const isBig = !opts.smallOnly && left >= TUNE.bigSpillLeft;
+        if (opts.smallOnly && typeof opts.lossAmt === 'number') {
+          S.level = Math.max(0, S.level - opts.lossAmt);
+        } else {
+          S.level = 0;
+        }
+        S.cupMode = 'drawer';
         placeCupByMode();
         renderCup();
         showPuddle();
-        if (left >= TUNE.bigSpillLeft) {
+        if (opts.splashMate) splashMate(opts.splashMate === true ? null : opts.splashMate);
+        if (isBig) {
           bigSpillCaught();
         } else {
-          S.puddle = { wet: 1, cause };
+          S.puddle = { wet: 1, cause, need: opts.wipeNeed || 520 };
           S.wipeProgress = 0;
           puddleTimer.textContent = '快擦掉！老師一回頭就看到了';
           tissuePack.classList.add('attention');
           hintPill.textContent = '用衛生紙來回擦掉水漬';
-          floatText('灑了一點！快擦！', L.w / 2, L.deskTop + 30);
+          floatText(opts.label || '灑了一點！快擦！', L.w / 2, L.deskTop + 30);
           engine.noise = Math.min(100, engine.noise + 18);
           S.noiseTotal += 18;
         }
@@ -1721,7 +2460,7 @@
           tissueDrag.classList.add('dirty');
           S.wipeSoundT = (S.wipeSoundT || 0) + Math.abs(dx);
           if (S.wipeSoundT > 40) { DS.tissueWipe(); S.wipeSoundT = 0; }
-          const need = 520;
+          const need = (S.puddle && S.puddle.need) || 520;
           const done = Math.min(1, S.wipeProgress / need);
           puddleEl.style.opacity = String(1 - done * 0.9);
           puddleTimer.textContent = '擦拭 ' + Math.round(done * 100) + '%';
@@ -1751,12 +2490,24 @@
         S.nextBump = 14 + Math.random() * 12;
       }
       function startBump() {
-        if (S.cupMode === 'drawer' || S.puddle || S.level <= 0.001) {
+        if (S.cupMode === 'drawer' || S.puddle || S.level <= 0.001 || S.mateShare) {
           // 杯子藏在抽屜或已經空了就不算
           S.nextBump = S.t + 6;
           return;
         }
         S.bumpsLeft--;
+        if (S.drinkType === 'soda' && !S.inserted) {
+          S.shaken = true;
+          S.shakenTimer = TUNE.canShakenDur;
+          S.fizzShowT = 1.0;
+          DS.deskBump();
+          DS.fizz();
+          stage.classList.add('shaking');
+          setTimeout(() => stage.classList.remove('shaking'), 420);
+          floatText('撞桌子了！汽水搖晃起泡，先等 3 秒！', L.w / 2, L.deskTop + 26, '#c96b00');
+          renderCup();
+          return;
+        }
         S.wobble = { t: 0 };
         DS.deskBump();
         stage.classList.add('shaking');
@@ -1790,7 +2541,10 @@
         const mode = S.cupMode;
         let exposed = 0; // 每秒可疑上升
         if (mode === 'drawer') exposed = 0;
-        else if (mode === 'half') exposed = 7;
+        else if (mode === 'sliding') {
+          const rem = S.hideAnim ? Math.max(0, 1 - S.hideAnim.t / Math.max(0.05, S.hideAnim.dur)) : 0;
+          exposed = 32 * rem;
+        }
         else if (mode === 'desk') exposed = S.inserted ? 20 : 14;
         else if (mode === 'mouth') exposed = 46;
         else if (mode === 'drag') exposed = inMouth() ? 46 : (overDrawer() ? 12 : 30);
@@ -1861,15 +2615,28 @@
           }
         }
 
-        if (S.wobble) setHint('快按住杯子扶穩！');
-        else if (S.puddle) setHint('用衛生紙來回擦  ' + Math.round(Math.min(1, S.wipeProgress / 520) * 100) + '%');
-        else if (!S.inserted) setHint((d && d.kind === 'straw' && d.inserting) || S.strawResting ? '慢慢往下插，左右輕晃更安靜' : '粗吸管拖到杯蓋，慢慢往下插');
-        else if (S.level <= 0.0005) setHint('杯子空了，拖到左下抽屜藏好');
-        else if (d && d.kind === 'cup' && d.drawer) setHint('放開，藏進抽屜');
-        else if (S.level < TUNE.lowLevel) setHint('快見底了！改成一下一下短吸');
-        else if (S.sipActive) setHint(suctionZone() === 'green' ? '按住吸，放開就收起' : '吸力變強了，記得放開');
-        else if (d && d.kind === 'cup') setHint('拖到嘴邊喝，左下抽屜藏');
-        else setHint('杯子拖到嘴邊，按住吸');
+        const wipeNeed = (S.puddle && S.puddle.need) || 520;
+        if (S.burpEvent) setHint('想打嗝！把手拖到嘴唇按住忍住！');
+        else if (S.mateShare) setHint((CAST[S.mateShare.mateId]?.name || '同學') + ' 正在偷喝中，祈禱別被老師看到…');
+        else if (S.wobble) setHint('快按住飲料扶穩！');
+        else if (S.puddle) setHint('用衛生紙來回擦  ' + Math.round(Math.min(1, S.wipeProgress / wipeNeed) * 100) + '%');
+        else if (!S.inserted) {
+          if (S.drinkType === 'pack') {
+            if (S.packStep === 0) setHint('慢慢把背面小吸管撕下來（太快會嘶！）');
+            else if (S.packStep === 1) setHint('沿著吸管滑動，把它推出塑膠套');
+            else setHint('小吸管拖到鋁箔圓孔，慢慢往下戳');
+          } else if (S.drinkType === 'soda') {
+            if (S.shaken) setHint('剛搖晃起泡中！先等氣泡消退再開罐');
+            else if (S.noiseCover > 0) setHint('🔊 噪音掩護中！快慢慢往上拉開拉環');
+            else setHint('按住拉環往上拉開（趁噪音掩護最安靜）');
+          } else {
+            setHint((d && d.kind === 'straw' && d.inserting) || S.strawResting ? '慢慢往下插，左右輕晃更安靜' : '粗吸管拖到杯蓋，慢慢往下插');
+          }
+        } else if (S.level <= 0.0005) setHint('喝光了！輕放滑進左下抽屜藏好');
+        else if (S.level < TUNE.lowLevel && S.drinkType !== 'soda') setHint(S.drinkType === 'pack' ? '快空了！短吸才不會吸扁' : '快見底了！改成一下一下短吸');
+        else if (S.sipActive) setHint(S.drinkType === 'soda' ? '看傾斜角度判斷水位，小心打嗝！' : (suctionZone() === 'green' ? '按住吸，放開就滑進抽屜' : '吸力變強了，記得放開'));
+        else if (d && d.kind === 'cup') setHint(S.hoverMateId ? '放開即可分給 ' + CAST[S.hoverMateId].name + '！' : '拖到嘴邊喝・上方分享・放開藏抽屜');
+        else setHint('拖到嘴邊按住喝，或拖給同學分享');
 
         if (d && d.kind === 'straw' && performance.now() - d.lastT > 120 && d.speed > 0) {
           d.speed *= Math.max(0, 1 - dt * 10);
@@ -1884,13 +2651,341 @@
         lastFrame = ts;
         if (running()) {
           S.t += dt;
+          updateHideAnim(dt);
           updateSip(dt);
+          updateSodaSystems(dt);
+          updateMateShare(dt);
           updateWobble(dt);
           if (S.bumpsLeft > 0 && S.t >= S.nextBump && !S.wobble && !S.puddle) startBump();
         }
         updateOverlay(dt);
         drawCup(ts);
         requestAnimationFrame(frame);
+      }
+
+
+      // ===== 利樂包三段開封：撕背面吸管 → 推出塑膠套 → 戳鋁箔孔 =====
+      function packFoilTargetPos() {
+        return { x: S.cupX + L.cupW * 0.5, y: S.cupY + L.cupH * 0.11 };
+      }
+      function hitPackStraw(p, e) {
+        if (S.drinkType !== 'pack' || S.inserted) return false;
+        const k = tol(e);
+        return p.x >= S.packStrawX - 18 * k && p.x <= S.packStrawX + 48 * k &&
+               p.y >= S.packStrawY - 14 * k && p.y <= S.packStrawY + 136 * k;
+      }
+      function startPackStraw(e, p) {
+        const now = performance.now();
+        S.drag = {
+          kind: 'packStraw', id: e.pointerId, touch: isTouch(e), tol: tol(e),
+          step: S.packStep,
+          ox: p.x - S.packStrawX, oy: p.y - S.packStrawY,
+          startX: p.x, startY: p.y,
+          lastX: p.x, lastY: p.y, lastT: now,
+          samples: [{ t: now, x: p.x, y: p.y }],
+          speed: 0, travel: 0, snappedFoil: false, depth: 0
+        };
+        if (S.packStep === 0 || S.packStep === 2) {
+          forceGauge.classList.add('show');
+        }
+      }
+      function movePackStraw(p, now) {
+        const d = S.drag;
+        const dx = p.x - d.lastX, dy = p.y - d.lastY;
+        d.travel += Math.hypot(dx, dy);
+        let a = d.samples;
+        if (now - d.lastT > 160) a = d.samples = [{ t: now - 50, x: d.lastX, y: d.lastY }];
+        a.push({ t: now, x: p.x, y: p.y });
+        while (a.length > 2 && now - a[1].t >= 80) a.shift();
+        const f = a[0];
+        const sp = Math.hypot(p.x - f.x, p.y - f.y) / Math.max(0.04, (now - f.t) / 1000);
+        d.speed = d.speed * 0.4 + sp * 0.6;
+        d.lastX = p.x; d.lastY = p.y; d.lastT = now;
+
+        if (S.packStep === 0) {
+          S.packStrawX = Math.max(6, Math.min(L.w - 36, p.x - d.ox));
+          S.packStrawY = Math.max(6, Math.min(L.h - 120, p.y - d.oy));
+          const lim = TUNE.packPeelFastSpeed * d.tol;
+          const pct = Math.min(100, (d.speed / (lim * 1.4)) * 100);
+          forceFill.style.width = (pct / 100 * 86) + 'px';
+          forceFill.style.background = d.speed > lim ? '#e24a42' : '#3ea86b';
+          forceLimit.style.left = (7 + (lim / (lim * 1.4)) * 86) + 'px';
+          placeSideGauge(forceGauge, S.packStrawX, S.packStrawY, 30, 120, d, true);
+          if (Math.hypot(p.x - d.startX, p.y - d.startY) >= TUNE.packPeelDist) {
+            DS.tapePeel();
+            if (d.speed > lim) {
+              S.pops++;
+              addNoise(24, '嘶——！膠帶撕太大聲！');
+            } else {
+              addNoise(4, '安靜撕下小吸管');
+            }
+            S.packStep = 1;
+            S.drag = null;
+            forceGauge.classList.remove('show');
+            placePackStrawDefault();
+            renderCup();
+            return;
+          }
+        } else if (S.packStep === 1) {
+          const pullY = p.y - d.startY;
+          S.packStrawY = Math.max(6, Math.min(L.h - 120, d.startY - d.oy + Math.max(-28, Math.min(28, pullY * 0.45))));
+          if (Math.abs(pullY) >= TUNE.packUnwrapDist || d.travel >= TUNE.packUnwrapDist * 1.3) {
+            DS.wrapper();
+            addNoise(5, '拆開吸管塑膠套！');
+            S.packStep = 2;
+            S.drag = null;
+            placePackStrawDefault();
+            renderCup();
+            return;
+          }
+        } else if (S.packStep === 2) {
+          const target = packFoilTargetPos();
+          const tipX = p.x - d.ox + 14;
+          const tipY = p.y - d.oy + 116;
+          if (!d.snappedFoil) {
+            S.packStrawX = Math.max(6, Math.min(L.w - 36, p.x - d.ox));
+            S.packStrawY = Math.max(6, Math.min(L.h - 120, p.y - d.oy));
+            if (Math.hypot(tipX - target.x, tipY - target.y) <= 44 * d.tol) {
+              d.snappedFoil = true;
+              d.snapY = p.y;
+              d.depth = 0;
+              S.packStrawX = target.x - 14;
+              S.packStrawY = target.y - 116;
+            }
+          } else {
+            const down = Math.max(0, p.y - d.snapY);
+            d.depth = Math.max(d.depth, down);
+            S.packStrawX = target.x - 14;
+            S.packStrawY = target.y - 116 + Math.min(TUNE.packPierceDist, d.depth);
+            const lim = TUNE.packPierceFastSpeed * d.tol;
+            const pct = Math.min(100, (d.speed / (lim * 1.4)) * 100);
+            forceFill.style.width = (pct / 100 * 86) + 'px';
+            forceFill.style.background = d.speed > lim ? '#e24a42' : '#3ea86b';
+            forceLimit.style.left = (7 + (lim / (lim * 1.4)) * 86) + 'px';
+            placeSideGauge(forceGauge, S.cupX, S.cupY, L.cupW, L.cupH, d, true);
+            if (d.depth >= TUNE.packPierceDist) {
+              S.inserted = true;
+              S.packStep = 3;
+              S.drag = null;
+              forceGauge.classList.remove('show');
+              if (d.speed > lim) {
+                S.pops++;
+                DS.packSqueeze();
+                spill('pierce_squirt', { smallOnly: true, lossAmt: 0.12, wipeNeed: 340, label: '戳太猛！奶噴出來了！' });
+              } else {
+                SFX.strawPop();
+                addNoise(5, '順利戳開鋁箔孔！');
+                renderCup();
+              }
+              return;
+            }
+          }
+        }
+        renderCup();
+      }
+      function releasePackStraw() {
+        S.drag = null;
+        forceGauge.classList.remove('show');
+        if (!S.inserted) placePackStrawDefault();
+        renderCup();
+      }
+
+      // ===== 汽水：噪音掩護、拉環開罐、搖晃起泡、打嗝與摀嘴 =====
+      function hitRingPull(p, e) {
+        if (S.drinkType !== 'soda' || S.inserted) return false;
+        const k = tol(e);
+        return p.x >= S.ringX - 18 * k && p.x <= S.ringX + 72 * k &&
+               p.y >= S.ringY - 18 * k && p.y <= S.ringY + 84 * k;
+      }
+      function startRingPull(e, p) {
+        const now = performance.now();
+        S.drag = {
+          kind: 'ring', id: e.pointerId, touch: isTouch(e), tol: tol(e),
+          startY: p.y, lastY: p.y, lastT: now,
+          samples: [{ t: now, y: p.y }],
+          speed: 0, pull: 0
+        };
+        forceGauge.classList.add('show');
+      }
+      function moveRingPull(p, now) {
+        const d = S.drag;
+        let a = d.samples;
+        if (now - d.lastT > 160) a = d.samples = [{ t: now - 50, y: d.lastY }];
+        a.push({ t: now, y: p.y });
+        while (a.length > 2 && now - a[1].t >= 80) a.shift();
+        const f = a[0];
+        const upSp = Math.max(0, (f.y - p.y) / Math.max(0.04, (now - f.t) / 1000));
+        d.speed = d.speed * 0.35 + upSp * 0.65;
+        d.lastY = p.y; d.lastT = now;
+
+        const pull = Math.max(0, d.startY - p.y);
+        d.pull = Math.max(d.pull, pull);
+        S.ringY = (S.cupY - 22) - Math.min(TUNE.canPullDist, d.pull) * 0.65;
+        const lim = TUNE.canFastSpeed * d.tol;
+        const pct = Math.min(100, (d.speed / (lim * 1.5)) * 100);
+        forceFill.style.width = (pct / 100 * 86) + 'px';
+        forceFill.style.background = d.speed > lim ? '#e24a42' : '#3ea86b';
+        forceLimit.style.left = (7 + (lim / (lim * 1.5)) * 86) + 'px';
+        placeSideGauge(forceGauge, S.cupX, S.cupY, L.cupW, L.cupH, d, true);
+
+        if (d.pull >= TUNE.canPullDist) {
+          completeRingOpen(d.speed > lim);
+          return;
+        }
+        renderCup();
+      }
+      function completeRingOpen(isFast) {
+        S.drag = null;
+        forceGauge.classList.remove('show');
+        S.inserted = true;
+        const underCover = S.noiseCover > 0;
+        const baseNz = isFast ? 42 : 14;
+        const finalNz = Math.round(underCover ? baseNz * TUNE.canCoverCut : baseNz);
+        if (isFast) {
+          S.pops++;
+          DS.canHissLoud();
+          addNoise(finalNz, underCover ? '噪音掩護！啪嘶聲被蓋掉了' : '啪嘶——！開罐太大聲！');
+        } else {
+          DS.canOpen();
+          addNoise(finalNz, underCover ? '噪音掩護成功！幾乎無聲' : '嘶…慢慢拉開汽水了');
+        }
+        if (S.shaken) {
+          S.shaken = false;
+          S.shakenTimer = 0;
+          S.fizzShowT = 1.8;
+          DS.fizz();
+          spill('shaken_overflow', { smallOnly: true, lossAmt: 0.14, wipeNeed: 360, label: '剛搖過！泡沫溢出來了！' });
+          return;
+        }
+        renderCup();
+      }
+      function releaseRingPull() {
+        S.drag = null;
+        forceGauge.classList.remove('show');
+        placeRingDefault();
+        renderCup();
+      }
+
+      function startBurpEvent() {
+        if (S.burpEvent) return;
+        if (S.drag && S.drag.kind === 'cup') {
+          S.drag = null;
+          S.sipActive = false;
+          S.suction = 0;
+          suctionGauge.classList.remove('show');
+          mouthZone.classList.remove('hot', 'sipping');
+          S.cupMode = 'drawer';
+          placeCupByMode();
+        }
+        S.burpEvent = {
+          t: 0,
+          holdT: 0,
+          handX: Math.max(L.w * 0.62, L.mouth.x + L.mouth.w + 14),
+          handY: Math.max(L.deskTop + 18, L.mouth.y - 44)
+        };
+        floatText('想打嗝！快把手拖到嘴唇按住！', L.w / 2, L.deskTop + 26, '#c9352b');
+        renderCup();
+      }
+      function hitStifleHand(p, e) {
+        if (!S.burpEvent) return false;
+        const k = tol(e);
+        return p.x >= S.burpEvent.handX - 18 * k && p.x <= S.burpEvent.handX + 100 * k &&
+               p.y >= S.burpEvent.handY - 18 * k && p.y <= S.burpEvent.handY + 136 * k;
+      }
+      function startStifleHand(e, p) {
+        if (!S.burpEvent) return;
+        S.drag = {
+          kind: 'stifle', id: e.pointerId, touch: isTouch(e), tol: tol(e),
+          ox: p.x - S.burpEvent.handX, oy: p.y - S.burpEvent.handY
+        };
+      }
+      function moveStifleHand(p) {
+        if (!S.burpEvent || !S.drag) return;
+        S.burpEvent.handX = Math.max(0, Math.min(L.w - 82, p.x - S.drag.ox));
+        S.burpEvent.handY = Math.max(0, Math.min(L.h - 90, p.y - S.drag.oy));
+        renderDrinkHandles();
+      }
+      function releaseStifleHand() {
+        S.drag = null;
+      }
+      function handOverMouth() {
+        if (!S.burpEvent || !L.mouth) return false;
+        const hx = S.burpEvent.handX + 41, hy = S.burpEvent.handY + 59;
+        const m = L.mouth;
+        return hx >= m.x - 24 && hx <= m.x + m.w + 24 && hy >= m.y - 24 && hy <= m.y + m.h + 24;
+      }
+      function triggerLoudBurp() {
+        S.burpEvent = null;
+        S.burp = 0;
+        S.loudBurp = true;
+        if (S.drag && S.drag.kind === 'stifle') S.drag = null;
+        DS.burp();
+        addNoise(55, '嗝——！！！');
+        renderCup();
+        if (engine && !engine.ended && engine.isDangerous()) {
+          S.finished = true;
+          engine.triggerCaught('班導正好轉頭看過來，你突然打了一個超大聲的汽水嗝，全班瞬間安靜，直接被抓去罰站！', false);
+        }
+      }
+      function updateSodaSystems(dt) {
+        if (S.drinkType !== 'soda') {
+          coverPill.classList.remove('show');
+          burpPill.classList.remove('show');
+          return;
+        }
+        if (engine && engine.state === 'BACK') {
+          S.chalkCoverT -= dt;
+          const speechEl = document.getElementById('teacherSpeech');
+          if (speechEl && speechEl.classList.contains('show')) {
+            S.noiseCover = Math.max(S.noiseCover, 1.3);
+          }
+          if (S.chalkCoverT <= 0) {
+            S.noiseCover = Math.max(S.noiseCover, 1.5);
+            S.chalkCoverT = 2.6 + Math.random() * 1.0;
+          }
+        }
+        if (S.noiseCover > 0) S.noiseCover = Math.max(0, S.noiseCover - dt);
+        coverPill.classList.toggle('show', S.noiseCover > 0 && !S.inserted);
+
+        if (S.fizzShowT > 0) S.fizzShowT = Math.max(0, S.fizzShowT - dt);
+        if (S.shaken) {
+          S.shakenTimer -= dt;
+          if (S.shakenTimer <= 0) {
+            S.shaken = false;
+            S.shakenTimer = 0;
+            floatText('氣泡消退了，可以開罐！', L.w / 2, L.deskTop + 26, '#2e7d52');
+          }
+        }
+
+        burpPill.classList.toggle('show', S.inserted);
+        if (!S.sipActive && !S.burpEvent && S.burp > 0) {
+          S.burp = Math.max(0, S.burp - TUNE.burpDecay * dt);
+        }
+        burpMiniFill.style.width = Math.round(S.burp) + '%';
+        burpMiniFill.style.background = S.burp > 75 ? '#e24a42' : (S.burp > 45 ? '#f0a429' : '#3ea86b');
+
+        if (S.burpEvent) {
+          const holdingHand = S.drag && S.drag.kind === 'stifle' && handOverMouth();
+          if (holdingHand) {
+            S.burpEvent.holdT += dt;
+            if (S.burpEvent.holdT >= TUNE.burpStifleHold) {
+              S.burpEvent = null;
+              S.drag = null;
+              S.burp = 15;
+              DS.burpStifle();
+              addNoise(6, '嗯…成功摀嘴忍住打嗝！');
+              renderCup();
+              return;
+            }
+          } else {
+            S.burpEvent.t += dt;
+            if (S.burpEvent.t >= TUNE.burpLimit) {
+              triggerLoudBurp();
+              return;
+            }
+          }
+          renderDrinkHandles();
+        }
       }
 
       // ===== 事件 =====
@@ -1928,6 +3023,9 @@
         const id = S.drag.id;
         const k = S.drag.kind;
         if (k === 'straw') releaseStraw();
+        else if (k === 'packStraw') releasePackStraw();
+        else if (k === 'ring') releaseRingPull();
+        else if (k === 'stifle') releaseStifleHand();
         else if (k === 'cup') releaseCup();
         else if (k === 'tissue') releaseTissue();
         else S.drag = null;
@@ -1949,14 +3047,20 @@
           else return;
         }
         const p = deskPoint(e);
-        if (S.puddle && !S.puddle.big) {
+        if (S.burpEvent && hitStifleHand(p, e)) {
+          startStifleHand(e, p);
+        } else if (S.puddle && !S.puddle.big) {
           if (hitPack(p, e) || p.y >= 0) startTissue(e, p);
         } else if (S.wobble && hitCup(p, e)) {
           steadyCup();
           if (S.inserted) startCup(e, p);
           else S.drag = { kind: 'steady', id: e.pointerId };
-        } else if (hitStraw(p, e)) {
+        } else if (S.drinkType === 'boba' && hitStraw(p, e)) {
           startStraw(e, p);
+        } else if (S.drinkType === 'pack' && hitPackStraw(p, e)) {
+          startPackStraw(e, p);
+        } else if (S.drinkType === 'soda' && hitRingPull(p, e)) {
+          startRingPull(e, p);
         } else if (S.inserted && hitCup(p, e)) {
           startCup(e, p);
         }
@@ -1972,7 +3076,10 @@
         const p = deskPoint(e);
         if (!running()) return;
         if (S.drag.kind === 'straw') moveStraw(p, performance.now());
-        else if (S.drag.kind === 'cup') moveCup(p, performance.now());
+        else if (S.drag.kind === 'packStraw') movePackStraw(p, performance.now());
+        else if (S.drag.kind === 'ring') moveRingPull(p, performance.now());
+        else if (S.drag.kind === 'stifle') moveStifleHand(p);
+        else if (S.drag.kind === 'cup') moveCup(p, performance.now(), e.clientX, e.clientY);
         else if (S.drag.kind === 'tissue') moveTissue(p);
       }, { passive: false });
       window.addEventListener('pointerup', endPointer);
@@ -1990,54 +3097,255 @@
       document.addEventListener('touchmove', (e) => { if (e.cancelable && stage.contains(e.target)) e.preventDefault(); }, { passive: false });
       document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-      // ===== 結算 =====
-      function statsHtml() {
-        return '<div class="drink-stats"><div>🧋 喝了 ' + Math.round(S.drunk * 100) + '%</div><div>🔊 噪音 ' + Math.round(S.noiseTotal) + '</div></div>' +
-          (S.drunk >= 0.999 && !S.bottomSlurp ? '<div class="ach-badge">🏆 隱藏成就：一滴不剩</div>' : '');
+      // ===== 分享給同學與連坐機制 =====
+      const mateBubbleTimers = {};
+      function showMateBubble(mateId, text, ms) {
+        const btn = classmatesLayer.querySelector('.seat-mate[data-mate="' + mateId + '"]');
+        if (!btn) return;
+        const b = btn.querySelector('.mate-bubble');
+        if (!b) return;
+        b.textContent = text;
+        b.classList.add('show');
+        clearTimeout(mateBubbleTimers[mateId]);
+        mateBubbleTimers[mateId] = setTimeout(() => b.classList.remove('show'), ms || 2600);
       }
+
+      function hitMateAt(clientX, clientY) {
+        const btns = classmatesLayer.querySelectorAll('.seat-mate');
+        for (const btn of btns) {
+          const r = btn.getBoundingClientRect();
+          if (clientX >= r.left - 14 && clientX <= r.right + 14 && clientY >= r.top - 14 && clientY <= r.bottom + 18) {
+            return btn.dataset.mate;
+          }
+        }
+        return null;
+      }
+
+      function setHoverMate(mateId) {
+        if (S.hoverMateId === mateId) return;
+        S.hoverMateId = mateId;
+        classmatesLayer.querySelectorAll('.seat-mate').forEach((btn) => {
+          btn.classList.toggle('share-hot', btn.dataset.mate === mateId && !S.sharedMates[btn.dataset.mate]);
+        });
+      }
+
+      function openShareModal(mateId) {
+        if (!MATES[mateId] || !CAST[mateId] || S.sharedMates[mateId] || S.mateShare) return;
+        S.pendingShareMate = mateId;
+        if (engine) engine.setPaused(true);
+        const c = CAST[mateId];
+        const m = MATES[mateId];
+        const isFav = m.fav === S.drinkType;
+        const dInfo = DRINKS[S.drinkType] || DRINKS.boba;
+        shareModalTitle.textContent = '分' + dInfo.name + '給 ' + c.name + '？';
+        shareMateHead.innerHTML =
+          '<img src="' + c.img + '" alt="' + c.name + '">' +
+          '<div><strong>' + c.name + '（' + c.role + '）</strong>' +
+          '<div style="font-size:11.5px;color:#7e6558;margin-top:2px;">' +
+          (isFav ? '⭐ 這是他最愛的飲料！分享好感額外加成' : '對方喝的量會算進你的進度，但被抓會連坐！') +
+          '</div></div>';
+        const isSoda = S.drinkType === 'soda';
+        const opt1Title = isSoda ? '💕 直接對嘴' : '💕 同一根吸管';
+        const opt1Sub = mateId === 'nushen' ? '間接接吻（女神好像很在意形象…）' : '間接接吻！好感加成最高';
+        const opt2Title = isSoda ? '🥤 倒一點給他' : '🥤 多拿一根吸管';
+        const opt2Sub = '比較安全有禮貌，好感穩定上升';
+        shareOpts.innerHTML =
+          '<button type="button" class="share-opt-btn" data-opt="same"><strong>' + opt1Title + '</strong><small>' + opt1Sub + '</small></button>' +
+          '<button type="button" class="share-opt-btn" data-opt="extra"><strong>' + opt2Title + '</strong><small>' + opt2Sub + '</small></button>';
+        shareOpts.querySelectorAll('.share-opt-btn').forEach((btn) => {
+          btn.onclick = () => {
+            SFX.click();
+            confirmShare(mateId, btn.dataset.opt);
+          };
+        });
+        shareModal.classList.remove('hidden');
+      }
+
+      function closeShareModal() {
+        S.pendingShareMate = null;
+        shareModal.classList.add('hidden');
+        if (engine && !engine.ended) engine.setPaused(false);
+      }
+
+      function confirmShare(mateId, optKey) {
+        const m = MATES[mateId];
+        if (!m) { closeShareModal(); return; }
+        const cfg = optKey === 'same' ? m.same : m.extra;
+        const isFav = m.fav === S.drinkType;
+        const pts = cfg.pts + (isFav ? cfg.favBonus : 0);
+        const amt = Math.max(0.05, Math.min(Math.max(0, S.level - 0.02), TUNE.shareAmount));
+        S.mateShare = {
+          mateId,
+          option: optKey,
+          t: 0,
+          dur: TUNE.shareDrinkDur,
+          risk: 0,
+          amt,
+          pts,
+          isFav,
+          line: cfg.line,
+          slurpT: 0.9
+        };
+        const btn = classmatesLayer.querySelector('.seat-mate[data-mate="' + mateId + '"]');
+        if (btn) btn.classList.add('mate-drinking');
+        showMateBubble(mateId, cfg.line, 3400);
+        closeShareModal();
+        renderCup();
+      }
+
+      function updateMateShare(dt) {
+        // 風紀股長未分享前偶爾威脅一下
+        if (S.inserted && !S.sharedMates.fengji && !S.mateShare) {
+          S.fengjiHintT -= dt;
+          if (S.fengjiHintT <= 0) {
+            S.fengjiHintT = 18;
+            showMateBubble('fengji', '我看到你在偷喝喔…分我一口就不登記。', 2600);
+          }
+        }
+        if (!S.mateShare) return;
+        const sh = S.mateShare;
+        const m = MATES[sh.mateId];
+        const btn = classmatesLayer.querySelector('.seat-mate[data-mate="' + sh.mateId + '"]');
+        const fill = btn ? btn.querySelector('.mate-risk-fill') : null;
+
+        sh.t += dt;
+        const danger = engine && engine.isDangerous();
+        if (danger) {
+          sh.risk = Math.min(100, sh.risk + dt * 44 * (m ? m.riskMult : 1));
+        } else {
+          sh.risk = Math.max(0, sh.risk - dt * 10);
+        }
+        // 搞笑王會故意大聲吸增加風險
+        if (m && m.loudSlurper) {
+          sh.slurpT -= dt;
+          if (sh.slurpT <= 0) {
+            sh.slurpT = 1.25;
+            DS.loudSlurp();
+            addNoise(14, '搞笑王故意大聲吸！');
+            sh.risk = Math.min(100, sh.risk + 12);
+          }
+        }
+        if (fill) {
+          fill.style.width = Math.round(sh.risk) + '%';
+          fill.classList.toggle('high', sh.risk >= 65);
+        }
+        if (sh.risk >= 100) {
+          if (btn) btn.classList.remove('mate-drinking');
+          S.mateShare = null;
+          S.finished = true;
+          const mateName = (CAST[sh.mateId] && CAST[sh.mateId].name) || '同學';
+          engine.triggerCaught(mateName + ' 偷喝被班導當場抓包，還順手指向你：「是他分我的！」兩人一起連坐罰站！', true);
+          return;
+        }
+        if (sh.t >= sh.dur) {
+          if (btn) {
+            btn.classList.remove('mate-drinking');
+            btn.classList.add('shared-done');
+          }
+          S.sharedMates[sh.mateId] = true;
+          S.level = Math.max(0, S.level - sh.amt);
+          S.drunk = Math.min(1, 1 - S.level);
+          S.affinityGains[sh.mateId] = (S.affinityGains[sh.mateId] || 0) + sh.pts;
+          SFX.share();
+          const mateName = (CAST[sh.mateId] && CAST[sh.mateId].name) || '同學';
+          const sign = sh.pts >= 0 ? '+' : '';
+          showToast(mateName + ' 喝完還你了！好感 ' + sign + sh.pts + (sh.isFav ? '（最愛加成！）' : ''), 2200);
+          S.mateShare = null;
+          S.cupMode = 'drawer';
+          placeCupByMode();
+          updateDrunkUI();
+          renderCup();
+        }
+      }
+
+      // ===== 結算 =====
+      function isSGradeClean() {
+        if (S.drinkType === 'pack') return !S.packCrumpled;
+        if (S.drinkType === 'soda') return !S.loudBurp;
+        return !S.bottomSlurp;
+      }
+
+      function buildEvidence() {
+        if (S.drinkType === 'pack') {
+          return {
+            id: 'ev_pack_straw',
+            title: '卡在抽屜縫裡的利樂包與吸管塑膠套',
+            desc: S.packCrumpled
+              ? '被吸到扁掉的利樂包塞在抽屜角落，上面還留著「噗啵啵」的摺痕'
+              : '撕下來的透明吸管塑膠套黏在課桌底下，靜靜等著風紀檢查'
+          };
+        }
+        if (S.drinkType === 'soda') {
+          return {
+            id: 'ev_soda_ring',
+            title: '滾到講台底下的汽水拉環',
+            desc: S.loudBurp
+              ? '課堂上那聲可疑的打嗝配上一只亮晶晶的鋁罐拉環，全班都裝作沒聽見'
+              : '拉開汽水時彈飛的銀色拉環，放學掃地時在講台下方被撿到'
+          };
+        }
+        return {
+          id: 'ev_pearl_board',
+          title: '一顆珍珠彈到黑板上，黏了一整天',
+          desc: S.pearlShot
+            ? '吸太用力，一顆黑糖珍珠飛出去黏在黑板上，一整天都沒人撕得下來'
+            : '吸管口最後一顆黑糖珍珠不知何時飛到黑板溝槽，放學才被掃出來'
+        };
+      }
+
+      function statsHtml() {
+        const dInfo = DRINKS[S.drinkType] || DRINKS.boba;
+        const clean = isSGradeClean();
+        return '<div class="drink-stats"><div>' + dInfo.icon + ' 喝了 ' + Math.round(S.drunk * 100) + '%</div><div>🔊 噪音 ' + Math.round(S.noiseTotal) + '</div></div>' +
+          (S.drunk >= 0.999 && clean ? '<div class="ach-badge">🏆 隱藏成就：一滴不剩</div>' : '');
+      }
+
       function finishRound() {
         if (!engine || S.resultShown) return;
         S.resultShown = true;
         S.finished = true;
         const pct = S.drunk;
+        const dInfo = DRINKS[S.drinkType] || DRINKS.boba;
         if (S.puddle && !S.puddle.big) {
           SFX.fail();
           engine.ended = true;
           engine.stop();
           Save.recordCaught('game03');
-          engine.showPunishModal('下課鐘響，地上的奶茶還沒擦乾淨，被班導發現了！', false);
+          engine.showPunishModal('下課鐘響，地上的' + dInfo.name + '還沒擦乾淨，被班導發現了！', false);
           return;
         }
         if (pct < TUNE.passDrunk) {
           SFX.fail();
           engine.ended = true;
           engine.stop();
-          engine.showPunishModal('下課鐘響了，珍奶只喝了 ' + Math.round(pct * 100) + '%，不到三成，這節課白偷了…', false);
+          engine.showPunishModal('下課鐘響了，' + dInfo.name + '只喝了 ' + Math.round(pct * 100) + '%，不到三成，這節課白偷了…', false);
           setTimeout(() => {
             const card = document.getElementById('resultCard');
             if (card && !card.querySelector('.drink-stats')) card.insertAdjacentHTML('beforeend', statsHtml());
           }, 0);
           return;
         }
+        const clean = isSGradeClean();
         let rank = 'B', rankLabel = '普通・偷喝新手 B', summary = '喝了幾口解解饞，老師完全沒發現！';
-        if (pct >= 0.9 && !S.bottomSlurp) {
-          rank = 'S'; rankLabel = '完美・無聲品飲 S'; summary = '幾乎喝光，而且沒有發出一點杯底聲！';
+        if (pct >= 0.9 && clean) {
+          rank = 'S'; rankLabel = '完美・無聲品飲 S'; summary = '幾乎喝光，而且完全沒有出現' + dInfo.sFailName + '！';
         } else if (pct >= 0.6) {
           rank = 'A'; rankLabel = '不錯・偷喝高手 A';
-          summary = pct >= 0.9 ? '喝得差不多光了，可惜最後發出了「嗶嚕嚕嚕」的見底聲。' : '趁老師寫黑板時一口一口解決了大半杯！';
+          summary = pct >= 0.9 ? '喝得差不多光了，可惜途中出現了' + dInfo.sFailName + '。' : '趁老師寫黑板時一口一口解決了大半杯！';
         }
-        // 時間到時引擎已先標記 ended，這裡解除才能顯示成功結算
         engine.ended = false;
         engine.showVictoryModal({
           score: Math.round(pct * 1000 + Math.max(0, 300 - S.noiseTotal * 2) + engine.timeLeft * 2),
           rank,
           rankLabel,
-          title: '下課鐘響！偷喝成功 🧋',
-          retryLabel: '🧋 再喝一杯',
-          emptyHeartsHint: '之後可以分給心儀的同學一起喝，好感度會提升喔！',
+          foodId: S.drinkType,
+          affinityGains: S.affinityGains,
+          title: '下課鐘響！偷喝成功 ' + dInfo.icon,
+          retryLabel: dInfo.icon + ' 再喝一杯',
+          emptyHeartsHint: '把開封的飲料拖到同學頭像就能分他喝，好感度會提升喔！',
           extraHtml: statsHtml(),
           summary,
-          evidence: S.pearlShot ? { id: 'ev_pearl_board', title: '一顆珍珠彈到黑板上，黏了一整天', desc: '吸太用力，一顆黑糖珍珠飛出去黏在黑板上，一整天都沒人撕得下來' } : undefined
+          evidence: buildEvidence()
         });
       }
 
@@ -2048,10 +3356,9 @@
           gameId: 'game03',
           duration: TUNE.duration,
           turnFrequency: TUNE.turnFrequency,
-          difficulty: 1.0,
+          difficulty: S.drinkType === 'soda' ? 1.15 : (S.drinkType === 'pack' ? 0.9 : 1.0),
           onTick(dt, eng) {
             if (updateSuspicion(dt, eng)) return;
-            // 小灑：老師下一次回頭（進入警戒）就看到
             const danger = eng.isDangerous();
             if (S.puddle && !S.puddle.big && danger && !S.lastTeacherDanger) {
               S.lastTeacherDanger = danger;
@@ -2061,8 +3368,8 @@
             S.lastTeacherDanger = danger;
           },
           onStateChange(next) {
-            if ((next === 'SCAN' || next === 'PATROL' || next === 'FAKE_SNAP') && S.puddle && !S.puddle.big && engine && !engine.ended) {
-              // 由 onTick 處理亦可；這裡保險
+            if (next === 'BACK' && S.drinkType === 'soda') {
+              S.noiseCover = Math.max(S.noiseCover, 1.4);
             }
           },
           onTimeout() { finishRound(); }
@@ -2075,20 +3382,52 @@
       function renderClassmates() {
         classmatesLayer.innerHTML = '';
         [
-          { id: 'nanshen', style: 'left:4%;top:6%;' },
-          { id: 'nushen', style: 'right:4%;top:6%;' },
-          { id: 'clown', style: 'left:4%;top:50%;' },
-          { id: 'fengji', style: 'right:4%;top:50%;' }
+          { id: 'nanshen', side: 'side-left' },
+          { id: 'clown', side: 'side-left' },
+          { id: 'xueba', side: 'side-left' },
+          { id: 'nushen', side: 'side-right' },
+          { id: 'fengji', side: 'side-right' },
+          { id: 'badminton', side: 'side-right' }
         ].forEach((s) => {
           const c = CAST[s.id];
+          if (!c) return;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'seat-mate' + (s.style.startsWith('left') ? ' side-left' : ' side-right');
-          btn.style.cssText = s.style;
+          btn.className = 'seat-mate ' + s.side;
+          btn.dataset.mate = s.id;
           btn.tabIndex = -1;
-          btn.innerHTML = '<div class="mate-bubble"></div><img src="' + c.img + '" alt="' + c.name + '"><span class="mate-name">' + c.name + '</span>';
+          btn.innerHTML =
+            '<div class="mate-bubble"></div>' +
+            '<img src="' + c.img + '" alt="' + c.name + '">' +
+            '<span class="mate-name">' + c.name + '</span>' +
+            '<div class="mate-risk-wrap"><div class="mate-risk-fill"></div></div>';
+          btn.onclick = () => {
+            if (!running() || S.mateShare) return;
+            if (!S.inserted) { showMateBubble(s.id, '先開封再分我喝啦！', 1800); return; }
+            if (S.sharedMates[s.id]) { showMateBubble(s.id, '剛喝過啦，留點給你！', 1800); return; }
+            showMateBubble(s.id, '把飲料拖到我頭上就能分我喝喔！', 2000);
+          };
           classmatesLayer.appendChild(btn);
         });
+      }
+
+      function selectDrink(type) {
+        S.drinkType = DRINKS[type] ? type : 'boba';
+        resetState();
+        S.drinkType = DRINKS[type] ? type : 'boba';
+        puddleEl.classList.remove('show');
+        tissuePack.classList.remove('attention');
+        smellPill.classList.remove('show');
+        smellPill.textContent = DRINKS[S.drinkType].smellLabel;
+        drinkModal.classList.add('hidden');
+        shareModal.classList.add('hidden');
+        renderClassmates();
+        layout();
+        if (S.drinkType === 'pack') placePackStrawDefault();
+        if (S.drinkType === 'soda') placeRingDefault();
+        renderCup();
+        updateDrunkUI();
+        startEngine();
       }
 
       function boot() {
@@ -2099,19 +3438,30 @@
         updateDrunkUI();
         if (!Save.hasSeenTutorial('game03')) {
           tutorialModal.classList.remove('hidden');
+          drinkModal.classList.add('hidden');
         } else {
           tutorialModal.classList.add('hidden');
-          startEngine();
+          drinkModal.classList.remove('hidden');
         }
       }
 
+      document.querySelectorAll('#drinkPickList .drink-pick-btn').forEach((btn) => {
+        btn.onclick = () => {
+          SFX.click();
+          selectDrink(btn.dataset.drink);
+        };
+      });
+      document.getElementById('btnShareCancel').onclick = () => {
+        SFX.click();
+        closeShareModal();
+      };
       document.getElementById('btnTutDone').onclick = () => {
         SFX.click();
         Save.markTutorialSeen('game03');
         tutorialModal.classList.add('hidden');
         layout();
         if (engine) engine.setPaused(false);
-        else startEngine();
+        else drinkModal.classList.remove('hidden');
       };
       document.getElementById('btnHelp').onclick = () => {
         SFX.click();
@@ -2126,14 +3476,25 @@
 
       // 測試用掛鉤
       window.__drink = {
-        S, TUNE, L,
+        S, TUNE, L, DRINKS, MATES,
         get engine() { return engine; },
-        spill, startBump, pearlShoot,
+        selectDrink, spill, startBump, pearlShoot,
+        packSqueeze, packCrumple,
+        completeRingOpen, startBurpEvent, triggerLoudBurp,
+        computeReleaseOutcome, releaseCup,
+        openShareModal, confirmShare, splashMate, finishRound,
         setLevel(v) { S.level = v; S.drunk = 1 - v; updateDrunkUI(); },
-        forceInsert() { S.inserted = true; renderStraw(); renderCup(); },
+        forceInsert() { S.inserted = true; S.packStep = 3; renderStraw(); renderCup(); },
         rects() {
           const f = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-          return { cup: f(cupWrap), straw: f(strawFree), mouth: f(mouthZone), drawer: f(drawerZone), pack: f(tissuePack), puddle: f(puddleEl), desk: f(desk) };
+          const mates = {};
+          classmatesLayer.querySelectorAll('.seat-mate').forEach((b) => { mates[b.dataset.mate] = f(b); });
+          return {
+            cup: f(cupWrap), straw: f(strawFree), packStraw: f(packStrawEl),
+            ring: f(ringPullEl), hand: f(stifleHand),
+            mouth: f(mouthZone), drawer: f(drawerZone), pack: f(tissuePack),
+            puddle: f(puddleEl), desk: f(desk), mates
+          };
         }
       };
     })();
