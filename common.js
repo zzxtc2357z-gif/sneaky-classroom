@@ -124,7 +124,7 @@
     { id: 'game02', period: '第二節', title: '化妝', icon: '💄', desc: '課本後偷完妝', href: 'game02.html', built: true, bgmSlot: 'bgm_game02' },
     { id: 'game03', period: '第三節', title: '喝飲料', icon: '🧋', desc: '偷插吸管不啵聲', href: 'game03.html', built: true, bgmSlot: 'bgm_game03' },
     { id: 'game04', period: '第四節', title: '打牌', icon: '🃏', desc: '桌下抽鬼牌／比大小', href: 'game04.html', built: true, bgmSlot: 'bgm_game04' },
-    { id: 'game05', period: '第五節', title: '傳紙條', icon: '💌', desc: '古早戀愛選項告白', href: 'game05.html', built: false, bgmSlot: 'bgm_game05' },
+    { id: 'game05', period: '第五節', title: '傳紙條', icon: '💌', desc: '古早戀愛選項告白', href: 'game05.html', built: true, bgmSlot: 'bgm_game05' },
     { id: 'game06', period: '第六節', title: '考試作弊', icon: '📝', desc: '雙道具躲監考老師', href: 'game06.html', built: false, bgmSlot: 'bgm_game06' },
     { id: 'game07', period: '第七節', title: '偷運動', icon: '🏸', desc: '紙飛機與迷你羽球', href: 'game07.html', built: false, bgmSlot: 'bgm_game07' }
   ];

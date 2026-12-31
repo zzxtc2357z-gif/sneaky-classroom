@@ -1,0 +1,2789 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>第五節・傳紙條 — 課堂上偷偷摸摸</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* ===== 第五節・傳紙條專屬樣式 ===== */
+    .classroom-stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 0;
+    }
+
+    .teacher-stage-top {
+      flex: 0 0 150px;
+      position: relative;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .teacher-stage-top .teacher-layer {
+      pointer-events: none;
+    }
+    .teacher-stage-top .teacher-sprite {
+      height: 108px !important;
+      width: auto !important;
+    }
+    .teacher-stage-top .teacher-eye-badge {
+      font-size: 11px;
+      padding: 2px 9px;
+      margin-bottom: 2px;
+    }
+    .teacher-stage-top .teacher-speech {
+      top: 12px;
+      font-size: 11px;
+      padding: 3px 8px;
+    }
+
+    /* 突發事件／傳錯對象提示條 */
+    .event-banner {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 35;
+      background: #fff7d6;
+      border: 2.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #5b3200;
+      box-shadow: 0 4px 0 rgba(91, 67, 56, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 92%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .event-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .event-banner.danger {
+      background: #ffe1de;
+      color: #b5241c;
+    }
+    .event-banner.good {
+      background: #dff7e6;
+      color: #1f6d3d;
+    }
+
+    /* ===== 中段：教室俯視座位圖 ===== */
+    .seat-map-wrap {
+      position: relative;
+      flex: 0 0 202px;
+      margin: 0 8px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(141, 91, 45, 0.08) 0px,
+          rgba(141, 91, 45, 0.08) 2px,
+          transparent 2px,
+          transparent 34px
+        ),
+        linear-gradient(180deg, #f3e4c8 0%, #e7d1aa 100%);
+      border: 3px solid var(--outline);
+      border-radius: 16px;
+      box-shadow: inset 0 2px 6px rgba(91, 67, 56, 0.16), 0 4px 0 rgba(91, 67, 56, 0.2);
+      padding: 18px 10px 8px;
+      z-index: 8;
+      overflow: hidden;
+    }
+
+    .seat-map-podium-tag {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2c5b43;
+      color: #fdfaf0;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #1f4331;
+      letter-spacing: 0.5px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .seat-grid {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      column-gap: 18px;
+      row-gap: 7px;
+      z-index: 3;
+    }
+
+    .seat-cell {
+      position: relative;
+      background: linear-gradient(180deg, #d79f62 0%, #bf8346 100%);
+      border: 2.5px solid #6b4320;
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(73, 45, 20, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 5px;
+      cursor: default;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+      overflow: visible;
+    }
+    .seat-cell.empty {
+      background: rgba(197, 139, 82, 0.32);
+      border-style: dashed;
+      border-color: rgba(107, 67, 32, 0.45);
+      box-shadow: none;
+      justify-content: center;
+    }
+    .seat-cell.is-player {
+      background: linear-gradient(180deg, #fff3be 0%, #f7d97b 100%);
+      border-color: #a86b00;
+      box-shadow: 0 3px 0 rgba(168, 107, 0, 0.35);
+    }
+    .seat-cell.is-target {
+      background: linear-gradient(180deg, #ffe3e9 0%, #ffbfd0 100%);
+      border-color: #c93b63;
+      box-shadow: 0 0 0 2px rgba(255, 138, 168, 0.55), 0 3px 0 rgba(158, 39, 73, 0.35);
+    }
+    .seat-cell.is-holder {
+      box-shadow: 0 0 0 3px #ffd34d, 0 3px 0 rgba(73, 45, 20, 0.4);
+    }
+    .seat-cell.relay-candidate {
+      cursor: pointer;
+      border-color: #2b8a57;
+      box-shadow: 0 0 0 3px rgba(62, 168, 107, 0.55), 0 3px 0 rgba(31, 109, 61, 0.35);
+      animation: seatPulse 0.9s infinite ease-in-out;
+    }
+    .seat-cell.relay-in-path {
+      border-color: #2f75c9;
+      box-shadow: 0 0 0 2.5px rgba(84, 152, 235, 0.55), 0 3px 0 rgba(32, 74, 128, 0.35);
+    }
+    .seat-cell.reaching {
+      border-color: #e67e22;
+      box-shadow: 0 0 0 3px rgba(255, 185, 70, 0.8), 0 3px 0 rgba(168, 86, 0, 0.4);
+      transform: scale(1.04);
+    }
+
+    @keyframes seatPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(62, 168, 107, 0.55), 0 3px 0 rgba(31, 109, 61, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(62, 168, 107, 0.85), 0 3px 0 rgba(31, 109, 61, 0.35); }
+    }
+
+    .seat-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--outline);
+      background: #fffef8;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .seat-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .seat-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: #3d281a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .seat-tag {
+      font-size: 9px;
+      font-weight: 800;
+      color: #6b4933;
+      white-space: nowrap;
+    }
+    .seat-empty-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(107, 67, 32, 0.55);
+    }
+
+    .seat-badge {
+      position: absolute;
+      top: -8px;
+      right: -4px;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+      border: 1.5px solid var(--outline);
+      background: #fffef8;
+      color: var(--ink);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .seat-badge.target { background: #ff5c8a; color: #fff; border-color: #8c1e3f; }
+    .seat-badge.player { background: #ffcf4d; color: #5b3200; }
+    .seat-badge.risk { background: #ffe1de; color: #c9352b; border-color: #c9352b; }
+    .seat-badge.reach { background: #fff3b0; color: #a85600; animation: bounceTag 0.5s infinite alternate; }
+
+    @keyframes bounceTag {
+      from { transform: translateY(0); }
+      to { transform: translateY(-3px); }
+    }
+
+    .seat-bubble {
+      position: absolute;
+      bottom: calc(100% + 2px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fffef8;
+      border: 2px solid var(--outline);
+      border-radius: 10px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+      z-index: 25;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      box-shadow: 0 2px 0 rgba(91, 67, 56, 0.22);
+    }
+    .seat-bubble.show { opacity: 1; }
+
+    /* SVG 軌道與方向箭頭層 */
+    .map-overlay-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    /* 飛行中的紙條 */
+    .flying-note {
+      position: absolute;
+      width: 26px;
+      height: 22px;
+      margin-left: -13px;
+      margin-top: -11px;
+      background: #fffef5;
+      border: 2px solid #5b4338;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      box-shadow: 0 4px 8px rgba(73, 55, 48, 0.35);
+      z-index: 18;
+      pointer-events: none;
+      opacity: 0;
+      transition: left 0.42s cubic-bezier(0.22, 0.78, 0.36, 1), top 0.42s cubic-bezier(0.22, 0.78, 0.36, 1), opacity 0.12s ease;
+    }
+    .flying-note.show { opacity: 1; }
+
+    /* 掉在走道的紙條按鈕 */
+    .dropped-note-btn {
+      position: absolute;
+      left: 50%;
+      top: 56%;
+      transform: translate(-50%, -50%);
+      z-index: 28;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: #fff3b0;
+      border: 3px solid #d9483b;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      color: #a11c14;
+      box-shadow: 0 4px 0 #8c1a13, 0 0 14px rgba(226, 74, 66, 0.55);
+      cursor: pointer;
+      animation: dropFlash 0.65s infinite alternate;
+      touch-action: manipulation;
+    }
+    .dropped-note-btn.show { display: inline-flex; }
+    .dropped-note-btn.picking {
+      background: #dff7e6;
+      border-color: #2b8a57;
+      color: #1f6d3d;
+      animation: none;
+    }
+    @keyframes dropFlash {
+      from { box-shadow: 0 4px 0 #8c1a13, 0 0 8px rgba(226, 74, 66, 0.45); }
+      to { box-shadow: 0 4px 0 #8c1a13, 0 0 20px rgba(226, 74, 66, 0.9); }
+    }
+
+    /* ===== 下段：古早戀愛遊戲對話框 ＋ 手寫紙條 ＋ 操作區 ===== */
+    .vn-dock {
+      flex: 1;
+      min-height: 0;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 5px 8px 6px;
+      background: linear-gradient(180deg, rgba(255, 249, 235, 0.92) 0%, #fff9eb 18%);
+      border-top: 3px solid var(--outline);
+      position: relative;
+    }
+
+    /* 藏紙條時的覆蓋提示 */
+    .hide-curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(44, 91, 67, 0.92);
+      color: #fdfaf0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .hide-curtain.show { display: flex; }
+    .hide-curtain-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .hide-curtain-sub {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .vn-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .vn-portrait-wrap {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+    }
+    .vn-portrait {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 2.5px solid var(--outline);
+      background: #fffef8;
+      object-fit: cover;
+      transition: transform 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
+    }
+    .vn-portrait-wrap.expr-blush .vn-portrait { border-color: #e85a8a; filter: saturate(1.15); transform: scale(1.04); }
+    .vn-portrait-wrap.expr-happy .vn-portrait { border-color: #f0a429; transform: translateY(-2px); }
+    .vn-portrait-wrap.expr-shock .vn-portrait { border-color: #d9483b; transform: scale(1.06); }
+    .vn-portrait-wrap.expr-angry .vn-portrait { border-color: #c9352b; filter: contrast(1.08); }
+    .vn-portrait-wrap.expr-smug  .vn-portrait { border-color: #5b6bd9; }
+
+    .vn-expr-badge {
+      position: absolute;
+      bottom: -4px;
+      right: -5px;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: #fffef8;
+      border: 2px solid var(--outline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .vn-speaker-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .vn-speaker-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vn-speaker-name {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .vn-round-chip {
+      font-size: 10.5px;
+      font-weight: 900;
+      background: #fff1be;
+      border: 1.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 1px 7px;
+      color: #6b4933;
+    }
+    .vn-status-line {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    #btnHide {
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-height: 40px;
+    }
+
+    /* 手寫紙條區 */
+    .note-paper {
+      position: relative;
+      background-color: #fffdf4;
+      background-image:
+        linear-gradient(to right, transparent 16px, rgba(244, 190, 181, 0.55) 16px, rgba(244, 190, 181, 0.55) 17.5px, transparent 17.5px),
+        repeating-linear-gradient(to bottom, transparent 0px, transparent 21px, rgba(212, 218, 206, 0.7) 21px, rgba(212, 218, 206, 0.7) 22px);
+      border: 2.5px solid var(--outline);
+      border-radius: 12px;
+      padding: 7px 10px 7px 22px;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.16);
+      min-height: 54px;
+      max-height: 76px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .note-paper-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      color: #8c5a2b;
+      background: #fff1be;
+      border: 1px solid #c99d63;
+      border-radius: 6px;
+      padding: 0 5px;
+      margin-right: 4px;
+      vertical-align: 1px;
+    }
+    .note-paper-text {
+      font-family: "Kaiti TC", "DFKai-SB", "BiauKai", "LXGW WenKai TC", "STKaiti", "Noto Serif TC", cursive, serif;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.48;
+      color: #3a2b24;
+    }
+
+    /* 互動操作區 */
+    .vn-actions {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* 古早戀愛遊戲選項按鈕 */
+    .choice-btn {
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: 7px 11px;
+      border-radius: 13px;
+      border: 2.5px solid var(--outline);
+      background: linear-gradient(180deg, #fffef9 0%, #fff3d6 100%);
+      box-shadow: 0 3px 0 var(--outline);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.08s ease, background 0.12s ease;
+      touch-action: manipulation;
+    }
+    .choice-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--outline);
+    }
+    .choice-btn:hover {
+      background: linear-gradient(180deg, #fffef9 0%, #ffe6a8 100%);
+    }
+    .choice-index {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffcf4d;
+      border: 2px solid var(--outline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .choice-body {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.25;
+    }
+    .choice-sub {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 傳遞控制條（時機條／力道條） */
+    .pass-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pass-hint {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #5b4338;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .gauge-track {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      border: 2.5px solid var(--outline);
+      background: #f2e8d5;
+      overflow: hidden;
+    }
+    .gauge-sweet {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(62, 168, 107, 0.42);
+      border-left: 2px dashed #1f6d3d;
+      border-right: 2px dashed #1f6d3d;
+    }
+    .gauge-marker {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 10px;
+      margin-left: -5px;
+      border-radius: 4px;
+      background: #d9483b;
+      border: 2px solid #fffef8;
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.35);
+    }
+    .pass-row-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .pass-action-btn {
+      width: 100%;
+      min-height: 44px;
+      font-size: 14px;
+      padding: 8px 12px;
+    }
+
+    /* 開局選目標 Modal */
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin: 8px 0 10px;
+    }
+    .target-card {
+      background: var(--paper-card);
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.18);
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+      touch-action: manipulation;
+    }
+    .target-card.selected {
+      background: #fff1be;
+      border-color: #d9483b;
+      box-shadow: 0 0 0 2px rgba(217, 72, 59, 0.3), 0 3px 0 #a1291f;
+      transform: translateY(-2px);
+    }
+    .target-card img {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2px solid var(--outline);
+      object-fit: cover;
+      background: #fff;
+    }
+    .target-card-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .target-card-role {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .target-card-hearts {
+      font-size: 10px;
+      color: #e24a42;
+      min-height: 13px;
+    }
+
+    .setup-tip {
+      background: #fff7d6;
+      border: 2px dashed #b88c4a;
+      border-radius: 12px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #5b4338;
+      line-height: 1.38;
+      text-align: left;
+      margin-bottom: 10px;
+    }
+
+    .ending-tag-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--outline);
+      background: #ffe3e9;
+      color: #a8244a;
+      font-size: 12px;
+      font-weight: 900;
+      margin: 2px 0 4px;
+    }
+
+    /* 桌機版較高空間微調 */
+    @media (min-height: 760px) {
+      .teacher-stage-top { flex-basis: 168px; }
+      .teacher-stage-top .teacher-sprite { height: 120px !important; }
+      .seat-map-wrap { flex-basis: 222px; }
+      .note-paper { max-height: 90px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell game-shell">
+    <!-- Top HUD -->
+    <div class="hud-bar">
+      <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
+      <div class="hud-pill">⏱ <span id="hudTimer">120s</span></div>
+      <div class="hud-pill" id="hudRoundPill">💌 1/3</div>
+      <div class="hud-meters">
+        <div class="meter-box">
+          <div class="meter-label"><span>聲音</span></div>
+          <div class="meter-track"><div class="meter-fill noise" id="meterNoise"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label"><span>警戒</span></div>
+          <div class="meter-track"><div class="meter-fill suspicion" id="meterSusp"></div></div>
+        </div>
+      </div>
+      <button class="hud-icon-btn" id="btnSound" title="音效">🔊</button>
+    </div>
+
+    <!-- Classroom Stage -->
+    <main class="classroom-stage" id="classroomStage">
+      <img class="classroom-bg" src="assets/classroom/classroom_bg.webp" alt="教室背景">
+      <div class="danger-vignette" id="dangerVignette"></div>
+
+      <!-- Alert / Event Banner -->
+      <div class="event-banner" id="eventBanner">💌 準備傳紙條！</div>
+
+      <!-- Top Teacher Stage (dedicated upper band above seat map) -->
+      <div class="teacher-stage-top">
+        <div class="teacher-layer" id="teacherLayer">
+          <div class="teacher-eye-badge safe" id="teacherEyeBadge"><span>😌</span><span>閉眼・安全</span></div>
+          <img class="teacher-sprite writing" id="teacherSprite" src="assets/characters/teacher_back.webp" alt="班導師">
+          <div class="teacher-speech" id="teacherSpeech">「翻開課本第 42 頁…」</div>
+        </div>
+      </div>
+
+      <!-- Middle Top-Down Seat Map -->
+      <section class="seat-map-wrap" id="seatMapWrap" aria-label="教室俯視座位圖">
+        <div class="seat-map-podium-tag">▲ 講台方向 ▲</div>
+        <div class="seat-grid" id="seatGrid"></div>
+        <svg class="map-overlay-svg" id="mapOverlaySvg" viewBox="0 0 340 200" preserveAspectRatio="none"></svg>
+        <div class="flying-note" id="flyingNote">💌</div>
+        <button type="button" class="dropped-note-btn" id="btnDroppedNote">
+          <span>💌</span><span id="droppedNoteText">紙條掉走道了！點我撿回</span>
+        </button>
+      </section>
+
+      <!-- Bottom Dating-Sim Note & Control Dock -->
+      <section class="vn-dock" id="vnDock" aria-label="紙條與對話區">
+        <div class="hide-curtain" id="hideCurtain">
+          <div class="hide-curtain-title">🙈 紙條藏進課本底下了！</div>
+          <div class="hide-curtain-sub">裝作認真抄筆記中…等老師轉回黑板再拿出來</div>
+          <button type="button" class="btn btn-primary" id="btnUnhide">📖 拿出紙條繼續</button>
+        </div>
+
+        <div class="vn-header">
+          <div class="vn-portrait-wrap" id="vnPortraitWrap">
+            <img class="vn-portrait" id="vnPortrait" src="assets/characters/clown.webp" alt="對象頭像">
+            <div class="vn-expr-badge" id="vnExprBadge">🙂</div>
+          </div>
+          <div class="vn-speaker-info">
+            <div class="vn-speaker-row">
+              <span class="vn-speaker-name" id="vnSpeakerName">搞笑王</span>
+              <span class="vn-round-chip" id="vnRoundChip">第 1/3 輪</span>
+            </div>
+            <div class="vn-status-line" id="vnStatusLine">選一張開場紙條傳出去吧！</div>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnHide">🙈 藏紙條</button>
+        </div>
+
+        <div class="note-paper" id="notePaper">
+          <span class="note-paper-tag" id="notePaperTag">紙條</span>
+          <span class="note-paper-text" id="notePaperText">選一張你想寫的開場紙條吧！</span>
+        </div>
+
+        <div class="vn-actions" id="vnActions"></div>
+      </section>
+    </main>
+
+    <!-- Setup Modal: Pick Target -->
+    <div class="modal-backdrop" id="setupModal">
+      <div class="modal-card" style="padding:14px 14px 14px;">
+        <div style="font-size:11px;font-weight:900;color:#8c5a2b;letter-spacing:1px;">第五節課・古早戀愛傳紙條</div>
+        <h2 class="modal-title" style="margin:2px 0 4px;font-size:20px;">💌 要傳紙條給誰？</h2>
+        <p class="modal-sub" style="margin:0 0 4px;font-size:12px;">每局座位隨機排列，來回傳完 3 輪紙條看結局！</p>
+        <div class="target-grid" id="targetGrid"></div>
+        <div class="setup-tip">
+          ✋ <b>相鄰座位</b>：對方伸手時抓準時機遞過去（安靜）<br>
+          🎯 <b>遠距離</b>：選「直接丟」（定方向→定力道）或「同學接力」<br>
+          🙈 <b>老師回頭</b>：按「藏紙條」或空白鍵；掉走道記得快撿！
+        </div>
+        <button type="button" class="btn btn-primary" id="btnStartGame" style="width:100%;">💌 開始傳紙條</button>
+      </div>
+    </div>
+
+    <!-- Result / Punish Modal (managed by ClassroomEngine) -->
+    <div class="modal-backdrop hidden" id="resultModal">
+      <div class="modal-card" id="resultCard"></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="classroom.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const { CAST, Save, SFX, BGM } = window.Sneaky;
+
+    /* =========================================================================
+     * 完整三層分支對話腳本資料（6 位同學 × 2 張開場 × 2 層選項 = 48 種結局）
+     * 可直接在此物件修改台詞；同步版本見 source/game05_script.md
+     * ========================================================================= */
+    const DIALOGUE_TREE = {
+  "clown": {
+    "name": "搞笑王",
+    "role": "鄰座搗蛋鬼",
+    "voice": "幽默無厘頭、冷笑話連發、滿腦子漫才魂",
+    "openers": [
+      {
+        "id": "clown_o1",
+        "label": "紙錢冷笑話",
+        "playerNote": "你知道賣什麼東西不會有負評嗎？賣紙錢，因為用的人都在陰間無法上網。",
+        "reply": "這段子不錯，我們一起去說漫才吧",
+        "replyExpr": "happy",
+        "choices": [
+          {
+            "id": "clown_o1_c1",
+            "label": "要",
+            "playerNote": "要！我早就覺得我們兩個很有喜劇默契了。",
+            "reply": "那組合名就叫「上課偷講話」！",
+            "replyExpr": "smug",
+            "choices": [
+              {
+                "id": "clown_o1_c1_e1",
+                "label": "我負責吐槽",
+                "playerNote": "我負責吐槽，你負責把全場氣氛搞瘋！",
+                "reply": "太好了！那我負責裝傻，放學先去福利社買兩瓶麥香當慶功酒，首演就訂在明天朝會！",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 12,
+                "qualityScore": 95
+              },
+              {
+                "id": "clown_o1_c1_e2",
+                "label": "我負責裝傻",
+                "playerNote": "我負責裝傻，吐槽就交給你啦！",
+                "reply": "等等，兩個都想裝傻的話誰來吐槽？！算了，全場看我們兩個一起放空也算前衛喜劇！",
+                "replyExpr": "shock",
+                "outcomeTag": "笑到岔氣",
+                "affinityDelta": 10,
+                "qualityScore": 90
+              }
+            ]
+          },
+          {
+            "id": "clown_o1_c2",
+            "label": "不要",
+            "playerNote": "不要啦，我上台一定會笑場忘詞。",
+            "reply": "你傷了一個藝人的心……",
+            "replyExpr": "shock",
+            "choices": [
+              {
+                "id": "clown_o1_c2_e1",
+                "label": "騙你的啦，我們搭檔",
+                "playerNote": "騙你的啦，我們搭檔！不准哭喔。",
+                "reply": "耶！！我就知道你逃不出我的冷笑話宇宙！下課馬上對稿，不許落跑喔！",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 9,
+                "qualityScore": 86
+              },
+              {
+                "id": "clown_o1_c2_e2",
+                "label": "先把作業借我抄再說",
+                "playerNote": "先把數學作業借我抄，我就考慮當你搭檔。",
+                "reply": "成交！數學作業給你，但你要陪我練完三個諧音梗，這買賣很划算吧？",
+                "replyExpr": "smug",
+                "outcomeTag": "普通",
+                "affinityDelta": 4,
+                "qualityScore": 70
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "clown_o2",
+        "label": "誇他模仿班導",
+        "playerNote": "你剛剛模仿班導推眼鏡太像了，我差點把嘴裡的口水噴出來。",
+        "reply": "噓！我還有準備進階版——班導發現有人睡覺的慢動作回頭，要看嗎？",
+        "replyExpr": "smug",
+        "choices": [
+          {
+            "id": "clown_o2_c1",
+            "label": "快演，我掩護你",
+            "playerNote": "快演！我幫你把風，有動靜就敲桌子。",
+            "reply": "好，我數到三轉頭瞪天花板，你負責假裝咳嗽幫我配音！",
+            "replyExpr": "happy",
+            "choices": [
+              {
+                "id": "clown_o2_c1_e1",
+                "label": "咳得超級浮誇",
+                "playerNote": "（假裝清喉嚨配音，效果十足）",
+                "reply": "哈哈哈哈後排全部憋笑到肩膀在抖！班導還以為冷氣壞了，我們根本最佳拍檔！",
+                "replyExpr": "happy",
+                "outcomeTag": "全班爆笑",
+                "affinityDelta": 11,
+                "qualityScore": 92
+              },
+              {
+                "id": "clown_o2_c1_e2",
+                "label": "臨陣退縮裝認真",
+                "playerNote": "對不起我剛突然低頭假裝抄筆記，沒配到音……",
+                "reply": "喂！放生隊友太過分了吧！剛剛我一個人對著天花板翻白眼超像中邪欸！",
+                "replyExpr": "angry",
+                "outcomeTag": "被打槍",
+                "affinityDelta": 2,
+                "qualityScore": 55
+              }
+            ]
+          },
+          {
+            "id": "clown_o2_c2",
+            "label": "別演了，老師快回頭了",
+            "playerNote": "別鬧了，班導剛才粉筆停下來了，快收斂一點！",
+            "reply": "哇，平時都是我鬧你，今天換你罩我？有點感動欸。",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "clown_o2_c2_e1",
+                "label": "怕你被罰站我會無聊",
+                "playerNote": "因為你被叫出去罰站的話，這堂課就太無聊了。",
+                "reply": "……喂，你突然講這麼帥的話，我接不到梗啦！算你贏，下課請你吃科學麵！",
+                "replyExpr": "blush",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 12,
+                "qualityScore": 94
+              },
+              {
+                "id": "clown_o2_c2_e2",
+                "label": "只是不想連坐提水桶",
+                "playerNote": "別想太多，我只是不想跟你一起去走廊提水桶。",
+                "reply": "切，還以為你良心發現了！不過有你當哨兵，明天我可以挑戰更大膽的模仿秀了！",
+                "replyExpr": "smug",
+                "outcomeTag": "普通",
+                "affinityDelta": 5,
+                "qualityScore": 74
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "nanshen": {
+    "name": "男神",
+    "role": "籃球隊",
+    "voice": "高冷傲嬌、表面淡定、內心在意、偶爾直球反殺",
+    "openers": [
+      {
+        "id": "nanshen_o1",
+        "label": "誇他三分球超帥",
+        "playerNote": "昨天放學看你練三分球，最後那顆壓哨進球超帥的。",
+        "reply": "……你昨天留在球場看？我以為大家早就走光了。",
+        "replyExpr": "blush",
+        "choices": [
+          {
+            "id": "nanshen_o1_c1",
+            "label": "特地留下來看你的",
+            "playerNote": "我是特地留下來看你練球的喔。",
+            "reply": "（字跡突然有點歪）……少講這種讓人分心的話。那你明天還來嗎？",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "nanshen_o1_c1_e1",
+                "label": "去啊，幫你帶運動飲料",
+                "playerNote": "去啊！明天幫你帶冰的運動飲料過去。",
+                "reply": "嗯，我喜歡藍色的那瓶。……算了，兩瓶吧，另一瓶給你，一起喝。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 14,
+                "qualityScore": 98
+              },
+              {
+                "id": "nanshen_o1_c1_e2",
+                "label": "看你今天表現再決定",
+                "playerNote": "看你今天練習賽表現怎麼樣，我再決定要不要去。",
+                "reply": "哼，那你最好把眼睛睜大點，今天每進一球都算你的。",
+                "replyExpr": "smug",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 10,
+                "qualityScore": 90
+              }
+            ]
+          },
+          {
+            "id": "nanshen_o1_c2",
+            "label": "剛好路過瞄一眼啦",
+            "playerNote": "沒有啦，剛好路過操場順便瞄一眼而已。",
+            "reply": "喔，順便啊。那你順便瞄的時間還真久，我都投完五十顆了。",
+            "replyExpr": "smug",
+            "choices": [
+              {
+                "id": "nanshen_o1_c2_e1",
+                "label": "其實超想幫你加油",
+                "playerNote": "被發現了……其實我超想幫你加油的啦。",
+                "reply": "……下次直接喊出來就好，躲在鐵網外面很像可疑人物。不過，謝啦。",
+                "replyExpr": "blush",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 11,
+                "qualityScore": 91
+              },
+              {
+                "id": "nanshen_o1_c2_e2",
+                "label": "在等雞排攤開門",
+                "playerNote": "我是因為在等校門口的雞排攤開門才站在那裡的！",
+                "reply": "……行吧，原來我比不過一塊雞排。那你下課自己去排隊，我不管你了。",
+                "replyExpr": "angry",
+                "outcomeTag": "被打槍",
+                "affinityDelta": 1,
+                "qualityScore": 52
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "nanshen_o2",
+        "label": "借看數學筆記",
+        "playerNote": "這題數學黑板反光我看不清楚，借我看一下你的筆記可以嗎？",
+        "reply": "你字寫這麼小，是怕老師看到還是怕我看到？下課整本借你。",
+        "replyExpr": "normal",
+        "choices": [
+          {
+            "id": "nanshen_o2_c1",
+            "label": "順便教我一下好不好",
+            "playerNote": "只借筆記我怕還是看不懂，順便教我一下好不好？",
+            "reply": "我不太會教人，頂多坐你旁邊一題一題算給你看。",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "nanshen_o2_c1_e1",
+                "label": "放學去圖書館，請你珍奶",
+                "playerNote": "那放學去圖書館！我請你喝珍奶當學費。",
+                "reply": "半糖微冰，珍珠不要太多。……聽好了，只准認真算題，不准一直盯著我看。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 13,
+                "qualityScore": 96
+              },
+              {
+                "id": "nanshen_o2_c1_e2",
+                "label": "太好了，數學有救了",
+                "playerNote": "太好了！有你坐旁邊算，我這次段考一定有救了！",
+                "reply": "別高興得太早，錯一題就要多抄一次公式。……不過有問題隨時傳紙條也行。",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 8,
+                "qualityScore": 84
+              }
+            ]
+          },
+          {
+            "id": "nanshen_o2_c2",
+            "label": "你字超好看很療癒",
+            "playerNote": "你的字寫得超好看，抄起來一定很療癒。",
+            "reply": "……第一次有人這樣誇我的字。你平常上課都在觀察這些嗎？",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "nanshen_o2_c2_e1",
+                "label": "不只字，你轉筆也很帥",
+                "playerNote": "不只字啊，你思考時轉筆的樣子也很帥。",
+                "reply": "咳……別在紙條上寫這種東西，萬一掉在走道上我還要不要做人啊。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 12,
+                "qualityScore": 94
+              },
+              {
+                "id": "nanshen_o2_c2_e2",
+                "label": "因為老師字看不懂",
+                "playerNote": "因為老師黑板上的板書我真的完全看不懂啦。",
+                "reply": "這倒是實話。下課來拿筆記吧，別再上課分心寫紙條了。",
+                "replyExpr": "normal",
+                "outcomeTag": "普通",
+                "affinityDelta": 4,
+                "qualityScore": 68
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "nushen": {
+    "name": "女神",
+    "role": "班上人氣王",
+    "voice": "溫柔甜美、常與姊妹團互動、遇到真心會害羞臉紅",
+    "openers": [
+      {
+        "id": "nushen_o1",
+        "label": "誇她新髮夾可愛",
+        "playerNote": "你今天換的新髮夾超可愛的，整排座位都在發光耶。",
+        "reply": "真的嗎～你居然注意到了！姊妹們剛才都沒發現耶♡",
+        "replyExpr": "happy",
+        "choices": [
+          {
+            "id": "nushen_o1_c1",
+            "label": "因為一直偷偷看你",
+            "playerNote": "因為我上課一直偷偷在看你呀。",
+            "reply": "欸？！你這樣寫人家會臉紅啦！姊妹在旁邊一直問我在笑什麼～",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "nushen_o1_c1_e1",
+                "label": "說這是我們的秘密",
+                "playerNote": "跟她們說這是只屬於我跟你的秘密！",
+                "reply": "討厭啦♡那下課我們兩個偷偷去合作社買草莓牛奶，不帶她們喔！",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 14,
+                "qualityScore": 98
+              },
+              {
+                "id": "nushen_o1_c1_e2",
+                "label": "快說是老師講冷笑話",
+                "playerNote": "快說是老師剛剛講的冷笑話戳中你笑點！",
+                "reply": "哈哈哈我剛那樣講，姊妹還以為我發燒了！不過謝謝你，今天心情超好的～",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 9,
+                "qualityScore": 87
+              }
+            ]
+          },
+          {
+            "id": "nushen_o1_c2",
+            "label": "下次一起逛文具店？",
+            "playerNote": "下次要不要一起去逛文具店，順便挑新的髮夾和貼紙？",
+            "reply": "好呀！巷口那家新開的文具店有超多可愛貼紙，週末有空嗎？",
+            "replyExpr": "happy",
+            "choices": [
+              {
+                "id": "nushen_o1_c2_e1",
+                "label": "隨時為你保留時間",
+                "playerNote": "只要是你約的，我週末隨時都為你保留時間。",
+                "reply": "哇～好紳士喔♡那就說定了，星期六下午兩點校門口見，不准遲到喔！",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 12,
+                "qualityScore": 95
+              },
+              {
+                "id": "nushen_o1_c2_e2",
+                "label": "順便買參考書剛剛好",
+                "playerNote": "我剛好也要去買段考參考書，順路一起逛剛剛好。",
+                "reply": "噗，真有你的風格～那我順便幫你挑個好看的筆袋吧！",
+                "replyExpr": "happy",
+                "outcomeTag": "普通",
+                "affinityDelta": 5,
+                "qualityScore": 73
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "nushen_o2",
+        "label": "問校門口泡芙口味",
+        "playerNote": "聽說你很會挑甜點，校門口那家新開的泡芙推哪個口味？",
+        "reply": "內行喔！卡士達跟抹茶都超讚，但下午四點就賣光了～",
+        "replyExpr": "happy",
+        "choices": [
+          {
+            "id": "nushen_o2_c1",
+            "label": "放學一起衝去搶吧",
+            "playerNote": "那我們放學一起衝去搶最後兩顆吧！",
+            "reply": "聽起來像秘密作戰耶！好啊，下課鐘一響我們就從後門溜出去！",
+            "replyExpr": "happy",
+            "choices": [
+              {
+                "id": "nushen_o2_c1_e1",
+                "label": "我衝刺排隊你美美登場",
+                "playerNote": "我負責衝刺排隊，你負責美美登場就好。",
+                "reply": "哈哈這分工我給滿分♡買到後我們一人一半，交換口味吃好不好？",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 13,
+                "qualityScore": 96
+              },
+              {
+                "id": "nushen_o2_c1_e2",
+                "label": "沒買到就請你吃冰",
+                "playerNote": "萬一賣光沒搶到的話，我請你去轉角吃霜淇淋！",
+                "reply": "那我偷偷祈禱泡芙賣光好了～開玩笑的啦，跟你去哪裡吃都很開心♡",
+                "replyExpr": "blush",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 10,
+                "qualityScore": 90
+              }
+            ]
+          },
+          {
+            "id": "nushen_o2_c2",
+            "label": "其實想買來請你吃",
+            "playerNote": "其實是我明天想買來請你吃的啦。",
+            "reply": "欸？怎麼突然要請我？該不會是有事想求我幫忙吧～",
+            "replyExpr": "smug",
+            "choices": [
+              {
+                "id": "nushen_o2_c2_e1",
+                "label": "想求你放學陪我走一段",
+                "playerNote": "嗯，想求你放學陪我一起走一段路回家。",
+                "reply": "……（畫了一顆小愛心）不用泡芙我也願意啦。但有泡芙會更開心喔♡",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 12,
+                "qualityScore": 95
+              },
+              {
+                "id": "nushen_o2_c2_e2",
+                "label": "打聽姊妹團最近八卦",
+                "playerNote": "其實我想打聽一下你們姊妹團最近都在聊什麼八卦！",
+                "reply": "哼，原來是來打聽情報的！姊妹們聽完說罰你請全組喝飲料才告訴你～",
+                "replyExpr": "angry",
+                "outcomeTag": "被打槍",
+                "affinityDelta": 1,
+                "qualityScore": 54
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "badminton": {
+    "name": "羽球社長",
+    "role": "熱血招社員",
+    "voice": "熱血爆棚、三句不離羽球社、爽朗直率又重義氣",
+    "openers": [
+      {
+        "id": "badminton_o1",
+        "label": "誇他撿筆像救球",
+        "playerNote": "剛剛看你撿掉在地上的筆，那個跨步救球姿勢也太標準了吧！",
+        "reply": "哈哈哈哈被你看出來了！那就是傳說中的「網前撲球步法」！有興趣來羽球社嗎？！",
+        "replyExpr": "happy",
+        "choices": [
+          {
+            "id": "badminton_o1_c1",
+            "label": "社長一對一教我就去",
+            "playerNote": "如果社長親自一對一特訓我，我就去社辦報到！",
+            "reply": "喔喔喔！一對一特訓嗎？！沒問題，我連備用球拍都幫你準備好了！",
+            "replyExpr": "happy",
+            "choices": [
+              {
+                "id": "badminton_o1_c1_e1",
+                "label": "放學體育館見別手軟",
+                "playerNote": "那放學體育館見，社長可別手下留情喔！",
+                "reply": "太燃了！！這才是我要的熱血搭檔！今天一定讓你愛上殺球的快感！",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 13,
+                "qualityScore": 96
+              },
+              {
+                "id": "badminton_o1_c1_e2",
+                "label": "但我五分鐘就要喝水",
+                "playerNote": "先說好我體力超差，打五分鐘就要坐下來喝水喔。",
+                "reply": "沒關係！我幫你扛整箱運動飲料，打五分鐘休息十分鐘我們聊天也超讚！",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 10,
+                "qualityScore": 90
+              }
+            ]
+          },
+          {
+            "id": "badminton_o1_c2",
+            "label": "覺得你差點撞講台好笑",
+            "playerNote": "沒有啦，我只是覺得你剛才差點煞不住撞到講台很好笑。",
+            "reply": "喂！那是戰術性急煞好不好！你的動態視力這麼好，根本天生打雙打的料！",
+            "replyExpr": "smug",
+            "choices": [
+              {
+                "id": "badminton_o1_c2_e1",
+                "label": "好啦去體驗一次總行吧",
+                "playerNote": "服了你了，我去社團體驗一次總行了吧？",
+                "reply": "耶斯！！只要踏進體育館一步，你就會被羽球的靈魂俘虜的！放學等我！",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 9,
+                "qualityScore": 86
+              },
+              {
+                "id": "badminton_o1_c2_e2",
+                "label": "比較適合當觀眾加油",
+                "playerNote": "我還是比較適合坐在場邊當觀眾幫你喊加油啦。",
+                "reply": "哈哈也行！場邊有你喊加油的話，我殺球威力直接加倍！說好了喔！",
+                "replyExpr": "happy",
+                "outcomeTag": "普通",
+                "affinityDelta": 5,
+                "qualityScore": 74
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "badminton_o2",
+        "label": "提醒他書包露出球桶",
+        "playerNote": "社長，你書包拉鍊沒拉，裡面露出一整桶羽毛球耶！",
+        "reply": "糟了！那是我的秘密武器「比賽級鵝毛球」！謝啦，差點被風紀沒收！",
+        "replyExpr": "shock",
+        "choices": [
+          {
+            "id": "badminton_o2_c1",
+            "label": "先幫你藏在我抽屜？",
+            "playerNote": "要不要先塞到我抽屜幫你掩護一下？",
+            "reply": "講義氣！！你這份掩護簡直是神級後衛！下課我該怎麼報答你？",
+            "replyExpr": "happy",
+            "choices": [
+              {
+                "id": "badminton_o2_c1_e1",
+                "label": "校際賽留第一排給我",
+                "playerNote": "下次校際賽幫我留第一排的位置看你比賽！",
+                "reply": "沒問題！我直接幫你留教練席旁邊的 VIP 位，贏了第一個跟你擊掌！",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 13,
+                "qualityScore": 95
+              },
+              {
+                "id": "badminton_o2_c1_e2",
+                "label": "請我吃福利社大肉包",
+                "playerNote": "下課請我吃福利社的大肉包就扯平啦！",
+                "reply": "小意思！兩顆都沒問題，吃飽了剛好有力氣跟我去球場揮拍！",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 9,
+                "qualityScore": 85
+              }
+            ]
+          },
+          {
+            "id": "badminton_o2_c2",
+            "label": "要在教室開打嗎？",
+            "playerNote": "上課帶一整桶球，該不會打算在教室裡開打吧？",
+            "reply": "被發現了嗎？開玩笑的啦，是放學要跟隔壁班友誼賽，我現在熱血到坐不住！",
+            "replyExpr": "smug",
+            "choices": [
+              {
+                "id": "badminton_o2_c2_e1",
+                "label": "放學去幫你當裁判加油",
+                "playerNote": "那放學我去體育館幫你們當裁判兼加油團！",
+                "reply": "太棒了！有你當裁判，我今天絕對拿出百分之兩百的實力，讓你見識最強殺球！",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 11,
+                "qualityScore": 91
+              },
+              {
+                "id": "badminton_o2_c2_e2",
+                "label": "冷靜點我桌子在晃了",
+                "playerNote": "你先冷靜一點，你抖腳震動到我桌子都在晃了！",
+                "reply": "抱歉抱歉！熱血不小心外漏了！我深呼吸……呼……下課再找你聊！",
+                "replyExpr": "shock",
+                "outcomeTag": "普通",
+                "affinityDelta": 4,
+                "qualityScore": 70
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "xueba": {
+    "name": "學霸",
+    "role": "全班第一名",
+    "voice": "文藝書卷氣、講邏輯愛改錯字、其實溫柔又容易害羞",
+    "openers": [
+      {
+        "id": "xueba_o1",
+        "label": "誇他筆記像印刷體",
+        "playerNote": "這堂課老師講得像催眠曲，你怎麼還能筆記寫得跟印別體一樣？",
+        "reply": "因為專注寫字就不會睡著。順帶一提，你紙條裡的「印刷」寫成「印別」了。",
+        "replyExpr": "normal",
+        "choices": [
+          {
+            "id": "xueba_o1_c1",
+            "label": "連紙條都在幫我訂正",
+            "playerNote": "不愧是全班第一，連傳紙條都在幫我訂正錯字！",
+            "reply": "職業病，抱歉。……不過收到你的紙條，其實比抄黑板有趣多了。",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "xueba_o1_c1_e1",
+                "label": "以後每堂課都寫給你改",
+                "playerNote": "那以後每堂課我都寫一篇小短文給你改喔！",
+                "reply": "……（耳根微紅）可以，但字數不要超過一百字，免得我太期待而沒辦法專心聽課。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 13,
+                "qualityScore": 96
+              },
+              {
+                "id": "xueba_o1_c1_e2",
+                "label": "考前猜題也拜託你了",
+                "playerNote": "既然你這麼細心，考前猜題也順便拜託你了！",
+                "reply": "我就知道你打這個主意。好吧，整理好重點再傳給你，記得自己也要看喔。",
+                "replyExpr": "smug",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 8,
+                "qualityScore": 84
+              }
+            ]
+          },
+          {
+            "id": "xueba_o1_c2",
+            "label": "故意寫錯測試你有沒有看",
+            "playerNote": "我故意寫錯字，測試你有沒有認真看我的紙條啦。",
+            "reply": "喔？這個說詞邏輯上說得通。那我算通過測試了嗎？",
+            "replyExpr": "smug",
+            "choices": [
+              {
+                "id": "xueba_o1_c2_e1",
+                "label": "滿分！放學一起逛書店",
+                "playerNote": "滿分！獎勵是放學我陪你一起去逛書店。",
+                "reply": "這個獎勵很合我意。最近剛好有一本散文集想買，也想聽聽你對它的看法。",
+                "replyExpr": "happy",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 12,
+                "qualityScore": 94
+              },
+              {
+                "id": "xueba_o1_c2_e2",
+                "label": "差一點，少畫一顆愛心",
+                "playerNote": "99 分，差 1 分是因為你的評語少畫了一顆愛心。",
+                "reply": "……你真是的。（在紙條角落用紅筆工整地畫了一顆極小的愛心）這樣合乎標準了嗎？",
+                "replyExpr": "blush",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 10,
+                "qualityScore": 91
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "xueba_o2",
+        "label": "問他在看哪本小說",
+        "playerNote": "你剛剛在桌下看的那本小說封面好漂亮，是在講什麼的故事？",
+        "reply": "是講兩個高中生在圖書館夾紙條互通信件的故事……被你發現我看課外書了。",
+        "replyExpr": "blush",
+        "choices": [
+          {
+            "id": "xueba_o2_c1",
+            "label": "我們現在就在演這本耶",
+            "playerNote": "咦，我們現在不就在演這本小說的劇情嗎？",
+            "reply": "（停筆三秒）……確實有幾分相似。只是小說裡他們沒有隨時要躲班導。",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "xueba_o2_c1_e1",
+                "label": "你願意當我的下一章嗎",
+                "playerNote": "那你願意當我這段故事的下一章嗎？",
+                "reply": "……你的文筆比我想像中危險。好吧，書籤借你，放學後這本書我們一起讀完。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 14,
+                "qualityScore": 98
+              },
+              {
+                "id": "xueba_o2_c1_e2",
+                "label": "我們的是搞笑校園版",
+                "playerNote": "我們的是搞笑校園潛行版，比小說還刺激吧！",
+                "reply": "呵呵，說得也是。跟你在一起的時候，好像連無聊的第五節課都變得很有故事感。",
+                "replyExpr": "happy",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 9,
+                "qualityScore": 87
+              }
+            ]
+          },
+          {
+            "id": "xueba_o2_c2",
+            "label": "看完借我看學霸品味",
+            "playerNote": "看完借我翻翻，我也想見識一下學霸的閱讀品味。",
+            "reply": "好啊，我裡面夾了很多手寫眉批，你看完不要笑我太感性喔。",
+            "replyExpr": "normal",
+            "choices": [
+              {
+                "id": "xueba_o2_c2_e1",
+                "label": "最想看你的手寫眉批",
+                "playerNote": "其實我最想看的就是你寫在上面的手寫眉批。",
+                "reply": "……那我只好把最後一頁寫得特別一點了。下課拿到座位給你，記得保管好。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 12,
+                "qualityScore": 94
+              },
+              {
+                "id": "xueba_o2_c2_e2",
+                "label": "先翻結局看有沒有在一起",
+                "playerNote": "我拿到一定先直接翻最後一頁，看他們有沒有在一起！",
+                "reply": "不行！暴雷是閱讀界最大的罪行！罰你下課先背完這課古文才借你看！",
+                "replyExpr": "angry",
+                "outcomeTag": "被打槍",
+                "affinityDelta": 2,
+                "qualityScore": 56
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "fengji": {
+    "name": "風紀股長",
+    "role": "嚴守紀律",
+    "voice": "外冷內熱、口嫌體正直、隱藏純愛攻略角、私下愛貓又嘴饞炸雞",
+    "openers": [
+      {
+        "id": "fengji_o1",
+        "label": "自首傳紙條求處罰",
+        "playerNote": "風紀大人，我舉報我自己：我現在正在上課傳紙條，請處罰我。",
+        "reply": "……你這是在挑釁風紀股長嗎？我手上的黑名單已經翻到你的名字了喔。",
+        "replyExpr": "angry",
+        "choices": [
+          {
+            "id": "fengji_o1_c1",
+            "label": "處罰是陪你巡堂我自願",
+            "playerNote": "如果處罰是放學陪你巡堂，我自願領罰！",
+            "reply": "誰、誰要你陪啊！……不過西側走廊最近確實有點暗，你硬要跟我也沒辦法。",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "fengji_o1_c1_e1",
+                "label": "順便請你吃校門口炸雞",
+                "playerNote": "那就說定了，巡完順便請你吃校門口那家炸雞！",
+                "reply": "（紅筆差點戳破紙）……少賄賂風紀！但、但如果是放學後……就勉強收下吧，要加胡椒鹽。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 14,
+                "qualityScore": 98
+              },
+              {
+                "id": "fengji_o1_c1_e2",
+                "label": "當你的專屬小跟班",
+                "playerNote": "我會乖乖當你的專屬小跟班，絕不添亂。",
+                "reply": "哼，看在你態度誠懇的份上，這次違規就先記著……不許對別人說我放水喔！",
+                "replyExpr": "blush",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 10,
+                "qualityScore": 90
+              }
+            ]
+          },
+          {
+            "id": "fengji_o1_c2",
+            "label": "看你皺眉想讓你笑一下",
+            "playerNote": "開玩笑的，只是看你皺眉頭很久，想讓你笑一下啦。",
+            "reply": "……我沒有皺眉頭，我是在維護班級秩序。……好啦，剛才確實有點累。",
+            "replyExpr": "normal",
+            "choices": [
+              {
+                "id": "fengji_o1_c2_e1",
+                "label": "辛苦了偶爾也要休息",
+                "playerNote": "辛苦了，風紀大人偶爾也要休息一下嘛。",
+                "reply": "……別在紙條上寫這種讓人沒辦法生氣的話啦。謝謝你，下課一起去吹個風吧。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 13,
+                "qualityScore": 95
+              },
+              {
+                "id": "fengji_o1_c2_e2",
+                "label": "那偷吃零食能不記點嗎",
+                "playerNote": "既然你笑了，那我等等偷吃零食可以不記點嗎？",
+                "reply": "想得美！！立刻把抽屜關好，下課給我罰寫班規三遍！",
+                "replyExpr": "angry",
+                "outcomeTag": "被打槍",
+                "affinityDelta": -2,
+                "qualityScore": 48
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fengji_o2",
+        "label": "誇他課本旁畫的小貓",
+        "playerNote": "我剛剛看到你偷偷在課本旁邊畫了一隻小貓，畫得超可愛！",
+        "reply": "！！你眼睛怎麼這麼尖？！那是……那是我在設計班級海報的草圖，不准說出去！",
+        "replyExpr": "shock",
+        "choices": [
+          {
+            "id": "fengji_o2_c1",
+            "label": "放心，只跟你聊貓",
+            "playerNote": "放心，我嘴巴超緊，只跟你一個人偷偷聊貓。",
+            "reply": "……真的嗎？其實學校後門圍牆那裡有隻橘貓，我放學常偷偷拿飼料去餵牠。",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "fengji_o2_c1_e1",
+                "label": "放學帶我一起去看牠",
+                "playerNote": "今天放學可以帶我一起去看那隻橘貓嗎？",
+                "reply": "……只准你一個人來喔，人太多牠會躲起來。放學後門見，別遲到了。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 14,
+                "qualityScore": 98
+              },
+              {
+                "id": "fengji_o2_c1_e2",
+                "label": "原來風紀私下這麼溫柔",
+                "playerNote": "原來平常這麼嚴格的風紀，私底下其實這麼溫柔啊。",
+                "reply": "別、別亂下結論！我對違反校規的人還是很嚴格的！……唯獨對你好像有點破例。",
+                "replyExpr": "blush",
+                "outcomeTag": "好感大增",
+                "affinityDelta": 11,
+                "qualityScore": 92
+              }
+            ]
+          },
+          {
+            "id": "fengji_o2_c2",
+            "label": "也幫我畫一張頭像吧",
+            "playerNote": "你畫這麼好，也順便幫我畫一張 Q 版頭像吧？",
+            "reply": "上課畫畫違反規定！……但如果是下課的話，我可以考慮幫你畫在便條紙上。",
+            "replyExpr": "blush",
+            "choices": [
+              {
+                "id": "fengji_o2_c2_e1",
+                "label": "我要夾課本當護身符",
+                "playerNote": "太棒了，我要把它夾在課本裡當專屬護身符！",
+                "reply": "護身符什麼的太誇張了啦……不過被你這麼重視，我會認真畫的。",
+                "replyExpr": "blush",
+                "outcomeTag": "心動爆表",
+                "affinityDelta": 12,
+                "qualityScore": 94
+              },
+              {
+                "id": "fengji_o2_c2_e2",
+                "label": "順便幫我塗掉遲到紀錄",
+                "playerNote": "那畫完順便幫我把早自習的遲到紀錄塗掉好不好？",
+                "reply": "休想！公私分明是我的原則！頭像沒了，多記一次警告！",
+                "replyExpr": "angry",
+                "outcomeTag": "被打槍",
+                "affinityDelta": -1,
+                "qualityScore": 50
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+};
+
+    const EXPR_EMOJI = {
+      normal: '🙂',
+      happy: '😄',
+      blush: '😳',
+      shock: '😱',
+      angry: '💢',
+      smug: '😏'
+    };
+
+    const WRONG_REACTIONS = {
+      fengji: {
+        kind: 'report',
+        bubble: '「上課傳紙條？報告老師！」',
+        banner: '🚨 紙條落到風紀股長手上！直接舉報給班導！',
+        noise: 35,
+        susp: 45
+      },
+      nanshen: {
+        kind: 'forward',
+        bubble: '「……拿去，別被看到。」',
+        banner: '😎 男神面無表情瞄了一眼，默默幫你轉交給原對象！（男神好感 +2）',
+        noise: 4,
+        susp: 0,
+        affinitySide: 2
+      },
+      nushen: {
+        kind: 'bounce',
+        bubble: '「姊妹們快看！上面寫著——」',
+        banner: '📣 女神和姊妹團偷看還唸出來了！紙條被退回手上…',
+        noise: 38,
+        susp: 25
+      },
+      xueba: {
+        kind: 'bounce',
+        bubble: '「錯字幫你用紅筆訂正好了。」',
+        banner: '✏️ 學霸用紅筆改完錯字默默傳回來了！只好重傳…',
+        noise: 6,
+        susp: 5
+      },
+      badminton: {
+        kind: 'bounce',
+        bubble: '「看我的羽球殺球回擊！」',
+        banner: '🏸 羽球社長把紙條摺成羽毛球「啪！」殺回來了！',
+        noise: 26,
+        susp: 14
+      },
+      clown: {
+        kind: 'bounce',
+        bubble: '「咳咳！全班聽我深情朗誦——」',
+        banner: '🎤 搞笑王戲劇化大聲朗誦了紙條！全班偷笑，紙條退回！',
+        noise: 42,
+        susp: 28
+      }
+    };
+
+    const RELAY_QUIRKS = {
+      fengji: { chance: 0.75, report: true, bubble: '「經過我這關想都別想！老師！」', banner: '🚨 風紀股長攔截接力紙條並直接舉報！' },
+      clown: { chance: 0.55, noise: 26, susp: 14, bubble: '「哇喔～內容很精彩喔哈哈！」', banner: '😂 搞笑王接力時忍不住笑出聲！' },
+      nushen: { chance: 0.5, noise: 18, susp: 10, bubble: '「欸姊妹偷看一下下～」', banner: '👀 女神接力時跟姊妹偷瞄了一下才傳出去！' },
+      xueba: { chance: 0.45, noise: 4, susp: 2, bubble: '「順手幫你改個標點。」', banner: '✏️ 學霸接力時順手幫你補了標點符號！' },
+      badminton: { chance: 0.5, noise: 16, susp: 8, bubble: '「好球！接穩下一拍！」', banner: '🏸 羽球社長接力時動作超浮誇！' },
+      nanshen: { chance: 0.4, noise: 3, susp: 0, bubble: '「……快傳。」', banner: '😎 男神超淡定地幫你掩護遞了過去！' }
+    };
+
+    const EVIDENCE_G5 = {
+      id: 'ev_note_aisle',
+      title: '紙條在傳的途中掉在走廊，被打掃阿姨撿走',
+      desc: '下課後打掃阿姨在走道撿到一張揉皺的手寫紙條，上面寫滿了不該上課寫的悄悄話'
+    };
+
+    const CAST_IDS = ['clown', 'nanshen', 'nushen', 'badminton', 'xueba', 'fengji'];
+
+    /* ===== DOM Refs ===== */
+    const elSetupModal = document.getElementById('setupModal');
+    const elTargetGrid = document.getElementById('targetGrid');
+    const elBtnStart = document.getElementById('btnStartGame');
+    const elSeatGrid = document.getElementById('seatGrid');
+    const elSeatMapWrap = document.getElementById('seatMapWrap');
+    const elSvg = document.getElementById('mapOverlaySvg');
+    const elFlyingNote = document.getElementById('flyingNote');
+    const elBtnDropped = document.getElementById('btnDroppedNote');
+    const elDroppedText = document.getElementById('droppedNoteText');
+    const elEventBanner = document.getElementById('eventBanner');
+    const elHudRound = document.getElementById('hudRoundPill');
+    const elVnPortraitWrap = document.getElementById('vnPortraitWrap');
+    const elVnPortrait = document.getElementById('vnPortrait');
+    const elVnExprBadge = document.getElementById('vnExprBadge');
+    const elVnSpeakerName = document.getElementById('vnSpeakerName');
+    const elVnRoundChip = document.getElementById('vnRoundChip');
+    const elVnStatusLine = document.getElementById('vnStatusLine');
+    const elNotePaperTag = document.getElementById('notePaperTag');
+    const elNotePaperText = document.getElementById('notePaperText');
+    const elVnActions = document.getElementById('vnActions');
+    const elBtnHide = document.getElementById('btnHide');
+    const elHideCurtain = document.getElementById('hideCurtain');
+    const elBtnUnhide = document.getElementById('btnUnhide');
+    const elBtnHome = document.getElementById('btnBackHome');
+    const elBtnSound = document.getElementById('btnSound');
+
+    /* ===== Game State ===== */
+    let engine = null;
+    const S = {
+      phase: 'setup', // setup | choose | pass_mode | hand_pass | throw_aim | throw_power | relay_pick | flying | return_pass | dropped | ended
+      targetId: 'clown',
+      round: 1, // 1..3
+      currentNode: null, // opener or choice2 node after target replies
+      selectedBranch: null, // chosen option for current send
+      seats: [], // 9 slots (row 0..2, col 0..2): { idx, r, c, occ: 'player' | mateId | null }
+      playerSeat: 0,
+      targetSeat: 1,
+      holderSeat: 0,
+      isHidden: false,
+      // Hand-pass timing
+      timingPos: 0.5, // 0..1
+      timingDir: 1,
+      timingSweetMin: 0.30,
+      timingSweetMax: 0.70,
+      handPassNextSeat: -1,
+      // Throw aim & power
+      aimAngleDeg: 0, // angle in degrees relative to ideal angle to target
+      aimDir: 1,
+      lockedAngleDeg: 0,
+      idealAngleDeg: 0,
+      idealPower: 60,
+      powerPos: 0, // 0..100
+      powerDir: 1,
+      // Relay
+      relayRoute: [], // array of seat indices starting from playerSeat to targetSeat
+      relayStep: 0,
+      // Dropped note
+      floorNoteActive: false,
+      unpickedDropped: false,
+      pickingUp: false,
+      pickupTimer: 0,
+      // Stats & side effects
+      dropCount: 0,
+      wrongCount: 0,
+      nanshenForwards: 0,
+      sideAffinity: {},
+      bannerTimer: null,
+      lastResult: null
+    };
+
+    /* ===== Utility ===== */
+    function seatRC(idx) {
+      return { r: Math.floor(idx / 3), c: idx % 3 };
+    }
+    function isAdjacent(a, b) {
+      const ra = seatRC(a), rb = seatRC(b);
+      return Math.abs(ra.r - rb.r) + Math.abs(ra.c - rb.c) === 1;
+    }
+    function getSeatCenterPct(idx) {
+      const el = elSeatGrid.querySelector('[data-seat-idx="' + idx + '"]');
+      const wrapRect = elSeatMapWrap.getBoundingClientRect();
+      if (!el || !wrapRect.width || !wrapRect.height) {
+        const { r, c } = seatRC(idx);
+        return { x: (c + 0.5) / 3 * 100, y: (r + 0.5) / 3 * 100, sx: (c + 0.5) / 3 * 340, sy: (r + 0.5) / 3 * 200 };
+      }
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left - wrapRect.left + rect.width / 2;
+      const cy = rect.top - wrapRect.top + rect.height / 2;
+      return {
+        x: (cx / wrapRect.width) * 100,
+        y: (cy / wrapRect.height) * 100,
+        sx: (cx / wrapRect.width) * 340,
+        sy: (cy / wrapRect.height) * 200
+      };
+    }
+
+    function showBanner(text, tone) {
+      elEventBanner.textContent = text;
+      elEventBanner.className = 'event-banner show' + (tone ? ' ' + tone : '');
+      clearTimeout(S.bannerTimer);
+      S.bannerTimer = setTimeout(() => {
+        elEventBanner.classList.remove('show');
+      }, 2500);
+    }
+
+    function showSeatBubble(seatIdx, text) {
+      const b = document.getElementById('seatBubble_' + seatIdx);
+      if (!b) return;
+      b.textContent = text;
+      b.classList.add('show');
+      clearTimeout(b._t);
+      b._t = setTimeout(() => b.classList.remove('show'), 2100);
+    }
+
+    function setExpression(expr) {
+      const e = EXPR_EMOJI[expr] ? expr : 'normal';
+      elVnPortraitWrap.className = 'vn-portrait-wrap expr-' + e;
+      elVnExprBadge.textContent = EXPR_EMOJI[e];
+    }
+
+    function setNotePaper(tag, text) {
+      elNotePaperTag.textContent = tag;
+      elNotePaperText.textContent = text;
+    }
+
+    /* ===== Sound Toggle & Home ===== */
+    function syncSoundIcon() {
+      elBtnSound.textContent = Save.isSoundOn() ? '🔊' : '🔇';
+    }
+    syncSoundIcon();
+    elBtnSound.onclick = () => {
+      Save.setSound(!Save.isSoundOn());
+      syncSoundIcon();
+      SFX.click();
+    };
+    elBtnHome.onclick = () => {
+      SFX.click();
+      location.href = 'index.html';
+    };
+
+    /* ===== Setup Modal ===== */
+    function renderSetupTargets() {
+      elTargetGrid.innerHTML = CAST_IDS.map((id) => {
+        const c = CAST[id];
+        const hearts = Save.affinityHearts(id);
+        const hStr = hearts > 0 ? '♥'.repeat(hearts) : '♡';
+        return (
+          '<button type="button" class="target-card' + (S.targetId === id ? ' selected' : '') + '" data-target-id="' + id + '">' +
+            '<img src="' + c.img + '" alt="' + c.name + '">' +
+            '<div class="target-card-name">' + c.name + '</div>' +
+            '<div class="target-card-role">' + c.role + '</div>' +
+            '<div class="target-card-hearts">' + hStr + '</div>' +
+          '</button>'
+        );
+      }).join('');
+      elTargetGrid.querySelectorAll('[data-target-id]').forEach((btn) => {
+        btn.onclick = () => {
+          SFX.click();
+          S.targetId = btn.getAttribute('data-target-id');
+          renderSetupTargets();
+        };
+      });
+    }
+    renderSetupTargets();
+
+    elBtnStart.onclick = () => {
+      SFX.click();
+      startGame();
+    };
+
+    /* ===== Seat Randomization & Rendering ===== */
+    function randomizeSeats() {
+      const occupants = ['player', ...CAST_IDS, null, null];
+      for (let i = occupants.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [occupants[i], occupants[j]] = [occupants[j], occupants[i]];
+      }
+      applySeatOccupants(occupants);
+    }
+
+    function applySeatOccupants(occupants) {
+      S.seats = [];
+      for (let i = 0; i < 9; i++) {
+        const occ = occupants[i] || null;
+        S.seats.push({ idx: i, r: Math.floor(i / 3), c: i % 3, occ });
+        if (occ === 'player') S.playerSeat = i;
+        if (occ === S.targetId) S.targetSeat = i;
+      }
+      S.holderSeat = S.playerSeat;
+      renderSeatGrid();
+    }
+
+    function renderSeatGrid() {
+      const playerImg = Save.getGender() === 'f' ? 'assets/characters/player_f.webp' : 'assets/characters/player_m.webp';
+      const relayEnd = S.relayRoute.length ? S.relayRoute[S.relayRoute.length - 1] : S.playerSeat;
+
+      elSeatGrid.innerHTML = S.seats.map((s) => {
+        const classes = ['seat-cell'];
+        if (!s.occ) classes.push('empty');
+        if (s.occ === 'player') classes.push('is-player');
+        if (s.occ === S.targetId) classes.push('is-target');
+        if (s.idx === S.holderSeat) classes.push('is-holder');
+
+        let isCandidate = false;
+        if (S.phase === 'relay_pick' && s.occ && !S.relayRoute.includes(s.idx) && isAdjacent(relayEnd, s.idx)) {
+          classes.push('relay-candidate');
+          isCandidate = true;
+        }
+        if (S.relayRoute.includes(s.idx) && s.idx !== S.playerSeat) {
+          classes.push('relay-in-path');
+        }
+        if (S.phase === 'hand_pass' && s.idx === S.handPassNextSeat) {
+          classes.push('reaching');
+        }
+
+        let badgeHtml = '';
+        if (S.phase === 'hand_pass' && s.idx === S.handPassNextSeat) {
+          badgeHtml = '<span class="seat-badge reach">✋ 伸手</span>';
+        } else if (s.occ === S.targetId) {
+          badgeHtml = '<span class="seat-badge target">💌 目標</span>';
+        } else if (s.occ === 'player') {
+          badgeHtml = '<span class="seat-badge player">我</span>';
+        } else if (S.phase === 'relay_pick' && s.occ === 'fengji') {
+          badgeHtml = '<span class="seat-badge risk">⚠️ 危險</span>';
+        }
+
+        let innerHtml = '';
+        if (!s.occ) {
+          innerHtml = '<span class="seat-empty-lbl">空位</span>';
+        } else if (s.occ === 'player') {
+          innerHtml =
+            '<img class="seat-avatar" src="' + playerImg + '" alt="我">' +
+            '<div class="seat-meta"><div class="seat-name">你</div><div class="seat-tag">座位 ' + (s.r + 1) + '-' + (s.c + 1) + '</div></div>';
+        } else {
+          const c = CAST[s.occ];
+          innerHtml =
+            '<img class="seat-avatar" src="' + c.img + '" alt="' + c.name + '">' +
+            '<div class="seat-meta"><div class="seat-name">' + c.name + '</div><div class="seat-tag">' + (isCandidate ? '點我接力' : c.role.slice(0, 4)) + '</div></div>';
+        }
+
+        return (
+          '<div class="' + classes.join(' ') + '" data-seat-idx="' + s.idx + '">' +
+            badgeHtml +
+            '<div class="seat-bubble" id="seatBubble_' + s.idx + '"></div>' +
+            innerHtml +
+          '</div>'
+        );
+      }).join('');
+
+      if (S.phase === 'relay_pick') {
+        elSeatGrid.querySelectorAll('.relay-candidate').forEach((el) => {
+          el.onclick = () => {
+            const idx = Number(el.getAttribute('data-seat-idx'));
+            onPickRelaySeat(idx);
+          };
+        });
+      }
+      renderMapOverlay();
+    }
+
+    function renderMapOverlay() {
+      let svgHtml = '';
+      // Draw relay route lines
+      if (S.relayRoute.length > 1) {
+        for (let i = 0; i < S.relayRoute.length - 1; i++) {
+          const p1 = getSeatCenterPct(S.relayRoute[i]);
+          const p2 = getSeatCenterPct(S.relayRoute[i + 1]);
+          svgHtml += '<line x1="' + p1.sx.toFixed(1) + '" y1="' + p1.sy.toFixed(1) + '" x2="' + p2.sx.toFixed(1) + '" y2="' + p2.sy.toFixed(1) + '" stroke="#2f75c9" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round" />';
+        }
+      }
+      // Draw throw aim arrow
+      if (S.phase === 'throw_aim' || S.phase === 'throw_power') {
+        const pFrom = getSeatCenterPct(S.playerSeat);
+        const angRad = ((S.phase === 'throw_aim' ? (S.idealAngleDeg + S.aimAngleDeg) : (S.idealAngleDeg + S.lockedAngleDeg)) * Math.PI) / 180;
+        const len = S.phase === 'throw_power' ? (35 + S.powerPos * 1.4) : 115;
+        const tx = pFrom.sx + Math.cos(angRad) * len;
+        const ty = pFrom.sy + Math.sin(angRad) * len;
+        const strokeCol = S.phase === 'throw_aim' ? '#e67e22' : '#d9483b';
+        svgHtml +=
+          '<defs><marker id="arrHead" markerWidth="8" markerHeight="8" refX="5" refY="3.5" orient="auto">' +
+          '<polygon points="0 0, 7 3.5, 0 7" fill="' + strokeCol + '" /></marker></defs>' +
+          '<line x1="' + pFrom.sx.toFixed(1) + '" y1="' + pFrom.sy.toFixed(1) + '" x2="' + tx.toFixed(1) + '" y2="' + ty.toFixed(1) + '" stroke="' + strokeCol + '" stroke-width="4.5" stroke-linecap="round" marker-end="url(#arrHead)" />';
+      }
+      elSvg.innerHTML = svgHtml;
+    }
+
+    function animateNoteFlight(fromIdx, toIdx, onDone) {
+      const p1 = getSeatCenterPct(fromIdx);
+      const p2 = getSeatCenterPct(toIdx);
+      elFlyingNote.style.transition = 'none';
+      elFlyingNote.style.left = p1.x + '%';
+      elFlyingNote.style.top = p1.y + '%';
+      elFlyingNote.classList.add('show');
+      void elFlyingNote.offsetWidth;
+      elFlyingNote.style.transition = 'left 0.4s cubic-bezier(0.22, 0.78, 0.36, 1), top 0.4s cubic-bezier(0.22, 0.78, 0.36, 1), opacity 0.12s ease';
+      elFlyingNote.style.left = p2.x + '%';
+      elFlyingNote.style.top = p2.y + '%';
+      setTimeout(() => {
+        elFlyingNote.classList.remove('show');
+        if (onDone) onDone();
+      }, 430);
+    }
+
+    /* ===== Hide Toggle ===== */
+    function setHidden(flag) {
+      if (!engine || engine.ended || S.phase === 'setup') return;
+      S.isHidden = !!flag;
+      if (S.isHidden) {
+        SFX.hide();
+        S.pickingUp = false;
+        S.pickupTimer = 0;
+        elBtnDropped.classList.remove('picking');
+        elHideCurtain.classList.add('show');
+        elBtnHide.textContent = '📖 拿出紙條';
+      } else {
+        SFX.click();
+        elHideCurtain.classList.remove('show');
+        elBtnHide.textContent = '🙈 藏紙條';
+      }
+    }
+    elBtnHide.onclick = () => setHidden(!S.isHidden);
+    elBtnUnhide.onclick = () => setHidden(false);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && S.phase !== 'setup' && engine && !engine.ended) {
+        e.preventDefault();
+        setHidden(!S.isHidden);
+      }
+    });
+
+    /* ===== Start Game ===== */
+    function startGame() {
+      elSetupModal.classList.add('hidden');
+      const target = CAST[S.targetId];
+      elVnPortrait.src = target.img;
+      elVnSpeakerName.textContent = target.name;
+      setExpression('normal');
+
+      S.round = 1;
+      S.currentNode = null;
+      S.selectedBranch = null;
+      S.isHidden = false;
+      S.floorNoteActive = false;
+      S.unpickedDropped = false;
+      S.pickingUp = false;
+      S.pickupTimer = 0;
+      S.dropCount = 0;
+      S.wrongCount = 0;
+      S.nanshenForwards = 0;
+      S.sideAffinity = {};
+      S.lastResult = null;
+      elBtnDropped.classList.remove('show', 'picking');
+      elHideCurtain.classList.remove('show');
+
+      randomizeSeats();
+
+      if (BGM && BGM.play) BGM.play('bgm_game05');
+
+      engine = new window.ClassroomEngine({
+        gameId: 'game05',
+        duration: 120,
+        difficulty: 1.0,
+        turnFrequency: 0.9,
+        onTick: handleEngineTick,
+        onStateChange: handleTeacherState,
+        onCaught: (reason) => {
+          S.phase = 'ended';
+          S.lastResult = { status: 'caught', reason };
+        },
+        onTimeout: () => {
+          S.phase = 'ended';
+          S.lastResult = { status: 'timeout' };
+          engine.showPunishModal('下課鐘響了！紙條還沒傳完就被班導沒收啦…', false);
+        }
+      });
+      engine.start();
+      enterChoosePhase();
+    }
+
+    function handleTeacherState(state) {
+      if (state === 'PATROL' && S.floorNoteActive) {
+        showBanner('⚠️ 班導下台巡視了！走道上的紙條快曝光！', 'danger');
+      }
+    }
+
+    function handleEngineTick(dt, eng) {
+      // Check caught conditions
+      if (eng.isDangerous()) {
+        if (S.pickingUp) {
+          eng.triggerCaught('彎腰撿走道上的紙條時，跟班導四目相交了！', false);
+          return;
+        }
+        if (eng.state === 'PATROL' && eng.patrolDepth >= 0.45 && S.floorNoteActive) {
+          eng.triggerCaught('班導巡視走道時一腳踩到你掉在地上的紙條！', false);
+          return;
+        }
+        if (!S.isHidden) {
+          const reason = S.phase === 'flying'
+            ? '紙條在空中飛的時候剛好被班導回頭抓個正著！'
+            : '班導轉過頭時你手裡還拿著紙條沒藏起來！';
+          eng.triggerCaught(reason, false);
+          return;
+        }
+      }
+
+      // Picking up dropped note progress
+      if (S.pickingUp && !S.isHidden) {
+        S.pickupTimer += dt;
+        elDroppedText.textContent = '撿紙條中… ' + Math.min(100, Math.round((S.pickupTimer / 0.65) * 100)) + '%';
+        if (S.pickupTimer >= 0.65) {
+          S.pickingUp = false;
+          S.pickupTimer = 0;
+          S.floorNoteActive = false;
+          S.unpickedDropped = false;
+          elBtnDropped.classList.remove('show', 'picking');
+          SFX.click();
+          showBanner('✅ 驚險撿回紙條！重新傳一次吧！', 'good');
+          enterPassMode();
+        }
+      }
+
+      // Pause minigame gauges while hidden
+      if (S.isHidden) return;
+
+      // Update Hand-Pass timing bar
+      if (S.phase === 'hand_pass') {
+        const speed = 1.15 + (eng.suspicion / 100) * 0.55;
+        S.timingPos += S.timingDir * speed * dt;
+        if (S.timingPos >= 1) { S.timingPos = 1; S.timingDir = -1; }
+        if (S.timingPos <= 0) { S.timingPos = 0; S.timingDir = 1; }
+        const mk = document.getElementById('timingMarker');
+        if (mk) mk.style.left = (S.timingPos * 100).toFixed(1) + '%';
+      }
+
+      // Update Throw Aim arrow
+      if (S.phase === 'throw_aim') {
+        const speedDeg = 88 + (eng.suspicion / 100) * 75;
+        S.aimAngleDeg += S.aimDir * speedDeg * dt;
+        if (S.aimAngleDeg >= 52) { S.aimAngleDeg = 52; S.aimDir = -1; }
+        if (S.aimAngleDeg <= -52) { S.aimAngleDeg = -52; S.aimDir = 1; }
+        renderMapOverlay();
+      }
+
+      // Update Throw Power bar
+      if (S.phase === 'throw_power') {
+        const speedPwr = 125 + (eng.suspicion / 100) * 65;
+        S.powerPos += S.powerDir * speedPwr * dt;
+        if (S.powerPos >= 100) { S.powerPos = 100; S.powerDir = -1; }
+        if (S.powerPos <= 0) { S.powerPos = 0; S.powerDir = 1; }
+        const mk = document.getElementById('powerMarker');
+        if (mk) mk.style.left = S.powerPos.toFixed(1) + '%';
+        renderMapOverlay();
+      }
+    }
+
+    /* ===== Phase 1: Choose Dialogue Option ===== */
+    function enterChoosePhase() {
+      S.phase = 'choose';
+      S.holderSeat = S.playerSeat;
+      S.relayRoute = [];
+      elHudRound.textContent = '💌 ' + S.round + '/3';
+      elVnRoundChip.textContent = '第 ' + S.round + '/3 輪';
+      renderSeatGrid();
+
+      const tree = DIALOGUE_TREE[S.targetId];
+      let options = [];
+      if (S.round === 1) {
+        options = tree.openers;
+        elVnStatusLine.textContent = '選一張開場紙條，準備傳給' + tree.name + '！';
+        setNotePaper('開場紙條', '要寫什麼給' + tree.name + '呢？（點擊下方選項）');
+      } else {
+        options = S.currentNode.choices;
+        elVnStatusLine.textContent = tree.name + '回信了！快選你的下一句回覆！';
+      }
+
+      elVnActions.innerHTML = options.map((opt, idx) => (
+        '<button type="button" class="choice-btn" data-choice-idx="' + idx + '">' +
+          '<span class="choice-index">' + (idx + 1) + '</span>' +
+          '<span class="choice-body">' +
+            '<span>' + opt.label + '</span>' +
+            '<span class="choice-sub">' + opt.playerNote + '</span>' +
+          '</span>' +
+        '</button>'
+      )).join('');
+
+      elVnActions.querySelectorAll('[data-choice-idx]').forEach((btn) => {
+        btn.onclick = () => {
+          if (S.isHidden || engine.ended) return;
+          SFX.click();
+          const idx = Number(btn.getAttribute('data-choice-idx'));
+          S.selectedBranch = options[idx];
+          setNotePaper('我寫的紙條', S.selectedBranch.playerNote);
+          enterPassMode();
+        };
+      });
+    }
+
+    /* ===== Phase 2: Choose Pass Mode (Adjacent vs Long-Distance) ===== */
+    function enterPassMode() {
+      S.holderSeat = S.playerSeat;
+      S.relayRoute = [];
+      if (isAdjacent(S.playerSeat, S.targetSeat)) {
+        // Adjacent: directly hand-pass!
+        enterHandPass(S.targetSeat, false);
+        return;
+      }
+
+      S.phase = 'pass_mode';
+      renderSeatGrid();
+      const targetName = CAST[S.targetId].name;
+      elVnStatusLine.textContent = targetName + '坐得比較遠！選擇傳紙條的方式：';
+      elVnActions.innerHTML =
+        '<div class="pass-panel">' +
+          '<div class="pass-hint">距離目標非相鄰座位，你要直接丟還是請同學接力？</div>' +
+          '<div class="pass-row-btns">' +
+            '<button type="button" class="btn btn-primary pass-action-btn" id="btnChooseThrow">🎯 直接丟紙條</button>' +
+            '<button type="button" class="btn btn-sky pass-action-btn" id="btnChooseRelay">🤝 同學接力傳</button>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('btnChooseThrow').onclick = () => {
+        if (S.isHidden || engine.ended) return;
+        SFX.click();
+        enterThrowAim();
+      };
+      document.getElementById('btnChooseRelay').onclick = () => {
+        if (S.isHidden || engine.ended) return;
+        SFX.click();
+        enterRelayPick();
+      };
+    }
+
+    /* ===== Phase 2A: Hand-Pass (Quiet Timing Tap) ===== */
+    function enterHandPass(nextSeatIdx, isRelayHop) {
+      S.phase = 'hand_pass';
+      S.handPassNextSeat = nextSeatIdx;
+      S.timingPos = 0.08;
+      S.timingDir = 1;
+      const receiverId = S.seats[nextSeatIdx].occ;
+      const receiverName = CAST[receiverId] ? CAST[receiverId].name : '同學';
+
+      renderSeatGrid();
+      elVnStatusLine.textContent = receiverName + '伸手接紙條了！抓準綠區遞過去！';
+      elVnActions.innerHTML =
+        '<div class="pass-panel">' +
+          '<div class="pass-hint">✋ ' + receiverName + '正在伸手！指標進綠區就點下去（安靜）</div>' +
+          '<div class="gauge-track" id="timingTrack">' +
+            '<div class="gauge-sweet" style="left:' + (S.timingSweetMin * 100) + '%;width:' + ((S.timingSweetMax - S.timingSweetMin) * 100) + '%;"></div>' +
+            '<div class="gauge-marker" id="timingMarker" style="left:8%;"></div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary pass-action-btn" id="btnHandPassTap">✋ 看準時機遞過去！</button>' +
+        '</div>';
+
+      const triggerTap = () => {
+        if (S.isHidden || engine.ended || S.phase !== 'hand_pass') return;
+        resolveHandPass(isRelayHop);
+      };
+      document.getElementById('btnHandPassTap').onclick = triggerTap;
+      document.getElementById('timingTrack').onclick = triggerTap;
+    }
+
+    function resolveHandPass(isRelayHop) {
+      const ok = S.timingPos >= S.timingSweetMin && S.timingPos <= S.timingSweetMax;
+      const fromSeat = S.holderSeat;
+      const nextSeat = S.handPassNextSeat;
+
+      if (ok) {
+        SFX.click();
+        engine.noise = Math.min(100, engine.noise + 7);
+        S.phase = 'flying';
+        animateNoteFlight(fromSeat, nextSeat, () => {
+          if (engine.ended) return;
+          S.holderSeat = nextSeat;
+          renderSeatGrid();
+          if (nextSeat === S.targetSeat) {
+            onNoteReachedTarget();
+          } else if (isRelayHop) {
+            handleRelayIntermediate(nextSeat);
+          }
+        });
+      } else {
+        // Mistimed! Either goes to a wrong adjacent neighbor or drops on floor
+        const wrongNeighbors = S.seats.filter((s) =>
+          s.occ && s.occ !== 'player' && s.idx !== nextSeat && s.idx !== fromSeat && isAdjacent(fromSeat, s.idx)
+        );
+        if (wrongNeighbors.length && Math.random() < 0.55) {
+          const wrongSeat = wrongNeighbors[Math.floor(Math.random() * wrongNeighbors.length)];
+          S.phase = 'flying';
+          animateNoteFlight(fromSeat, wrongSeat.idx, () => {
+            if (engine.ended) return;
+            triggerWrongRecipient(wrongSeat.occ, wrongSeat.idx);
+          });
+        } else {
+          triggerDroppedNote('遞紙條沒抓準時機，紙條從指縫滑落到走道上了！');
+        }
+      }
+    }
+
+    /* ===== Phase 2B: Direct Throw (Aim -> Power) ===== */
+    function computeThrowIdeal() {
+      const p1 = getSeatCenterPct(S.playerSeat);
+      const p2 = getSeatCenterPct(S.targetSeat);
+      const dx = p2.sx - p1.sx;
+      const dy = p2.sy - p1.sy;
+      S.idealAngleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const dist = Math.hypot(dx, dy);
+      // Map distance (~90..260 SVG px) into ideal power 36..80
+      S.idealPower = Math.max(32, Math.min(82, Math.round((dist / 260) * 78 + 8)));
+    }
+
+    function enterThrowAim() {
+      computeThrowIdeal();
+      S.phase = 'throw_aim';
+      S.aimAngleDeg = -35;
+      S.aimDir = 1;
+      renderSeatGrid();
+      elVnStatusLine.textContent = '步驟 1/2：抓準方向箭頭對準' + CAST[S.targetId].name + '！';
+      elVnActions.innerHTML =
+        '<div class="pass-panel">' +
+          '<div class="pass-hint">🎯 方向箭頭擺動中（警戒越高擺越快）！對準目標按鎖定</div>' +
+          '<button type="button" class="btn btn-primary pass-action-btn" id="btnLockAim">🎯 鎖定方向！</button>' +
+        '</div>';
+      document.getElementById('btnLockAim').onclick = () => {
+        if (S.isHidden || engine.ended || S.phase !== 'throw_aim') return;
+        SFX.click();
+        S.lockedAngleDeg = S.aimAngleDeg;
+        enterThrowPower();
+      };
+    }
+
+    function enterThrowPower() {
+      S.phase = 'throw_power';
+      S.powerPos = 10;
+      S.powerDir = 1;
+      const sweetLeft = Math.max(0, S.idealPower - 16);
+      const sweetWidth = Math.min(100 - sweetLeft, 32);
+      elVnStatusLine.textContent = '步驟 2/2：抓準丟出去的力道！太輕掉走道、太重飛過頭！';
+      elVnActions.innerHTML =
+        '<div class="pass-panel">' +
+          '<div class="pass-hint">🚀 停在綠區剛好落在桌上；太輕掉走道，太重飛到後排！</div>' +
+          '<div class="gauge-track" id="powerTrack">' +
+            '<div class="gauge-sweet" style="left:' + sweetLeft + '%;width:' + sweetWidth + '%;"></div>' +
+            '<div class="gauge-marker" id="powerMarker" style="left:10%;"></div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary pass-action-btn" id="btnLockPower">🚀 丟出紙條！</button>' +
+        '</div>';
+      const fire = () => {
+        if (S.isHidden || engine.ended || S.phase !== 'throw_power') return;
+        resolveDirectThrow();
+      };
+      document.getElementById('btnLockPower').onclick = fire;
+      document.getElementById('powerTrack').onclick = fire;
+    }
+
+    function resolveDirectThrow() {
+      SFX.paperPlane();
+      engine.noise = Math.min(100, engine.noise + 24);
+      engine.suspicion = Math.min(100, engine.suspicion + 8);
+      S.phase = 'flying';
+      renderMapOverlay();
+
+      const angleErr = Math.abs(S.lockedAngleDeg);
+      const pwrDiff = S.powerPos - S.idealPower;
+
+      // 1) Too weak -> drops short in aisle
+      if (pwrDiff < -16) {
+        triggerDroppedNote('力道太輕了！紙條半路墜落在走道上！');
+        return;
+      }
+
+      // 2) Off-angle -> find nearest non-player, non-target occupied desk along thrown ray
+      if (angleErr > 18) {
+        const pFrom = getSeatCenterPct(S.playerSeat);
+        const rad = ((S.idealAngleDeg + S.lockedAngleDeg) * Math.PI) / 180;
+        const rayX = Math.cos(rad), rayY = Math.sin(rad);
+        let bestSeat = null, bestScore = Infinity;
+        for (const s of S.seats) {
+          if (!s.occ || s.occ === 'player' || s.idx === S.targetSeat) continue;
+          const p = getSeatCenterPct(s.idx);
+          const vx = p.sx - pFrom.sx, vy = p.sy - pFrom.sy;
+          const proj = vx * rayX + vy * rayY;
+          if (proj <= 0) continue;
+          const perp = Math.abs(vx * rayY - vy * rayX);
+          const sc = perp + Math.abs(proj - 120) * 0.25;
+          if (sc < bestScore) { bestScore = sc; bestSeat = s; }
+        }
+        if (!bestSeat) {
+          // Fallback to any non-player non-target occupied seat
+          bestSeat = S.seats.find((s) => s.occ && s.occ !== 'player' && s.idx !== S.targetSeat);
+        }
+        if (bestSeat) {
+          animateNoteFlight(S.playerSeat, bestSeat.idx, () => {
+            if (engine.ended) return;
+            triggerWrongRecipient(bestSeat.occ, bestSeat.idx);
+          });
+          return;
+        }
+        triggerDroppedNote('方向丟歪了！紙條飛去撞牆掉在走道上！');
+        return;
+      }
+
+      // 3) Too strong -> overshoots to the row behind target (or further along direction)
+      if (pwrDiff > 16) {
+        const tRC = seatRC(S.targetSeat);
+        const pRC = seatRC(S.playerSeat);
+        const dr = Math.sign(tRC.r - pRC.r) || 1;
+        const dc = Math.sign(tRC.c - pRC.c);
+        const behindR = tRC.r + dr;
+        const behindC = Math.max(0, Math.min(2, tRC.c + (dr === 0 ? dc : 0)));
+        let overshootSeat = null;
+        if (behindR >= 0 && behindR <= 2) {
+          const cand = S.seats[behindR * 3 + tRC.c];
+          if (cand && cand.occ && cand.occ !== 'player' && cand.idx !== S.targetSeat) overshootSeat = cand;
+        }
+        if (!overshootSeat && behindC !== tRC.c) {
+          const cand = S.seats[tRC.r * 3 + behindC];
+          if (cand && cand.occ && cand.occ !== 'player' && cand.idx !== S.targetSeat) overshootSeat = cand;
+        }
+        if (overshootSeat) {
+          animateNoteFlight(S.playerSeat, overshootSeat.idx, () => {
+            if (engine.ended) return;
+            showBanner('💨 丟太大力飛過頭，砸到後排同學桌上了！', 'danger');
+            triggerWrongRecipient(overshootSeat.occ, overshootSeat.idx);
+          });
+          return;
+        }
+        engine.noise = Math.min(100, engine.noise + 12);
+        triggerDroppedNote('力道太重飛過頭撞到後牆，掉在走道上了！');
+        return;
+      }
+
+      // 4) Perfect throw!
+      animateNoteFlight(S.playerSeat, S.targetSeat, () => {
+        if (engine.ended) return;
+        S.holderSeat = S.targetSeat;
+        renderSeatGrid();
+        onNoteReachedTarget();
+      });
+    }
+
+    /* ===== Phase 2C: Relay Route Picking & Execution ===== */
+    function findShortestRelayPath() {
+      // BFS from playerSeat to targetSeat through occupied seats, preferring paths avoiding fengji if possible
+      const runBfs = (avoidFengji) => {
+        const q = [[S.playerSeat]];
+        const seen = new Set([S.playerSeat]);
+        while (q.length) {
+          const path = q.shift();
+          const last = path[path.length - 1];
+          if (last === S.targetSeat) return path;
+          for (const s of S.seats) {
+            if (!s.occ || seen.has(s.idx) || !isAdjacent(last, s.idx)) continue;
+            if (avoidFengji && s.occ === 'fengji' && s.idx !== S.targetSeat) continue;
+            seen.add(s.idx);
+            q.push([...path, s.idx]);
+          }
+        }
+        return null;
+      };
+      return runBfs(true) || runBfs(false);
+    }
+
+    function enterRelayPick() {
+      S.phase = 'relay_pick';
+      S.relayRoute = [S.playerSeat];
+      S.relayStep = 0;
+      renderSeatGrid();
+      renderRelayPickActions();
+    }
+
+    function renderRelayPickActions() {
+      const names = S.relayRoute.map((idx) => {
+        const occ = S.seats[idx].occ;
+        return occ === 'player' ? '你' : (CAST[occ] ? CAST[occ].name : '空位');
+      }).join(' → ');
+      elVnStatusLine.textContent = '點擊綠色發光的相鄰同學排接力路線（或按推薦路線）';
+      elVnActions.innerHTML =
+        '<div class="pass-panel">' +
+          '<div class="pass-hint">目前路線：' + names + ' → …</div>' +
+          '<div class="pass-row-btns">' +
+            '<button type="button" class="btn btn-primary pass-action-btn" id="btnAutoRelay">⚡ 推薦安全路線</button>' +
+            '<button type="button" class="btn pass-action-btn" id="btnBackPassMode">↩ 改用直接丟</button>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('btnAutoRelay').onclick = () => {
+        if (S.isHidden || engine.ended) return;
+        SFX.click();
+        const path = findShortestRelayPath();
+        if (!path || path.length < 2) {
+          showBanner('⚠️ 座位被空位隔開無法接力，改用直接丟吧！', 'danger');
+          enterThrowAim();
+          return;
+        }
+        S.relayRoute = path;
+        startRelayExecution();
+      };
+      document.getElementById('btnBackPassMode').onclick = () => {
+        if (S.isHidden || engine.ended) return;
+        SFX.click();
+        enterPassMode();
+      };
+    }
+
+    function onPickRelaySeat(seatIdx) {
+      if (S.isHidden || engine.ended || S.phase !== 'relay_pick') return;
+      SFX.click();
+      S.relayRoute.push(seatIdx);
+      if (seatIdx === S.targetSeat) {
+        startRelayExecution();
+      } else {
+        renderSeatGrid();
+        renderRelayPickActions();
+      }
+    }
+
+    function startRelayExecution() {
+      S.relayStep = 0;
+      S.holderSeat = S.relayRoute[0];
+      enterHandPass(S.relayRoute[1], true);
+    }
+
+    function handleRelayIntermediate(seatIdx) {
+      const occ = S.seats[seatIdx].occ;
+      const quirk = RELAY_QUIRKS[occ];
+      if (quirk && Math.random() < quirk.chance) {
+        showSeatBubble(seatIdx, quirk.bubble);
+        showBanner(quirk.banner, quirk.report ? 'danger' : '');
+        if (quirk.report) {
+          engine.triggerCaught('接力傳經過風紀股長，被當場沒收紙條並舉報給班導！', false);
+          return;
+        }
+        engine.noise = Math.min(100, engine.noise + (quirk.noise || 0));
+        engine.suspicion = Math.min(100, engine.suspicion + (quirk.susp || 0));
+      } else {
+        showSeatBubble(seatIdx, '「幫你傳過去囉～」');
+      }
+      S.relayStep++;
+      const nextSeat = S.relayRoute[S.relayStep + 1];
+      if (typeof nextSeat === 'number') {
+        enterHandPass(nextSeat, true);
+      } else {
+        onNoteReachedTarget();
+      }
+    }
+
+    /* ===== Wrong Recipient & Dropped Note ===== */
+    function triggerWrongRecipient(mateId, seatIdx) {
+      const rx = WRONG_REACTIONS[mateId];
+      if (!rx) {
+        enterPassMode();
+        return;
+      }
+      showSeatBubble(seatIdx, rx.bubble);
+      showBanner(rx.banner, rx.kind === 'forward' ? 'good' : 'danger');
+      engine.noise = Math.min(100, engine.noise + (rx.noise || 0));
+      engine.suspicion = Math.min(100, engine.suspicion + (rx.susp || 0));
+
+      if (rx.kind === 'report') {
+        engine.triggerCaught('紙條傳錯人落到風紀股長手上，立刻舉手向班導檢舉！', false);
+        return;
+      }
+      if (rx.kind === 'forward') {
+        S.nanshenForwards++;
+        S.sideAffinity[mateId] = (S.sideAffinity[mateId] || 0) + (rx.affinitySide || 2);
+        S.phase = 'flying';
+        setTimeout(() => {
+          if (engine.ended) return;
+          animateNoteFlight(seatIdx, S.targetSeat, () => {
+            if (engine.ended) return;
+            S.holderSeat = S.targetSeat;
+            renderSeatGrid();
+            onNoteReachedTarget();
+          });
+        }, 420);
+        return;
+      }
+      // bounce back to player
+      S.wrongCount++;
+      S.phase = 'flying';
+      setTimeout(() => {
+        if (engine.ended) return;
+        animateNoteFlight(seatIdx, S.playerSeat, () => {
+          if (engine.ended) return;
+          S.holderSeat = S.playerSeat;
+          enterPassMode();
+        });
+      }, 420);
+    }
+
+    function triggerDroppedNote(reasonText) {
+      S.dropCount++;
+      S.phase = 'dropped';
+      S.floorNoteActive = true;
+      S.pickingUp = false;
+      S.pickupTimer = 0;
+      elDroppedText.textContent = '紙條掉走道了！點我撿回';
+      elBtnDropped.classList.remove('picking');
+      elBtnDropped.classList.add('show');
+      showBanner('😱 ' + reasonText, 'danger');
+      renderSeatGrid();
+
+      elVnStatusLine.textContent = '紙條掉在走道上了！快點走道紙條撿回，或重寫一張！';
+      elVnActions.innerHTML =
+        '<div class="pass-panel">' +
+          '<div class="pass-hint">⚠️ 班導巡視時看到走道紙條會抓包；不撿直接重寫會留下證物…</div>' +
+          '<button type="button" class="btn pass-action-btn" id="btnRewriteNote">📝 放著不撿・重寫一張紙條</button>' +
+        '</div>';
+
+      document.getElementById('btnRewriteNote').onclick = () => {
+        if (S.isHidden || engine.ended || S.phase !== 'dropped') return;
+        SFX.click();
+        S.unpickedDropped = true;
+        // Keep floorNoteActive true so patrol can still spot it, and keep evidence flag for victory!
+        showBanner('📝 你默默重寫了一張，舊紙條還躺在走道上…', 'danger');
+        enterPassMode();
+      };
+    }
+
+    elBtnDropped.onclick = () => {
+      if (S.isHidden || engine.ended || !S.floorNoteActive || S.pickingUp) return;
+      SFX.click();
+      S.pickingUp = true;
+      S.pickupTimer = 0;
+      elBtnDropped.classList.add('picking');
+      elDroppedText.textContent = '彎腰撿紙條中…';
+    };
+
+    /* ===== Target Receives & Replies ===== */
+    function onNoteReachedTarget() {
+      S.phase = 'return_pass';
+      const target = CAST[S.targetId];
+      const br = S.selectedBranch;
+      SFX.heart();
+      showSeatBubble(S.targetSeat, '「收到紙條了，寫回信中…」');
+      elVnStatusLine.textContent = target.name + '正在看紙條並寫回條…';
+      elVnActions.innerHTML = '<div class="pass-hint" style="padding:14px 0;">✍️ ' + target.name + '正在寫回條傳回來…</div>';
+
+      setTimeout(() => {
+        if (engine.ended) return;
+        animateNoteFlight(S.targetSeat, S.playerSeat, () => {
+          if (engine.ended) return;
+          S.holderSeat = S.playerSeat;
+          setExpression(br.replyExpr || 'normal');
+          setNotePaper(target.name + '回條', br.reply);
+          showSeatBubble(S.targetSeat, '「回條傳給你囉！」');
+
+          if (S.round < 3) {
+            S.currentNode = br;
+            S.round++;
+            enterChoosePhase();
+          } else {
+            finishStage(br);
+          }
+        });
+      }, 480);
+    }
+
+    /* ===== Stage Finish & Scoring ===== */
+    function finishStage(endingNode) {
+      S.phase = 'ended';
+      const base = endingNode.qualityScore || 75;
+      const penalty = S.dropCount * 6 + S.wrongCount * 8 + (S.unpickedDropped ? 4 : 0);
+      const score = Math.max(0, Math.min(100, Math.round(base - penalty)));
+      const target = CAST[S.targetId];
+
+      const affinityGains = { ...S.sideAffinity };
+      affinityGains[S.targetId] = (affinityGains[S.targetId] || 0) + (endingNode.affinityDelta || 0);
+
+      const evidence = S.unpickedDropped ? EVIDENCE_G5 : undefined;
+
+      if (score < 45) {
+        S.lastResult = { status: 'fail', score, rank: 'F', endingId: endingNode.id, outcomeTag: endingNode.outcomeTag, affinityGains, evidence };
+        engine.ended = true;
+        engine.stop();
+        SFX.fail();
+        const modal = document.getElementById('resultModal');
+        const card = document.getElementById('resultCard');
+        card.innerHTML =
+          '<div style="font-size:12px;font-weight:900;color:#d9483b;">本節失敗</div>' +
+          '<h2 class="modal-title" style="color:#c9352b;">紙條大慘劇… 💔</h2>' +
+          '<div class="ending-tag-pill">' + endingNode.outcomeTag + '</div>' +
+          '<div style="font-size:26px;font-weight:900;color:#493730;margin:4px 0;">' + score + ' <span style="font-size:14px;color:#7e6558;">分</span></div>' +
+          '<p class="modal-sub" style="margin-bottom:12px;">「' + endingNode.reply + '」</p>' +
+          '<div class="result-actions">' +
+            '<button class="btn btn-primary" id="btnRetryRound">💌 再傳一次</button>' +
+            '<div class="result-actions-row">' +
+              '<button class="btn" id="btnGoHome">🏫 回首頁</button>' +
+              '<button class="btn btn-sky" id="btnNextRand">🎲 下一個隨機</button>' +
+            '</div>' +
+          '</div>';
+        modal.classList.remove('hidden');
+        engine._wireResultButtons();
+        return;
+      }
+
+      const rank = score >= 85 ? 'S' : score >= 65 ? 'A' : 'B';
+      const rankLabel = rank === 'S' ? '完美傳情 S' : rank === 'A' ? '不錯 A' : '普通 B';
+
+      S.lastResult = {
+        status: 'clear',
+        score,
+        rank,
+        endingId: endingNode.id,
+        outcomeTag: endingNode.outcomeTag,
+        affinityGains,
+        evidence
+      };
+
+      const extraHtml =
+        '<div class="ending-tag-pill">💌 ' + target.name + '・' + endingNode.outcomeTag + '</div>' +
+        '<div style="background:#fffdf4;border:2px solid #5b4338;border-radius:10px;padding:6px 10px;margin:4px 0;font-family:Kaiti TC,DFKai-SB,serif;font-size:13px;font-weight:700;color:#3a2b24;">「' + endingNode.reply + '」</div>';
+
+      engine.showVictoryModal({
+        score,
+        rank,
+        rankLabel,
+        title: '三輪紙條傳情完成！💌',
+        summary: '與 ' + target.name + ' 達成「' + endingNode.outcomeTag + '」結局！（掉紙條 ' + S.dropCount + ' 次、傳錯 ' + S.wrongCount + ' 次）',
+        retryLabel: '💌 換位同學再傳一次',
+        emptyHeartsHint: '這次沒有提升好感度，下次換個選項試試看吧！',
+        extraHtml,
+        affinityGains,
+        evidence
+      });
+    }
+
+    /* ===== Deterministic Test Hooks (Playwright verify_g5.mjs) ===== */
+    window.__sneakyGame05 = {
+      getState: () => S,
+      getEngine: () => engine,
+      getDialogueTree: () => DIALOGUE_TREE,
+      forceTeacherState: (st, dur) => {
+        if (!engine) return;
+        engine._enterState(st, dur || 99);
+        if (st === 'PATROL') {
+          engine.stateTimer = 2.0 / engine.turnFrequency;
+          engine.patrolDepth = 1.0;
+          engine._updateTeacherPosition();
+        }
+      },
+      setSeats: (occupants) => {
+        applySeatOccupants(occupants);
+      },
+      setTimingPos: (pos) => { S.timingPos = pos; },
+      setThrowAim: (angleDeg) => { S.aimAngleDeg = angleDeg; S.lockedAngleDeg = angleDeg; renderMapOverlay(); },
+      setThrowPower: (pwr) => { S.powerPos = pwr; renderMapOverlay(); },
+      triggerWrongRecipientDirect: (mateId, seatIdx) => {
+        triggerWrongRecipient(mateId, typeof seatIdx === 'number' ? seatIdx : 0);
+      },
+      triggerDropDirect: () => {
+        triggerDroppedNote('測試觸發掉紙條！');
+      }
+    };
+  })();
+  </script>
+</body>
+</html>
