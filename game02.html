@@ -1003,6 +1003,25 @@
       display: none;
     }
     #game02WrongToast.show { display: block; }
+    #makeupLoupe {
+      position: fixed;
+      left: 0;
+      top: 0;
+      display: none;
+      width: 120px;
+      height: 120px;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: 0;
+      box-shadow: 0 4px 14px rgba(60, 38, 22, 0.35);
+      background: #f3e7d8;
+      pointer-events: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      z-index: 55;
+      will-change: transform;
+    }
   </style>
 </head>
 <body>
@@ -1145,7 +1164,7 @@
         <h2 class="modal-title">💄 偷化妝小抄</h2>
         <div class="tut-step">
           <strong>1. 自由選工具，在虛線區域裡化妝</strong>
-          鏡子裡同時顯示所有虛線區域：粉底（額頭、兩頰、下巴）、眉毛、上眼皮眼線、嘴唇。下方工具列可隨時切換：<strong>粉底刷</strong>（大刷）、<strong>細緻筆</strong>（細筆，再點一下可切換眉筆棕色／眼線黑色）、<strong>口紅</strong>、<strong>卸妝棉</strong>（擦掉局部）、<strong>卸妝水</strong>（清空整張臉，倒的 1.5 秒內不能闔書！）。用<strong>滑鼠拖曳或手指塗抹</strong>，塗滿區域、不塗出界、用對顏色，分數越高；沒塗的區域是 0 分。完成後按左下<strong>「完妝！」</strong>評分。工整度低於 35% 或急忙闔書暈妝 3 次會「妝花了」。
+          鏡子裡同時顯示所有虛線區域：粉底（額頭、兩頰、下巴）、眉毛、上眼皮眼線、嘴唇。下方工具列可隨時切換：<strong>粉底刷</strong>（大刷）、<strong>細緻筆</strong>（在眉毛附近下筆是棕色眉筆，在眼睛附近下筆是黑色眼線，會依下筆位置自動切換；用手指畫時會顯示局部放大鏡）、<strong>口紅</strong>、<strong>卸妝棉</strong>（擦掉局部）、<strong>卸妝水</strong>（清空整張臉，倒的 1.5 秒內不能闔書！）。用<strong>滑鼠拖曳或手指塗抹</strong>，塗滿區域、不塗出界、用對顏色，分數越高；沒塗的區域是 0 分。完成後按左下<strong>「完妝！」</strong>評分。眉毛和眼線塗滿區域的 60% 即算完成，粉底和口紅需塗滿 70%。工整度低於 30% 或急忙闔書暈妝 3 次會「妝花了」。S 級需 80 分以上且沒有暈妝，A 級需 60 分以上，30 分以上可過關。
         </div>
         <div class="tut-step">
           <strong>2. 老師回頭就「闔書！」</strong>
@@ -1418,16 +1437,16 @@
       // 四個評分區域：需要的顏料種類、容許溢出範圍
       const ZONE_DEFS = [
         { id: 'foundation', short: '粉底', cat: 1, margin: 7, need: 0.70 },
-        { id: 'brow', short: '眉毛', cat: 2, margin: 4, need: 0.70 },
-        { id: 'eyeliner', short: '眼線', cat: 3, margin: 3.5, need: 0.70 },
+        { id: 'brow', short: '眉毛', cat: 2, margin: 7, need: 0.60 },
+        { id: 'eyeliner', short: '眼線', cat: 3, margin: 6, need: 0.60 },
         { id: 'lipstick', short: '口紅', cat: 4, margin: 5, need: 0.70 }
       ];
       const CAT_NAME = { 1: '粉底', 2: '眉筆', 3: '眼線', 4: '口紅' };
       // 顏料種類 1..4
       const TOOLS = {
         foundation: { name: '粉底刷', radius: 8, cat: 1 },
-        brow: { name: '細緻筆・眉筆', radius: 2.8, cat: 2 },
-        eyeliner: { name: '細緻筆・眼線', radius: 3.4, cat: 3 },
+        brow: { name: '細緻筆・眉筆', radius: 3.9, cat: 2 },
+        eyeliner: { name: '細緻筆・眼線', radius: 4.8, cat: 3 },
         lipstick: { name: '口紅', radius: 4.4, cat: 4 },
         cotton: { name: '卸妝棉', radius: 9, cat: 0 },
         remover: { name: '卸妝水', radius: 0, cat: 0 }
@@ -1435,9 +1454,9 @@
       const GRADE_TEXT = { perfect: '完美', good: '不錯', ok: '普通', bad: '失敗' };
 
       function gradeOf(score) {
-        if (score >= 85) return 'perfect';
-        if (score >= 65) return 'good';
-        if (score >= 40) return 'ok';
+        if (score >= 80) return 'perfect';
+        if (score >= 60) return 'good';
+        if (score >= 38) return 'ok';
         return 'bad';
       }
 
@@ -1528,9 +1547,10 @@
           const wrongRatio = targetN ? wrong / targetN : 0;
           const spill = own ? ownOutside / own : 0;
           const isTouched = touched > 0 || own > 0;
-          // 沒碰到的區域 0 分；否則：覆蓋達 70% 視為塗滿，溢出每 1% 扣 1.6 分，區域內塗錯顏色每 1% 扣 1.2 分
+          // 沒碰到的區域 0 分；否則：覆蓋達所需比例視為塗滿，眉毛與眼線溢出每 1% 扣 0.8 分，其他區域扣 1.6 分，區域內塗錯顏色每 1% 扣 1.2 分
+          const spillPenalty = z.def.id === 'brow' || z.def.id === 'eyeliner' ? 80 : 160;
           const score = !isTouched ? 0 : Math.max(0, Math.min(100, Math.round(
-            100 * Math.min(1, coverage / z.def.need) - 160 * spill - 120 * wrongRatio
+            100 * Math.min(1, coverage / z.def.need) - spillPenalty * spill - 120 * wrongRatio
           )));
           return {
             id: z.def.id, short: z.def.short, coverage, spill, wrong: wrongRatio,
@@ -1721,7 +1741,6 @@
 
       function updateZoneHints() {
         if (!zoneLabels) return;
-        let needFineSwitch = false;
         const done = {};
         zoneMasks.forEach((z, i) => {
           const r = zoneResults[i];
@@ -1743,16 +1762,10 @@
           const active = !(engine && engine.ended);
           b.classList.toggle('zone-pending', pending && active);
           b.classList.toggle('zone-complete', !pending && active);
-          if (tool === 'fine' && active) {
-            // 目前的細緻筆模式已完成，但另一種還沒完成時，提示再點一下切換
-            needFineSwitch = (fineKind === 'brow' && done.brow && !done.eyeliner) ||
-                             (fineKind === 'eyeliner' && done.eyeliner && !done.brow);
-          }
         });
         const fb = document.querySelector('#toolPalette .tool-btn[data-tool="fine"]');
         if (fb) {
-          fb.title = needFineSwitch ? '再點一下切換' + (fineKind === 'brow' ? '眼線' : '眉筆') : '';
-          if (needFineSwitch) fb.dataset.fine = fineKind === 'brow' ? 'eyeliner' : 'brow';
+          fb.title = '眉毛附近下筆是眉筆，眼睛附近下筆是眼線';
         }
         layoutZoneLabels();
       }
@@ -1798,7 +1811,7 @@
         if (lastWrongToast.id === hit.def.id && now - lastWrongToast.time < 700 && wrongToast.classList.contains('show')) return;
         lastWrongToast = { id: hit.def.id, time: now };
         let msg = st.icon + ' 這裡要用' + st.name;
-        if (currentTool === 'fine' && st.tool === 'fine') msg += '（再點細緻筆切換）';
+        if (currentTool === 'fine' && st.tool === 'fine') msg += '（抬起後在這裡重新下筆）';
         wrongToast.textContent = msg;
         wrongToast.style.setProperty('--zc', st.color);
         const shell = document.querySelector('.app-shell').getBoundingClientRect();
@@ -1940,6 +1953,7 @@
         }
 
         if (engine.isDangerous()) {
+          hideLoupe();
           engine.suspicion = Math.min(100, engine.suspicion + 1.6);
           if (engine.suspicion >= 82) {
             engine.triggerCaught('老師都轉過來了，你還在鏡子前猛畫！', false);
@@ -2022,6 +2036,7 @@
         }
         isDrawing = false;
         lastPt = null;
+        hideLoupe();
         finishVictory();
       }
 
@@ -2060,6 +2075,7 @@
         } else if (type === 'lipstick_roll') {
           activeMishap = 'lipstick_roll';
           isDrawing = false;
+          hideLoupe();
           mirrorLockOverlay.classList.remove('hidden');
           mirrorLockText.innerHTML = '口紅滾到桌下了！<br>快按「撿口紅 (F)」';
           SFX.rustle();
@@ -2124,6 +2140,7 @@
 
         isHidden = hidden;
         if (hidden) {
+          hideLoupe();
           SFX.bookSlam();
           makeupStation.classList.add('hidden-book');
           flatBookOverlay.classList.add('show');
@@ -2280,6 +2297,7 @@
         engine.ended = true;
         engine.stop();
         isDrawing = false;
+        hideLoupe();
         SFX.fail();
 
         const changes = {};
@@ -2303,7 +2321,7 @@
         const caption = smearCount >= 3
           ? '💥 急著闔書，畫到手都飛走了'
           : (gameMode === 'self' && Save.getGender() === 'm' ? '🐼 熊貓男神出道失敗' : '🐼 熊貓出道，馬戲團搶人');
-        const reason = neatness < 35
+        const reason = neatness < 30
           ? '整張臉的線條都自由發展去了…老師沒發現你，但全班都發現了這張臉。'
           : '說好只是補個妝，結果闔書闔出了一幅抽象畫。老師沒抓到你，但這次不算過關。';
 
@@ -2372,7 +2390,7 @@
         let makeupTitle = '';
         let summary = '';
 
-        if (neatness >= 85 && smearCount === 0) {
+        if (neatness >= 80 && smearCount === 0) {
           rank = 'S';
           if (gameMode === 'mate') {
             makeupTitle = '✨ 頂級神之手造型師 ✨';
@@ -2381,7 +2399,7 @@
             makeupTitle = gender === 'f' ? '✨ 女神本人 ✨' : '✨ 校草本人 ✨';
             summary = '底妝服貼、眼線零手抖！下課鐘響直接全班回頭看你！';
           }
-        } else if (neatness >= 65) {
+        } else if (neatness >= 60) {
           rank = 'A';
           if (smearTypes.includes('eyeliner')) {
             makeupTitle = '👀 迷人小煙燻妝';
@@ -2390,7 +2408,7 @@
             makeupTitle = '🌸 微醺偽素顏';
             summary = '稍微有點手抖但瑕不掩瑜，老師完全沒發現你在課本後偷畫！';
           }
-        } else if (neatness >= 42) {
+        } else if (neatness >= 38) {
           rank = 'B';
           makeupTitle = '🐼 熊貓眼警告';
           summary = '急著闔書害眼線跟眉毛歪了一邊…同學憋笑憋到快內傷！';
@@ -2426,7 +2444,7 @@
         sctx.drawImage(paintCanvas, 0, 0);
         const snapUrl = snap.toDataURL('image/png');
 
-        if (neatness < 35 || smearCount >= 3) {
+        if (neatness < 30 || smearCount >= 3) {
           showRuinedResult(snapUrl);
           return;
         }
@@ -2457,7 +2475,7 @@
             '<div class="result-portrait-wrap">' +
               '<img class="result-portrait-img" src="' + snapUrl + '" alt="完妝成果">' +
               '<div class="result-makeup-caption">' + makeupTitle + '（工整 ' + neatness + '%）</div>' +
-            '</div>' + '<div class="makeup-grade-box">妝容評分：' + GRADE_TEXT[gradeOf(neatness)] + '・' + neatness + ' 分</div>' + makeupBreakdownHtml(),
+            '</div>' + '<div class="makeup-grade-box">妝容評分：' + GRADE_TEXT[rank === 'S' ? 'perfect' : rank === 'A' ? 'good' : 'ok'] + '・' + neatness + ' 分</div>' + makeupBreakdownHtml(),
           summary,
           affinityGains,
           evidence: {
@@ -2470,6 +2488,7 @@
 
       // ===== Start Round =====
       function loadBaseFaceAndStart() {
+        hideLoupe();
         baseFaceLoaded = false;
         baseFaceImg = new Image();
         baseFaceImg.onload = () => {
@@ -2544,6 +2563,9 @@
           duration: 75,
           turnFrequency: 1.2,
           difficulty: gameMode === 'mate' ? 1.15 : 1.0,
+          onStateChange(next) {
+            if (engine && !engine.isSafe()) hideLoupe();
+          },
           onTick(dt, eng) {
             animPhase += dt;
 
@@ -2614,9 +2636,11 @@
               }
             }
 
+            if (loupeActive && loupeBlocked()) hideLoupe();
             renderCanvas();
           },
           onTimeout() {
+            hideLoupe();
             SFX.fail();
             engine.showPunishModal('下課鐘響了，妝還沒畫完就被班導收走鏡子！', false);
           }
@@ -2700,6 +2724,149 @@
         modeModal.classList.remove('hidden');
       };
 
+      // ===== Touch / Pen Magnifier =====
+      const LOUPE_SIZE = 120;
+      const LOUPE_ZOOM = 2.5;
+      const loupeCanvas = document.createElement('canvas');
+      loupeCanvas.id = 'makeupLoupe';
+      loupeCanvas.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(loupeCanvas);
+      const loupeCtx = loupeCanvas.getContext('2d');
+      let loupeActive = false;
+      let loupeRaf = 0;
+      let loupePointerId = null;
+      const loupePoint = { x: 0, y: 0, clientX: 0, clientY: 0 };
+
+      function loupeBlocked() {
+        return !engine || engine.ended || engine.paused || !isDrawing || isHidden || pouring || !engine.isSafe();
+      }
+
+      function hideLoupe() {
+        loupeActive = false;
+        loupePointerId = null;
+        if (loupeRaf) {
+          cancelAnimationFrame(loupeRaf);
+          loupeRaf = 0;
+        }
+        loupeCanvas.style.display = 'none';
+      }
+
+      function updateLoupe(e, pt) {
+        if (!loupeActive || e.pointerId !== loupePointerId) return;
+        if (loupeBlocked()) {
+          hideLoupe();
+          return;
+        }
+        loupePoint.x = pt.x;
+        loupePoint.y = pt.y;
+        loupePoint.clientX = e.clientX;
+        loupePoint.clientY = e.clientY;
+        if (!loupeRaf) loupeRaf = requestAnimationFrame(drawLoupe);
+      }
+
+      function drawLoupe() {
+        loupeRaf = 0;
+        if (!loupeActive) return;
+        if (loupeBlocked()) {
+          hideLoupe();
+          return;
+        }
+        // Keep the magnifier synchronized with the live stroke.
+        renderCanvas();
+
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+          hideLoupe();
+          return;
+        }
+        const vv = window.visualViewport;
+        const left = vv ? vv.offsetLeft : 0;
+        const top = vv ? vv.offsetTop : 0;
+        const right = left + (vv ? vv.width : window.innerWidth);
+        const bottom = top + (vv ? vv.height : window.innerHeight);
+        const size = LOUPE_SIZE, half = size / 2, edge = 8, gap = 30;
+        const x = loupePoint.clientX, y = loupePoint.clientY;
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+        let cx = clamp(x, left + half + edge, right - half - edge);
+        let cy = y - gap - half;
+        if (cy - half < top + edge) {
+          cy = y + gap + half;
+          if (cy + half > bottom - edge) {
+            cy = clamp(y, top + half + edge, bottom - half - edge);
+            const preferRight = x < (left + right) / 2;
+            cx = x + (preferRight ? 1 : -1) * (gap + half);
+            cx = clamp(cx, left + half + edge, right - half - edge);
+          }
+        }
+        cy = clamp(cy, top + half + edge, bottom - half - edge);
+        loupeCanvas.style.transform = 'translate3d(' + (cx - half) + 'px,' + (cy - half) + 'px,0)';
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const px = Math.round(size * dpr);
+        if (loupeCanvas.width !== px || loupeCanvas.height !== px) {
+          loupeCanvas.width = px;
+          loupeCanvas.height = px;
+        }
+        const k = px / size;
+        loupeCtx.setTransform(1, 0, 0, 1, 0, 0);
+        loupeCtx.clearRect(0, 0, px, px);
+        loupeCtx.fillStyle = '#f3e7d8';
+        loupeCtx.fillRect(0, 0, px, px);
+        const sx = k * LOUPE_ZOOM * rect.width / canvas.width;
+        const sy = k * LOUPE_ZOOM * rect.height / canvas.height;
+        loupeCtx.imageSmoothingEnabled = true;
+        loupeCtx.setTransform(sx, 0, 0, sy, px / 2 - loupePoint.x * sx, px / 2 - loupePoint.y * sy);
+        loupeCtx.drawImage(canvas, 0, 0);
+
+        // Small open crosshair: the exact pen point stays visible in the center.
+        loupeCtx.setTransform(k, 0, 0, k, 0, 0);
+        loupeCtx.beginPath();
+        const arms = [[-10, 0, -3, 0], [3, 0, 10, 0], [0, -10, 0, -3], [0, 3, 0, 10]];
+        arms.forEach((a) => {
+          loupeCtx.moveTo(half + a[0], half + a[1]);
+          loupeCtx.lineTo(half + a[2], half + a[3]);
+        });
+        loupeCtx.lineCap = 'round';
+        loupeCtx.strokeStyle = 'rgba(255,255,255,0.95)';
+        loupeCtx.lineWidth = 3.6;
+        loupeCtx.stroke();
+        loupeCtx.strokeStyle = '#d6336c';
+        loupeCtx.lineWidth = 1.5;
+        loupeCtx.stroke();
+        loupeCtx.beginPath();
+        loupeCtx.arc(half, half, half - 2.5, 0, Math.PI * 2);
+        loupeCtx.strokeStyle = '#5b4338';
+        loupeCtx.lineWidth = 5;
+        loupeCtx.stroke();
+        loupeCtx.beginPath();
+        loupeCtx.arc(half, half, half - 2.5, 0, Math.PI * 2);
+        loupeCtx.strokeStyle = '#fffdf6';
+        loupeCtx.lineWidth = 3;
+        loupeCtx.stroke();
+        loupeCanvas.style.display = 'block';
+      }
+
+      // 每一筆依下筆位置選擇最近的眉毛或眼線，整筆維持同一種筆
+      function fineKindAt(pt) {
+        const lm = currentLandmarks();
+        function distanceToZone(e) {
+          const a = (e[4] || 0) * Math.PI / 180;
+          const dx = pt.x - e[0], dy = pt.y - e[1];
+          const lx = dx * Math.cos(a) + dy * Math.sin(a);
+          const ly = -dx * Math.sin(a) + dy * Math.cos(a);
+          if ((lx * lx) / (e[2] * e[2]) + (ly * ly) / (e[3] * e[3]) <= 1) return 0;
+          // Distance to the center line, reduced by the thickness of the feature.
+          const nearestX = Math.max(-e[2], Math.min(e[2], lx));
+          return Math.max(0.001, Math.hypot(lx - nearestX, ly) - 0.5);
+        }
+        const nearest = (shapes) => shapes.reduce((best, e) => Math.min(best, distanceToZone(e)), Infinity);
+        const browDist = nearest(lm.brow);
+        const eyeDist = nearest(lm.eye);
+        if (browDist === eyeDist) return fineKind;
+        return browDist < eyeDist ? 'brow' : 'eyeliner';
+      }
+
       // ===== Pointer Drawing on Mirror Canvas =====
       let drawPointerId = null;
       canvas.addEventListener('pointerdown', (e) => {
@@ -2710,11 +2877,25 @@
         if (isDrawing && drawPointerId !== null && e.pointerId !== drawPointerId) return;
         drawPointerId = e.pointerId;
         canvas.setPointerCapture(e.pointerId);
+        hideLoupe();
         const pt = getCanvasPoint(e);
+        if (currentTool === 'fine') {
+          const nextKind = fineKindAt(pt);
+          if (nextKind !== fineKind) {
+            fineKind = nextKind;
+            renderToolUI();
+          }
+          lastPaintKind = fineKind;
+        }
         showWrongToolToast(pt);
         isDrawing = true;
         lastPt = pt;
         applyMakeupStroke(pt, pt);
+        if ((e.pointerType === 'touch' || e.pointerType === 'pen') && activeMishap !== 'lipstick_roll' && !loupeBlocked()) {
+          loupeActive = true;
+          loupePointerId = e.pointerId;
+          updateLoupe(e, pt);
+        }
       });
 
       canvas.addEventListener('pointermove', (e) => {
@@ -2723,6 +2904,7 @@
         e.preventDefault();
         const pt = getCanvasPoint(e);
         showWrongToolToast(pt);
+        updateLoupe(e, pt);
         if (lastPt && Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y) >= 2.5) {
           applyMakeupStroke(lastPt, pt);
           lastPt = pt;
@@ -2733,6 +2915,7 @@
         isDrawing = false;
         lastPt = null;
         drawPointerId = null;
+        hideLoupe();
       }
       function endCanvasPointer(e) {
         if (drawPointerId !== null && e.pointerId !== drawPointerId) return;
@@ -2740,6 +2923,15 @@
       }
       canvas.addEventListener('pointerup', endCanvasPointer);
       canvas.addEventListener('pointercancel', endCanvasPointer);
+      ['pointerup', 'pointercancel'].forEach((type) => {
+        window.addEventListener(type, (e) => {
+          if (loupeActive && e.pointerId === loupePointerId) hideLoupe();
+        }, true);
+      });
+      window.addEventListener('blur', hideLoupe);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) hideLoupe();
+      });
       canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !canvas.hasPointerCapture?.(e.pointerId)) stopDrawing(); });
 
       // 塗抹途中被老師抓到時，放開手指的點擊不可穿透到結果視窗
@@ -2764,10 +2956,6 @@
       // ===== Tool Palette =====
       function selectTool(tool) {
         if (!engine || engine.ended) return;
-        if (tool === 'fine' && currentTool === 'fine') {
-          fineKind = fineKind === 'brow' ? 'eyeliner' : 'brow';
-          spawnFloat(fineKind === 'brow' ? '✏️ 細緻筆：眉筆（棕色）' : '✒️ 細緻筆：眼線（黑色）');
-        }
         if (tool === 'remover') {
           startPourRemover();
           renderToolUI();
@@ -2795,7 +2983,7 @@
           if (e.detail === 0) selectTool(b.dataset.tool);
         });
       });
-      // 細緻筆切換後記住種類
+      // 細緻筆按鈕
       const fineBtn = document.querySelector('#toolPalette .tool-btn[data-tool="fine"]');
 
       function startPourRemover() {
@@ -2808,6 +2996,7 @@
         pouring = true;
         isDrawing = false;
         lastPt = null;
+        hideLoupe();
         removerOverlay.classList.remove('hidden');
         SFX.rustle();
         engine.noise = Math.min(100, engine.noise + 8);
@@ -2925,6 +3114,7 @@
       document.getElementById('btnHelp').onclick = () => {
         SFX.click();
         if (engine) engine.setPaused(true);
+        hideLoupe();
         tutorialModal.classList.remove('hidden');
       };
 
