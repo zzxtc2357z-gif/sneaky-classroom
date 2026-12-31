@@ -1013,7 +1013,7 @@
           <img class="drink-art art-can-open" src="assets/drink/can_open.webp" alt="已開汽水罐">
           <img class="fizz-foam-el" id="fizzFoamEl" src="assets/drink/fizz_foam.webp" alt="汽水泡沫">
           <div class="shaken-badge" id="shakenBadge">搖晃起泡中！</div>
-          <div class="cup-tag" id="cupTag">封膜珍奶</div>
+          <div class="cup-tag" id="cupTag">飲料</div>
         </div>
 
         <div class="straw-free" id="strawFree"><img src="assets/drink/straw.webp" alt="粗吸管" draggable="false"><div class="straw-flow"></div></div>
@@ -1038,7 +1038,7 @@
     <div class="modal-backdrop hidden" id="drinkModal">
       <div class="modal-card">
         <div style="font-size:12px;font-weight:900;color:#a04a2a;">第三節・喝飲料</div>
-        <h2 class="modal-title">今天偷喝哪一杯？</h2>
+        <h2 class="modal-title">今天偷喝哪一種？</h2>
         <p class="modal-sub">三種飲料開封與風險都不同，拖到同學頭像還能分一口加好感喔！</p>
         <div class="drink-pick-list" id="drinkPickList">
           <button type="button" class="drink-pick-btn" data-drink="pack">
@@ -2454,6 +2454,43 @@
         hudDrinkIcon.textContent = (DRINKS[S.drinkType] || DRINKS.boba).icon;
       }
 
+      // ===== 依飲料顯示打翻、被抓與清理內容 =====
+      const DRINK_TEXTS = {
+        pack: {
+          puddle: 'assets/drink/puddle_milk.webp', puddleAlt: '灑出的牛奶',
+          container: '利樂包', unit: '包',
+          big: '利樂包被你一把捏爆，牛奶噴了一桌、滴到地上。老師猛地轉身：『誰的飲料！』你被抓個正著！',
+          small: '老師一回頭，看到地上一灘白白的牛奶，循線找到了你的利樂包！',
+          wiped: '擦乾淨了，但還有奶香味…',
+          drinking: '你正把利樂包拿到嘴邊吸，被回頭的班導看個正著！'
+        },
+        boba: {
+          puddle: 'assets/drink/puddle.webp', puddleAlt: '灑出的奶茶',
+          container: '杯子', unit: '杯',
+          big: '珍奶整杯灑在地板上，老師猛地轉身：「誰的飲料！」地板上的奶茶流了一地，你被抓個正著！',
+          small: '老師一回頭，看到地上濕了一塊奶茶，循線找到了你的杯子！',
+          wiped: '擦乾淨了，但還有奶茶味…',
+          drinking: '你正把珍奶拿到嘴邊吸，被回頭的班導看個正著！'
+        },
+        soda: {
+          puddle: 'assets/drink/puddle_soda.webp', puddleAlt: '灑出的汽水',
+          container: '汽水罐', unit: '罐',
+          big: '汽水罐一倒，咕嘟咕嘟冒著泡流了一地，嘶嘶聲響遍全班，老師循著聲音找到了你！',
+          small: '老師一回頭，一腳踩在黏黏的汽水上，鞋底『啪嘰』一聲，循線找到了你的汽水罐！',
+          wiped: '擦乾淨了，但桌面黏黏的…',
+          drinking: '你正仰頭灌汽水，被回頭的班導看個正著！'
+        }
+      };
+      function drinkText() {
+        return DRINK_TEXTS[S.drinkType] || DRINK_TEXTS.boba;
+      }
+      function syncPuddleArt() {
+        const t = drinkText();
+        const im = puddleEl.querySelector('img');
+        if (im.getAttribute('src') !== t.puddle) im.setAttribute('src', t.puddle);
+        im.alt = t.puddleAlt;
+      }
+
       // ===== 灑出來 =====
       function splashMate(mateId) {
         const ids = Object.keys(MATES);
@@ -2466,9 +2503,8 @@
         if (id === 'clown') {
           addNoise(28, '搞笑王大喊「好險」！');
         }
+        Save.recordSplashed(id, S.drinkType);
         const d = Save.load();
-        if (!d.splashedMates) d.splashedMates = {};
-        d.splashedMates[id] = true;
         if (typeof d.affinity[id] === 'number' && delta !== 0) {
           d.affinity[id] = Math.max(0, d.affinity[id] + delta);
         }
@@ -2520,6 +2556,7 @@
       }
 
       function showPuddle() {
+        syncPuddleArt();
         puddleEl.classList.add('show');
         puddleEl.style.left = Math.min(L.w - 138, Math.max(L.w * 0.32, L.cx - 40)) + 'px';
         puddleEl.style.top = (L.deskTop + L.h * 0.12) + 'px';
@@ -2533,12 +2570,12 @@
         if (img) { img.src = 'assets/characters/teacher.webp'; img.classList.remove('writing'); }
         if (speech) { speech.textContent = '「誰的飲料！」'; speech.classList.add('show'); }
         S.finished = true;
-        engine.triggerCaught('珍奶整杯灑在地板上，老師猛地轉身：「誰的飲料！」地板上的奶茶流了一地，你被抓個正著！', false);
+        engine.triggerCaught(drinkText().big, false);
       }
 
       function teacherSeesPuddle() {
         S.finished = true;
-        engine.triggerCaught('老師一回頭，看到地上濕了一塊奶茶，循線找到了你的杯子！', false);
+        engine.triggerCaught(drinkText().small, false);
       }
 
       // ===== 擦桌子 =====
@@ -2591,8 +2628,16 @@
         tissuePack.classList.remove('attention');
         S.smellLeft = TUNE.smellSeconds;
         smellPill.classList.add('show');
-        floatText('擦乾淨了，但還有奶茶味…', L.w / 2, L.deskTop + 30, '#d98218');
-        hintPill.textContent = S.inserted ? '杯子拖到嘴邊，按住吸' : '粗吸管拖到杯蓋，慢慢往下插';
+        floatText(drinkText().wiped, L.w / 2, L.deskTop + 30, '#d98218');
+        if (S.drinkType === 'pack') {
+          hintPill.textContent = S.inserted ? '利樂包拖到嘴邊，按住吸' :
+            S.packStep === 0 ? '慢慢把背面小吸管撕下來（太快會嘶！）' :
+            S.packStep === 1 ? '沿著吸管滑動，把它推出塑膠套' : '小吸管拖到鋁箔圓孔，慢慢往下戳';
+        } else if (S.drinkType === 'soda') {
+          hintPill.textContent = S.inserted ? '汽水罐拖到嘴邊，按住喝' : RING_HINT;
+        } else {
+          hintPill.textContent = S.inserted ? '杯子拖到嘴邊，按住吸' : '粗吸管拖到杯蓋，慢慢往下插';
+        }
       }
       function releaseTissue() {
         S.drag = null;
@@ -2624,6 +2669,7 @@
           return;
         }
         S.wobble = { t: 0 };
+        bumpBanner.textContent = '💥 撞桌子了！快按住' + drinkText().container;
         DS.deskBump();
         stage.classList.add('shaking');
         cupWrap.classList.add('wobbling');
@@ -2683,7 +2729,7 @@
         }
         if (eng.suspicion >= 100) {
           S.finished = true;
-          eng.triggerCaught(mode === 'mouth' || S.sipActive ? '你正把珍奶拿到嘴邊吸，被回頭的班導看個正著！' : '桌上的珍奶杯被班導一眼看到了！', false);
+          eng.triggerCaught(mode === 'mouth' || S.sipActive ? drinkText().drinking : '桌上的' + (DRINKS[S.drinkType] || DRINKS.boba).name + '被班導一眼看到了！', false);
           return true;
         }
         return false;
@@ -3470,7 +3516,7 @@
           rank = 'S'; rankLabel = '完美・無聲品飲 S'; summary = '幾乎喝光，而且完全沒有出現' + dInfo.sFailName + '！';
         } else if (pct >= 0.6) {
           rank = 'A'; rankLabel = '不錯・偷喝高手 A';
-          summary = pct >= 0.9 ? '喝得差不多光了，可惜途中出現了' + dInfo.sFailName + '。' : '趁老師寫黑板時一口一口解決了大半杯！';
+          summary = pct >= 0.9 ? '喝得差不多光了，可惜途中出現了' + dInfo.sFailName + '。' : '趁老師寫黑板時一口一口解決了大半' + drinkText().unit + '！';
         }
         engine.ended = false;
         engine.showVictoryModal({
@@ -3480,7 +3526,7 @@
           foodId: S.drinkType,
           affinityGains: S.affinityGains,
           title: '下課鐘響！偷喝成功 ' + dInfo.icon,
-          retryLabel: dInfo.icon + ' 再喝一杯',
+          retryLabel: dInfo.icon + ' 再喝一' + drinkText().unit,
           emptyHeartsHint: '把開封的飲料拖到同學頭像就能分他喝，好感度會提升喔！',
           extraHtml: statsHtml(),
           summary,
@@ -3555,6 +3601,7 @@
         resetState();
         S.drinkType = DRINKS[type] ? type : 'boba';
         puddleEl.classList.remove('show');
+        syncPuddleArt();
         tissuePack.classList.remove('attention');
         smellPill.classList.remove('show');
         smellPill.textContent = DRINKS[S.drinkType].smellLabel;

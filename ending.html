@@ -903,7 +903,11 @@
         if (Save.wasSplashed(mateId)) {
           out.push({
             speaker: sp,
-            text: '「……還有，我的制服到現在還有奶茶漬。」',
+            text: Save.getSplashDrink(mateId) === 'pack'
+              ? '「……還有，我的制服到現在還有牛奶的酸味。」'
+              : Save.getSplashDrink(mateId) === 'soda'
+                ? '「……還有，我的制服被你潑的汽水黏了一整天。」'
+                : '「……還有，我的制服到現在還有奶茶漬。」',
             highlightMate: mateId
           });
         }

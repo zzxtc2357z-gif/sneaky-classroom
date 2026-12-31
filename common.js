@@ -354,11 +354,17 @@
       const d = loadSave();
       return !!(d.ruinedFaces && d.ruinedFaces[mateId]);
     },
-    recordSplashed(mateId) {
+    recordSplashed(mateId, drinkId) {
       if (!mateId || !CAST[mateId]) return loadSave();
       const d = loadSave();
-      d.splashedMates[mateId] = true;
+      if (!d.splashedMates) d.splashedMates = {};
+      d.splashedMates[mateId] = ['pack', 'boba', 'soda'].includes(drinkId) ? drinkId : true;
       return writeSave(d);
+    },
+    getSplashDrink(mateId) {
+      const d = loadSave();
+      const v = d.splashedMates && d.splashedMates[mateId];
+      return ['pack', 'boba', 'soda'].includes(v) ? v : null;
     },
     wasSplashed(mateId) {
       const d = loadSave();
