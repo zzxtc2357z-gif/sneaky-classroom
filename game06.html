@@ -553,6 +553,35 @@
     .gesture-btn.danger { background: #ffd6d1; color: #a82218; }
     .gesture-btn:disabled { opacity: 0.45; cursor: default; }
 
+    .plane-answer-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .plane-answer-label {
+      font-size: 12px;
+      font-weight: 900;
+      color: #493730;
+      white-space: nowrap;
+    }
+    .plane-answer-btn {
+      flex: 1;
+      min-width: 36px;
+      min-height: 38px;
+      padding: 3px 8px;
+      border-radius: 10px;
+      border: 2px solid #5b4338;
+      background: #fff;
+      color: #493730;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .plane-answer-btn.selected { background: #ffd166; box-shadow: 0 0 0 2px #5b4338 inset; }
+    .plane-answer-btn:disabled { cursor: default; }
+
     /* Help Request Cards */
     .help-cards-grid {
       flex: 1;
@@ -745,6 +774,9 @@
       border-radius: 18px 18px 14px 14px;
       animation: sheetSlideUp 0.24s ease-out;
       box-shadow: 0 -6px 22px rgba(50, 32, 20, 0.28);
+    }
+    #planeHelpSheet, #tapHelpSheet {
+      top: var(--top-safe, 150px);
     }
     @keyframes sheetSlideUp { from { transform: translateY(40px); opacity: 0.2; } to { transform: translateY(0); opacity: 1; } }
     .overlay-sheet.bottom-sheet .help-cards-grid {
@@ -1024,6 +1056,7 @@
           </div>
           <button type="button" class="sheet-close-btn" id="btnCancelPlaneHelp">返回</button>
         </div>
+        <div class="plane-answer-row" id="planeAnswerRow" role="group" aria-label="選擇要寫在紙飛機上的答案"></div>
         <div class="gesture-canvas-wrap">
           <canvas id="helpPlaneCanvas"></canvas>
         </div>
@@ -1037,7 +1070,7 @@
         <div class="sheet-head">
           <div>
             <div class="sheet-title" id="tapHelpTitle">✏️ 自動鉛筆敲暗號</div>
-            <div class="sheet-sub" id="tapHelpSub">輕輕按節奏敲出你的考卷答案，敲太急太大聲會被聽到！</div>
+            <div class="sheet-sub" id="tapHelpSub">自己決定要傳的答案；敲太急會被聽到！</div>
           </div>
           <button type="button" class="sheet-close-btn" id="btnCancelTapHelp">返回</button>
         </div>
@@ -1079,7 +1112,7 @@
       <ul class="setup-list">
         <li><b>7 題選擇題（限時 210 秒）</b>：可憑實力作答，或每題自選 5 種小抄偷看正解。第 7 題是看不懂的符號，只能靠小抄或問學霸；<b>第 7 題沒寫不能交卷</b>。</li>
         <li><b>監考視線小地圖</b>：右上角即時顯示老師巡邏位置與視線扇形，被看到露餡直接罰站！</li>
-        <li><b>同學求救</b>：考試中同學會偷偷問你<b>你已經寫好的題目</b>（有時 2～3 人同時）。每張求救卡有 <b>8 秒倒數</b>，視而不見對方會記仇🔥，交卷時會舉報你！之後幫他一次就能消氣。用<b>小抄紙飛機</b>或<b>自動鉛筆敲暗號</b>傳你考卷上的答案！給對加好感、給錯扣好感，<b>拒絕則有機率被誣告直接失敗</b>。</li>
+        <li><b>同學求救</b>：考試中同學會偷偷問你<b>你已經寫好的題目</b>（有時 2～3 人同時）。每張求救卡有 <b>8 秒倒數</b>，視而不見對方會記仇🔥，交卷時會舉報你！之後幫他一次就能消氣。用<b>小抄紙飛機</b>或<b>自動鉛筆敲暗號</b>自由選擇要傳的答案，不一定要和你考卷上的相同！給對加好感、給錯扣好感，<b>拒絕則有機率被誣告直接失敗</b>。</li>
         <li><b>風紀股長</b>：她的求救有時是試探喔，幫了可能被舉報，也可能讓她心動！</li>
       </ul>
       <button type="button" class="btn btn-primary" id="btnStartExam" style="width:100%;">📝 拿起考卷開始考試！</button>
@@ -1322,7 +1355,8 @@
       pendingRequests: [], // [{ uid, mateId, qIdx, status: 'pending'|'helped'|'refused', isFengjiTest: bool, note: string }]
       helpMinimized: false,
       activeHelpUid: null,
-      helpStats: { helped: 0, helpedCorrect: 0, helpedWrong: 0, refused: 0 },
+      helpStats: { helped: 0, helpedCorrect: 0, helpedWrong: 0, deliberateWrong: 0, refused: 0 },
+      helpRecords: [],
       affinityDeltas: { nanshen: 0, nushen: 0, badminton: 0, xueba: 0, clown: 0, fengji: 0 },
 
       // Paper plane help physics
@@ -1453,10 +1487,23 @@
       return { exposed: false, reason: '' };
     }
 
-    function catchPlayer(reason, isJoint) {
+    function catchPlayer(reason, isJoint, skipJointMate) {
       if (S.ended) return;
       S.ended = true;
       S.lastResult = { status: 'caught', reason };
+
+      // 連坐：這場考試已成功幫過的同學，以及正在幫的同學
+      const joint = new Set();
+      for (const r of S.pendingRequests) {
+        if (r.status === 'helped' && !r.fengjiTrapCaught) joint.add(r.mateId);
+      }
+      if (skipJointMate === undefined &&
+          (!elPlaneHelpSheet.classList.contains('hidden') || !elTapHelpSheet.classList.contains('hidden'))) {
+        const active = S.pendingRequests.find((r) => r.uid === S.activeHelpUid);
+        if (active && active.status === 'pending') joint.add(active.mateId);
+      }
+      for (const mateId of joint) Save.recordJointCaught(mateId);
+
       engine.triggerCaught(reason, !!isJoint);
     }
 
@@ -2380,7 +2427,7 @@
           : '';
 
         const ansHtml = myAns
-          ? '<div class="help-card-ans">你考卷第 ' + q.id + ' 題寫：<b>' + myAns + '</b>（將傳此答案）</div>'
+          ? '<div class="help-card-ans">第 ' + q.id + ' 題：用道具時可<strong>自由選擇</strong>要傳的答案</div>'
           : '<div class="help-card-ans missing">⚠️ 你還沒寫任何題目</div>';
 
         let cdHtml = '';
@@ -2482,10 +2529,10 @@
       }
     }
 
-    function resolveHelpDelivery(req, toolName) {
+    function resolveHelpDelivery(req, toolName, sent) {
       const c = CAST[req.mateId];
       const q = QUESTIONS[req.qIdx];
-      const givenAns = S.answers[req.qIdx];
+      const givenAns = sent;
 
       req.status = 'helped';
       req.justResolved = true;
@@ -2499,13 +2546,18 @@
       // Special case: 風紀股長 test! (not when making amends for a grudge)
       if (req.mateId === 'fengji' && req.isFengjiTest && req.kind !== 'grudge') {
         req.darkened = true;
+        req.fengjiTrapCaught = true;
         req.note = '🚨 「果然！老師，他在考試作弊！」';
         flashBanner('🚨 中計了！風紀股長其實是在試探你！');
-        catchPlayer('風紀股長的求救竟然是試探！你一傳答案給她，她立刻舉手把你舉報給監考老師！');
+        catchPlayer('風紀股長的求救竟然是試探！你一傳答案給她，她立刻舉手把你舉報給監考老師！', false, req.mateId);
         return;
       }
 
       const isCorrect = givenAns === q.answer;
+      const deliberate = givenAns !== S.answers[req.qIdx];
+      req.sentAnswer = givenAns;
+      S.helpRecords.push({ mateId: req.mateId, correct: isCorrect, deliberate });
+      if (!isCorrect && deliberate) S.helpStats.deliberateWrong++;
       if (isCorrect) {
         S.helpStats.helpedCorrect++;
         if (req.mateId === 'fengji') {
@@ -2549,14 +2601,16 @@
 
     // ===== Help Tool 1: Slingshot Paper Plane =====
     function startPlaneHelp(req) {
+      updateTopSafe();
       S.activeHelpUid = req.uid;
       const c = CAST[req.mateId];
       const q = QUESTIONS[req.qIdx];
       elHelpSheet.classList.add('hidden');
       elPlaneHelpSheet.classList.remove('hidden');
-      elPlaneHelpTitle.textContent = '✈️ 小抄紙飛機 → ' + c.name + '（第 ' + q.id + ' 題：' + S.answers[req.qIdx] + '）';
-      elPlaneHelpHint.textContent = '按住你的座位往後拉再放開！吊扇風向會影響軌道';
+      elPlaneHelpTitle.textContent = '✈️ 小抄紙飛機 → ' + c.name + '（第 ' + q.id + ' 題）';
+      elPlaneHelpHint.textContent = '先選要寫在紙飛機上的答案，再往後拉彈弓';
       S.planeHelp = {
+        answer: null,
         pulling: false,
         pullX: 0,
         pullY: 0,
@@ -2568,6 +2622,7 @@
         flightTime: 0,
         gustForced: false
       };
+      renderPlaneAnswerChoices(q);
       updateCheatDockButtons();
       requestAnimationFrame(() => {
         resizeCanvasToDisplay(helpPlaneCanvas);
@@ -2575,14 +2630,49 @@
       });
     }
 
+    const elPlaneAnswerRow = document.getElementById('planeAnswerRow');
+    function renderPlaneAnswerChoices(q) {
+      elPlaneAnswerRow.innerHTML = '<span class="plane-answer-label">✍️ 寫上：</span>' +
+        q.options.map((o, i) => {
+          const letter = 'ABCD'[i];
+          return '<button type="button" class="plane-answer-btn" data-plane-ans="' + letter + '" aria-pressed="false">' + letter + '</button>';
+        }).join('');
+      elPlaneAnswerRow.querySelectorAll('[data-plane-ans]').forEach((btn) => {
+        btn.onclick = () => {
+          if (S.ended || S.planeHelp.flying) return;
+          SFX.click();
+          S.planeHelp.answer = btn.dataset.planeAns;
+          elPlaneAnswerRow.querySelectorAll('[data-plane-ans]').forEach((other) => {
+            const on = other === btn;
+            other.classList.toggle('selected', on);
+            other.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          elPlaneHelpHint.textContent = '紙飛機已寫上 ' + S.planeHelp.answer + '｜按住你的座位往後拉再放開！';
+        };
+      });
+    }
+
+    function setPlaneAnswerLocked(locked) {
+      elPlaneAnswerRow.querySelectorAll('[data-plane-ans]').forEach((btn) => { btn.disabled = locked; });
+    }
+
     helpPlaneCanvas.addEventListener('pointerdown', (e) => {
+      if (S.planeHelp.flying || S.ended) return;
+      if (!S.planeHelp.answer) {
+        showToast('先選一個要寫在紙飛機上的答案喔！');
+        return;
+      }
+      beginPlanePull(e);
+    });
+
+    function beginPlanePull(e) {
       if (S.planeHelp.flying || S.ended) return;
       helpPlaneCanvas.setPointerCapture(e.pointerId);
       const rect = helpPlaneCanvas.getBoundingClientRect();
       S.planeHelp.pulling = true;
       S.planeHelp.pullX = (e.clientX - rect.left) / rect.width;
       S.planeHelp.pullY = (e.clientY - rect.top) / rect.height;
-    });
+    }
 
     helpPlaneCanvas.addEventListener('pointermove', (e) => {
       if (!S.planeHelp.pulling || S.planeHelp.flying) return;
@@ -2598,7 +2688,9 @@
       const dy = SEATS.player.y - S.planeHelp.pullY;
       const mag = Math.hypot(dx, dy);
       if (mag < 0.04) return;
+      if (!S.planeHelp.answer) return;
       S.planeHelp.flying = true;
+      setPlaneAnswerLocked(true);
       S.planeHelp.x = SEATS.player.x;
       S.planeHelp.y = SEATS.player.y;
       S.planeHelp.vx = dx * 2.4;
@@ -2645,13 +2737,14 @@
       const distTarget = Math.hypot(S.planeHelp.x - target.x, S.planeHelp.y - target.y);
       if (distTarget < 0.115) {
         S.planeHelp.flying = false;
-        resolveHelpDelivery(req, '小抄紙飛機');
+        resolveHelpDelivery(req, '小抄紙飛機', S.planeHelp.answer);
         return;
       }
 
       // Out of bounds or timeout
       if (S.planeHelp.x < 0 || S.planeHelp.x > 1 || S.planeHelp.y < 0 || S.planeHelp.y > 1 || S.planeHelp.flightTime > 2.2) {
         S.planeHelp.flying = false;
+        setPlaneAnswerLocked(false);
         S.planeHelp.x = SEATS.player.x;
         S.planeHelp.y = SEATS.player.y;
         addNoise(18);
@@ -2753,19 +2846,17 @@
     }
 
     // ===== Help Tool 2: Mechanical Pencil Tap Code =====
-    const LETTER_TO_TAPS = { A: 1, B: 2, C: 3, D: 4 };
     const TAPS_TO_LETTER = ['', 'A', 'B', 'C', 'D'];
 
     function startTapHelp(req) {
+      updateTopSafe();
       S.activeHelpUid = req.uid;
       S.tapHelp = { count: 0, lastTapTs: 0, loudCount: 0 };
       const c = CAST[req.mateId];
       const q = QUESTIONS[req.qIdx];
-      const myAns = S.answers[req.qIdx];
-      const needed = LETTER_TO_TAPS[myAns] || 1;
       elHelpSheet.classList.add('hidden');
       elTapHelpSheet.classList.remove('hidden');
-      elTapTargetInfo.textContent = '傳給 ' + c.name + '（第 ' + q.id + ' 題）｜你考卷寫：' + myAns + ' → 請敲 ' + needed + ' 下';
+      elTapTargetInfo.textContent = '傳給 ' + c.name + '（第 ' + q.id + ' 題）｜自由選擇暗號';
       elTapStatusText.textContent = '已敲：0 下（—）';
       updateCheatDockButtons();
     }
@@ -2804,17 +2895,11 @@
     document.getElementById('btnSendTapCode').onclick = () => {
       const req = S.pendingRequests.find((r) => r.uid === S.activeHelpUid);
       if (!req || S.ended) return;
-      const myAns = S.answers[req.qIdx];
-      const needed = LETTER_TO_TAPS[myAns] || 1;
       if (S.tapHelp.count === 0) {
         showToast('先輕敲至少 1 下再送出喔！');
         return;
       }
-      if (S.tapHelp.count !== needed) {
-        showToast('你考卷第 ' + QUESTIONS[req.qIdx].id + ' 題寫的是 ' + myAns + '，請敲 ' + needed + ' 下喔！（可按重敲）');
-        return;
-      }
-      resolveHelpDelivery(req, '自動鉛筆敲暗號');
+      resolveHelpDelivery(req, '自動鉛筆敲暗號', TAPS_TO_LETTER[S.tapHelp.count]);
     };
 
     // ===== Proctor 2D Patrol & Vision Cone =====
@@ -3056,9 +3141,13 @@
       const rankLabel = rank === 'S' ? '完美 S・考場影帝' : rank === 'A' ? '不錯 A・穩健過關' : '普通 B・低空飛過';
       const evidence = S.cheatedAny || S.helpStats.helped > 0 ? EVIDENCE_G6 : undefined;
       const summary = '答對 ' + correctCount + '/7 題！' +
-        (S.helpStats.helped > 0 ? '幫了 ' + S.helpStats.helped + ' 位同學傳答案（對 ' + S.helpStats.helpedCorrect + '／錯 ' + S.helpStats.helpedWrong + '）。' : '靠自己撐完這場隨堂考！');
+        (S.helpStats.helped > 0 ? '幫了 ' + S.helpStats.helped + ' 位同學傳答案（對 ' + S.helpStats.helpedCorrect + '／錯 ' + S.helpStats.helpedWrong + (S.helpStats.deliberateWrong > 0 ? '，其中故意傳錯 ' + S.helpStats.deliberateWrong + ' 次' : '') + '）。' : '靠自己撐完這場隨堂考！');
 
       S.lastResult = { status: 'clear', score, correctCount, rank, affinityGains: { ...S.affinityDeltas }, evidence };
+      // 幫忙紀錄與好感度相同，只在成功通關時存檔
+      for (const h of S.helpRecords.splice(0)) {
+        Save.recordHelp(h.mateId, { correct: h.correct, deliberate: h.deliberate });
+      }
 
       engine.showVictoryModal({
         title: isTimeout ? '🔔 交卷鐘響！考試結束' : '📝 順利交卷！全身而退 🎉',
@@ -3508,7 +3597,6 @@
       const choice = S.answers[Q7_IDX];
       const val = Q7_CONFESSION[choice] || null;
       const d = Save.load();
-      d.q7Confession = val;
       d.q7Lie = val === 'no';
       if (val === 'yes') {
         d.q7Evidence = { id: 'ev_q7_confession', title: '親筆承認作弊的考卷', desc: '第 7 題「你有沒有在作弊？」你選了 A. 有。' };
@@ -3517,6 +3605,7 @@
         d.affinity.clown = Math.max(0, (d.affinity.clown || 0) + 3);
       }
       Save.save(d);
+      Save.setQ7Confession(val);
       S.q7Confession = val;
     }
 

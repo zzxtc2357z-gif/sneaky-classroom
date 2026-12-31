@@ -183,6 +183,8 @@
       ruinedFaces: {},
       splashedMates: {},
       jointCaught: {},
+      helpLog: {},          // 第六節幫同學傳答案：{ mateId: { correct, wrong, deliberateWrong } }
+      q7Confession: null,   // 第六節第七題：'yes' | 'no' | 'secret'
       seenTutorial: {},
       settings: { sound: true, bgm: true }
     };
@@ -204,6 +206,7 @@
         ruinedFaces: { ...base.ruinedFaces, ...(parsed.ruinedFaces || {}) },
         splashedMates: { ...base.splashedMates, ...(parsed.splashedMates || {}) },
         jointCaught: { ...base.jointCaught, ...(parsed.jointCaught || {}) },
+        helpLog: { ...base.helpLog, ...(parsed.helpLog || {}) },
         seenTutorial: { ...base.seenTutorial, ...(parsed.seenTutorial || {}) },
         settings: { ...base.settings, ...(parsed.settings || {}) }
       };
@@ -361,6 +364,34 @@
       const d = loadSave();
       return !!(d.splashedMates && d.splashedMates[mateId]);
     },
+    recordJointCaught(mateId) {
+      if (!mateId || !CAST[mateId]) return loadSave();
+      const d = loadSave();
+      d.jointCaught[mateId] = true;
+      return writeSave(d);
+    },
+    recordHelp(mateId, opts) {
+      if (!mateId || !CAST[mateId]) return loadSave();
+      const o = opts || {};
+      const d = loadSave();
+      const h = d.helpLog[mateId] || { correct: 0, wrong: 0, deliberateWrong: 0 };
+      if (o.correct) h.correct += 1; else h.wrong += 1;
+      if (!o.correct && o.deliberate) h.deliberateWrong += 1;
+      d.helpLog[mateId] = h;
+      return writeSave(d);
+    },
+    getHelp(mateId) {
+      const d = loadSave();
+      return (d.helpLog && d.helpLog[mateId]) || { correct: 0, wrong: 0, deliberateWrong: 0 };
+    },
+    setQ7Confession(v) {
+      const d = loadSave();
+      d.q7Confession = (v === 'yes' || v === 'no' || v === 'secret') ? v : null;
+      return writeSave(d);
+    },
+    getQ7Confession() {
+      return loadSave().q7Confession || null;
+    },
     wasJointCaught(mateId) {
       const d = loadSave();
       return !!(d.jointCaught && d.jointCaught[mateId]);
@@ -408,12 +439,14 @@
       }
       const winner = top[0];
       const jointCaught = !!(d.jointCaught && d.jointCaught[winner]);
+      const help = d.helpLog && d.helpLog[winner];
+      const deliberateWrong = !!(help && help.deliberateWrong > 0);
       if (winner === 'nanshen') {
-        const ok = maxPts >= 60 && !jointCaught;
+        const ok = maxPts >= 60 && !jointCaught && !deliberateWrong;
         return { unlocked: allCleared, id: ok ? 'nanshen_yes' : 'nanshen_no', tied: [], maxPts, jointCaught, reason: ok ? 'nanshen_ge_60' : 'nanshen_rejected' };
       }
       if (winner === 'nushen') {
-        const ok = maxPts >= 60 && !jointCaught;
+        const ok = maxPts >= 60 && !jointCaught && !deliberateWrong;
         return { unlocked: allCleared, id: ok ? 'nushen_yes' : 'nushen_no', tied: [], maxPts, jointCaught, reason: ok ? 'nushen_ge_60' : 'nushen_rejected' };
       }
       return { unlocked: allCleared, id: winner, tied: [], maxPts, reason: 'top_affinity' };

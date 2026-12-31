@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>畢業前夕・樹下的結局｜課堂上偷偷摸摸</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c5b43'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%8C%B3%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    .ending-shell {
+      background: #2b1d1a;
+      background-image: none;
+      touch-action: manipulation;
+    }
+
+    .ending-stage {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .ending-stage.shaking {
+      animation: slapShake 0.36s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes slapShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-10px, -4px) rotate(-1.2deg); }
+      35% { transform: translate(10px, 4px) rotate(1.2deg); }
+      55% { transform: translate(-7px, 2px) rotate(-0.8deg); }
+      75% { transform: translate(6px, -2px) rotate(0.6deg); }
+    }
+
+    /* Full-screen illustration */
+    .ending-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+      z-index: 2;
+      transition: opacity 0.35s ease;
+    }
+
+    .ending-art.hidden {
+      display: none;
+    }
+
+    /* Sunset tree fallback when illustration not yet present */
+    .tree-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(255, 236, 179, 0.92) 0%, rgba(255, 190, 118, 0.45) 26%, transparent 56%),
+        linear-gradient(180deg, #e87a5d 0%, #f5a962 34%, #fcd581 58%, #88b06a 70%, #5c8a47 100%);
+      overflow: hidden;
+    }
+
+    .tree-canopy {
+      position: absolute;
+      top: -26px;
+      left: -30px;
+      right: -30px;
+      height: 36%;
+      background:
+        radial-gradient(circle at 22% 45%, #4a7c3f 0%, #3a6830 58%, transparent 60%),
+        radial-gradient(circle at 52% 35%, #5b8e4a 0%, #3e6f33 60%, transparent 62%),
+        radial-gradient(circle at 82% 48%, #47783c 0%, #355f2c 56%, transparent 58%);
+      opacity: 0.92;
+      pointer-events: none;
+    }
+
+    .tree-trunk {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 78px;
+      height: 54%;
+      background: linear-gradient(90deg, #6e472b 0%, #8b5a36 45%, #5c3921 100%);
+      border-radius: 16px;
+      opacity: 0.52;
+      pointer-events: none;
+    }
+
+    .fallback-sprite-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 14%;
+      bottom: 32%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .fallback-sprite {
+      max-height: 86%;
+      max-width: 78%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 14px rgba(52, 34, 24, 0.32));
+    }
+
+    .fallback-badge {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(45, 31, 25, 0.55);
+      color: #fff8e8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 3;
+      white-space: nowrap;
+    }
+
+    /* Falling petals */
+    .petals {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+    }
+
+    .petal {
+      position: absolute;
+      top: -20px;
+      width: 11px;
+      height: 7px;
+      border-radius: 70% 30% 70% 30%;
+      background: rgba(255, 212, 224, 0.85);
+      animation: petalFall linear infinite;
+    }
+
+    @keyframes petalFall {
+      0% { transform: translate(0, -10px) rotate(0deg); opacity: 0; }
+      12% { opacity: 0.9; }
+      88% { opacity: 0.85; }
+      100% { transform: translate(-45px, 102dvh) rotate(320deg); opacity: 0; }
+    }
+
+    /* Top floating HUD */
+    .ending-hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(40, 26, 20, 0.55) 0%, rgba(40, 26, 20, 0) 100%);
+      pointer-events: none;
+    }
+
+    .ending-hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: rgba(255, 250, 238, 0.92);
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--ink);
+      box-shadow: 0 2px 0 var(--outline);
+    }
+
+    /* Shura Scene 1: choose one of the tied classmates */
+    .shura-choice-layer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 13%;
+      bottom: 30%;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px;
+      gap: 10px;
+    }
+
+    .shura-choice-layer.hidden {
+      display: none;
+    }
+
+    .shura-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-height: 100%;
+    }
+
+    .shura-pick-btn {
+      flex: 0 1 30%;
+      min-width: 96px;
+      max-width: 148px;
+      background: rgba(255, 252, 242, 0.92);
+      border: 3px solid var(--outline);
+      border-radius: 18px;
+      padding: 8px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 0 var(--outline);
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+
+    .shura-pick-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--outline);
+    }
+
+    .shura-pick-btn img {
+      width: 100%;
+      height: 124px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .shura-pick-btn .pick-name {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--ink);
+      background: var(--pastel-yellow);
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+
+    /* Shura Scene 2: overlaid classmates on left & right empty margins */
+    .shura-overlay-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .shura-overlay-layer.hidden {
+      display: none;
+    }
+
+    .shura-side-mate {
+      position: absolute;
+      width: 31%;
+      max-width: 138px;
+      transition: transform 0.22s ease, opacity 0.22s ease, filter 0.22s ease;
+      opacity: 0.72;
+      filter: drop-shadow(0 5px 10px rgba(45, 28, 22, 0.35));
+    }
+
+    .shura-side-mate img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .shura-side-mate.active {
+      opacity: 1;
+      transform: scale(1.12);
+      z-index: 10;
+      filter: drop-shadow(0 0 12px rgba(255, 228, 130, 0.95));
+    }
+
+    /* Slap flash + red handprint + comic 啪！ */
+    .slap-fx {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+
+    .slap-fx.show {
+      animation: slapFlash 0.52s ease-out forwards;
+    }
+
+    @keyframes slapFlash {
+      0% { opacity: 0; background: rgba(230, 50, 40, 0.42); }
+      18% { opacity: 1; background: rgba(230, 50, 40, 0.28); }
+      100% { opacity: 0; background: rgba(230, 50, 40, 0); }
+    }
+
+    .slap-burst {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: rotate(-10deg) scale(1.08);
+    }
+
+    .slap-hand {
+      font-size: 62px;
+      filter: drop-shadow(0 4px 10px rgba(180, 20, 20, 0.65));
+    }
+
+    .slap-word {
+      font-size: 46px;
+      font-weight: 900;
+      color: #fff;
+      -webkit-text-stroke: 3px #c62828;
+      text-shadow: 0 5px 0 #8e1717;
+      margin-top: -12px;
+    }
+
+    /* Center dramatic cards: evidence zoom-in, report card, word card */
+    .center-card-layer {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 12%;
+      bottom: 31%;
+      z-index: 16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .center-card-layer.hidden {
+      display: none;
+    }
+
+    .evidence-card {
+      width: 100%;
+      max-width: 330px;
+      background: #fffdf6;
+      border: 3.5px solid var(--outline);
+      border-radius: 20px;
+      padding: 16px 16px 14px;
+      box-shadow: 0 8px 0 rgba(73, 55, 48, 0.35), 0 14px 28px rgba(0, 0, 0, 0.28);
+      text-align: center;
+      animation: cardZoom 0.26s cubic-bezier(.22,1.28,.36,1) both;
+    }
+
+    @keyframes cardZoom {
+      0% { transform: scale(0.74); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .ev-badge {
+      display: inline-block;
+      background: var(--pastel-yellow);
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 2px 11px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .ev-icon {
+      font-size: 36px;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .ev-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .ev-desc {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+
+    /* Report card overlay (principal ending) */
+    .report-card {
+      position: relative;
+      width: 100%;
+      max-width: 332px;
+      background: #fffef9;
+      border: 3.5px solid var(--outline);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+      animation: cardZoom 0.26s cubic-bezier(.22,1.28,.36,1) both;
+    }
+
+    .report-head {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink);
+      border-bottom: 2.5px solid var(--outline);
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+    }
+
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .report-table td {
+      padding: 3.5px 6px;
+      border-bottom: 1px dashed #d8cebd;
+    }
+
+    .report-table td.score-fail {
+      text-align: right;
+      color: #d92b2b;
+      font-weight: 900;
+    }
+
+    .report-stamp {
+      position: absolute;
+      right: 12px;
+      bottom: 14px;
+      border: 3.5px solid #d92b2b;
+      color: #d92b2b;
+      font-size: 20px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 10px;
+      transform: rotate(-14deg);
+      background: rgba(255, 245, 245, 0.9);
+    }
+
+    /* Dramatic word card (字卡) */
+    .word-card {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(44, 31, 26, 0.92);
+      border: 3px solid #f7d27a;
+      border-radius: 20px;
+      padding: 20px 18px;
+      text-align: center;
+      color: #fff9ec;
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.55;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      animation: cardZoom 0.28s ease-out both;
+    }
+
+    /* Bottom Dialogue Box — strictly in bottom ~28% so faces are never covered */
+    .dialogue-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+      pointer-events: auto;
+    }
+
+    .dialogue-wrap.hidden {
+      display: none;
+    }
+
+    .dialogue-box {
+      position: relative;
+      background: rgba(255, 250, 238, 0.95);
+      border: 3px solid var(--outline);
+      border-radius: 18px;
+      padding: 14px 15px 16px;
+      min-height: 104px;
+      max-height: 27dvh;
+      box-shadow: 0 5px 0 var(--outline), 0 8px 20px rgba(40, 26, 20, 0.26);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .speaker-tag {
+      position: absolute;
+      top: -15px;
+      left: 14px;
+      background: var(--pastel-yellow);
+      border: 2.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 2px 12px;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--ink);
+      box-shadow: 0 2px 0 var(--outline);
+    }
+
+    .speaker-tag.hidden {
+      display: none;
+    }
+
+    .dialogue-text {
+      font-size: 15.5px;
+      font-weight: 800;
+      line-height: 1.5;
+      color: var(--ink);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .dialogue-next {
+      position: absolute;
+      right: 12px;
+      bottom: 7px;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--ink-soft);
+      animation: bounceNext 1.1s ease-in-out infinite;
+    }
+
+    @keyframes bounceNext {
+      0%, 100% { transform: translateY(0); opacity: 0.7; }
+      50% { transform: translateY(3px); opacity: 1; }
+    }
+
+    /* Final Title Card Modal */
+    .final-card {
+      width: 100%;
+      max-width: 356px;
+      text-align: center;
+    }
+
+    .final-badge {
+      display: inline-block;
+      background: var(--pastel-yellow);
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .final-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--ink);
+      margin: 4px 0 6px;
+      line-height: 1.3;
+    }
+
+    .final-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin: 0 0 14px;
+    }
+
+    .final-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .final-btns .btn {
+      width: 100%;
+    }
+
+    @media (max-height: 700px) {
+      .dialogue-box {
+        min-height: 90px;
+        padding: 12px 13px 14px;
+      }
+      .dialogue-text {
+        font-size: 14.5px;
+      }
+      .shura-pick-btn img {
+        height: 96px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell ending-shell">
+    <div class="ending-stage" id="endingStage" role="button" tabindex="0" aria-label="點擊繼續劇情">
+      <!-- Fallback sunset tree background -->
+      <div class="tree-fallback" id="treeFallback">
+        <div class="tree-canopy"></div>
+        <div class="tree-trunk"></div>
+        <div class="fallback-sprite-wrap" id="fallbackSpriteWrap">
+          <img class="fallback-sprite" id="fallbackSprite" alt="">
+        </div>
+        <div class="fallback-badge" id="fallbackBadge">🌳 畢業前夕・大樹下</div>
+      </div>
+
+      <!-- Full-screen ending illustration -->
+      <img class="ending-art hidden" id="endingArt" alt="結局插圖">
+
+      <!-- Falling petals -->
+      <div class="petals" id="petalsLayer" aria-hidden="true"></div>
+
+      <!-- Shura Scene 1: tied classmates choice -->
+      <div class="shura-choice-layer hidden" id="shuraChoiceLayer">
+        <div class="shura-row" id="shuraChoiceRow"></div>
+      </div>
+
+      <!-- Shura Scene 2: overlaid classmates on left/right -->
+      <div class="shura-overlay-layer hidden" id="shuraOverlayLayer"></div>
+
+      <!-- Slap effect overlay -->
+      <div class="slap-fx" id="slapFx" aria-hidden="true">
+        <div class="slap-burst">
+          <div class="slap-hand">🖐️</div>
+          <div class="slap-word">啪！</div>
+        </div>
+      </div>
+
+      <!-- Center dramatic card (evidence / report card / word card) -->
+      <div class="center-card-layer hidden" id="centerCardLayer"></div>
+
+      <!-- Top HUD -->
+      <div class="ending-hud">
+        <div class="ending-hud-group">
+          <button class="btn btn-sm" id="btnHome" type="button">← 首頁</button>
+          <button class="btn btn-sm" id="btnSound" type="button" aria-label="音效開關">🔊</button>
+        </div>
+        <div class="ending-hud-group">
+          <span class="hud-pill" id="progressPill">1 / 1</span>
+          <button class="btn btn-sm" id="btnSkip" type="button">跳過 ⏭</button>
+        </div>
+      </div>
+
+      <!-- Bottom dialogue box -->
+      <div class="dialogue-wrap" id="dialogueWrap">
+        <div class="dialogue-box" id="dialogueBox">
+          <span class="speaker-tag" id="speakerTag"></span>
+          <div class="dialogue-text" id="dialogueText"></div>
+          <div class="dialogue-next" id="dialogueNext">點擊繼續 ▼</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final Ending Title Card -->
+    <div class="modal-backdrop hidden" id="finalModal">
+      <div class="modal-card final-card">
+        <div class="final-badge" id="finalBadge">🎓 畢業結局達成</div>
+        <h2 class="final-title" id="finalTitle"></h2>
+        <p class="final-sub" id="finalSub"></p>
+        <div class="final-btns">
+          <button class="btn btn-primary" id="btnReplayEnding" type="button">🔄 再看一次</button>
+          <button class="btn btn-sky" id="btnGoGallery" type="button">📖 結局圖鑑</button>
+          <button class="btn" id="btnBackHome" type="button">🏫 回首頁課表</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Locked Notice Modal (if visited directly before clearing all 7 games) -->
+    <div class="modal-backdrop hidden" id="lockedModal">
+      <div class="modal-card final-card">
+        <div style="font-size:38px;">🔒🌳</div>
+        <h2 class="final-title" id="lockedTitle">尚未解鎖畢業結局</h2>
+        <p class="final-sub" id="lockedSub">請先完成全部七節偷偷摸摸課程，畢業前夕樹下的紙條就會開啟！</p>
+        <div class="final-btns">
+          <button class="btn btn-primary" id="btnLockedHome" type="button">回首頁課表</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const { CAST, GAMES, ENDINGS, Save, SFX, BGM } = window.Sneaky;
+
+      // =====================================================================
+      // 草稿：第六節（考試作弊）相關結局台詞，待確認後可在此統一修改文字
+      // =====================================================================
+      const DRAFT_GAME06_ENDING_TEXT = {
+        thanks: '「……還有，考試那次謝謝你傳答案給我。」',
+        thanksByMate: {
+          fengji: '「……考試那次的事，我就當沒看到。不過，謝謝。」'
+        },
+        deliberateWrong: '「……還有，考試那次你傳給我的答案，是故意的吧？」',
+        deliberateWrongByMate: {
+          clown: '「你故意傳錯害我抱鴨蛋，這個梗我也要用一輩子！」'
+        },
+        rejection: '「你傳給我的答案……跟你自己寫的不一樣。」',
+        xuebaQ7: {
+          yes: '「第七題你答『有』。誠實，加分。」',
+          no: '「第七題你答『沒有』……嗯，我就當作是真的。」',
+          secret: '「第七題你答『不告訴你』。很好，這才是作弊的最高境界。」'
+        },
+        principalQ7Title: '第七題・親筆自白',
+        principalQ7Desc: '',
+        principalQ7Ordinals: ['', '一', '二', '三', '四', '五', '六', '七'],
+        principalQ7Line: '「證物第{n}件：你自己寫的『有』。」'
+      };
+      // ======================== 第六節草稿台詞結束 ========================
+
+      const SPEAKER_NAME = {
+        nanshen: '男神',
+        nushen: '女神',
+        badminton: '社長',
+        xueba: '學霸',
+        clown: '搞笑王',
+        fengji: '風紀'
+      };
+
+      const SPEAKER_COLOR = {
+        '男神': '#dee8fa',
+        '女神': '#fae2f0',
+        '姊妹A': '#ffd6e7',
+        '姊妹B': '#ffd6e7',
+        '姊妹團': '#ffd6e7',
+        '社長': '#ffe2c4',
+        '學霸': '#def0e2',
+        '搞笑王': '#fff1be',
+        '風紀': '#e8e3f7',
+        '班導': '#f5d8b8',
+        '校長': '#ffe0b2',
+        '打掃阿姨': '#d7f0e6'
+      };
+
+      const SLAP_LINES = {
+        nanshen: '「我看錯你了。」',
+        nushen: '「你怎麼可以傷害我的心！」',
+        badminton: '「這一記，是殺球！」',
+        xueba: '「根據我的計算，你是渣的機率是百分之百。」',
+        clown: '「這不是吐槽，這是真的打！」',
+        fengji: '「這一巴掌，記你一支大過！」'
+      };
+
+      const CHOSEN_LINES = {
+        nanshen: '「嘖……我看錯你了，這件事當我沒說。」',
+        nushen: '「……我看錯你了，剛剛的話我收回。」',
+        badminton: '「嘖，連選人都不專心……當我沒說吧。」',
+        xueba: '「嘖……變數太多了，當我沒說。」',
+        clown: '「嘖……這個梗不好笑，當我沒說。」',
+        fengji: '「嘖……我看錯你了，這件事當我沒說。」（默默在筆記本記下一筆）'
+      };
+
+      const REPORT_SUBJECTS = [
+        { name: '國文（第一節）', score: 18 },
+        { name: '英文（第二節）', score: 24 },
+        { name: '數學（第三節）', score: 12 },
+        { name: '歷史（第四節）', score: 31 },
+        { name: '地理（第五節）', score: 15 },
+        { name: '物理（第六節）', score: 22 },
+        { name: '體育（第七節）', score: 9 }
+      ];
+
+      // DOM refs
+      const stage = document.getElementById('endingStage');
+      const endingArt = document.getElementById('endingArt');
+      const treeFallback = document.getElementById('treeFallback');
+      const fallbackSpriteWrap = document.getElementById('fallbackSpriteWrap');
+      const fallbackSprite = document.getElementById('fallbackSprite');
+      const fallbackBadge = document.getElementById('fallbackBadge');
+      const petalsLayer = document.getElementById('petalsLayer');
+      const shuraChoiceLayer = document.getElementById('shuraChoiceLayer');
+      const shuraChoiceRow = document.getElementById('shuraChoiceRow');
+      const shuraOverlayLayer = document.getElementById('shuraOverlayLayer');
+      const slapFx = document.getElementById('slapFx');
+      const centerCardLayer = document.getElementById('centerCardLayer');
+      const progressPill = document.getElementById('progressPill');
+      const btnHome = document.getElementById('btnHome');
+      const btnSound = document.getElementById('btnSound');
+      const btnSkip = document.getElementById('btnSkip');
+      const dialogueWrap = document.getElementById('dialogueWrap');
+      const speakerTag = document.getElementById('speakerTag');
+      const dialogueText = document.getElementById('dialogueText');
+      const dialogueNext = document.getElementById('dialogueNext');
+      const finalModal = document.getElementById('finalModal');
+      const finalBadge = document.getElementById('finalBadge');
+      const finalTitle = document.getElementById('finalTitle');
+      const finalSub = document.getElementById('finalSub');
+      const lockedModal = document.getElementById('lockedModal');
+      const lockedTitle = document.getElementById('lockedTitle');
+      const lockedSub = document.getElementById('lockedSub');
+
+      // State
+      const params = new URLSearchParams(location.search);
+      const replayId = params.get('replay');
+      const saveData = Save.load();
+      const gender = Save.getGender();
+
+      let currentEndingId = null;
+      let isReplay = false;
+      let steps = [];
+      let stepIdx = 0;
+      let waitingShuraPick = false;
+      let finished = false;
+      let bgmStarted = false;
+      let slapTimer = null;
+
+      // Spawn gentle falling petals
+      function initPetals() {
+        petalsLayer.innerHTML = '';
+        for (let i = 0; i < 12; i++) {
+          const p = document.createElement('span');
+          p.className = 'petal';
+          p.style.left = (6 + Math.random() * 92) + '%';
+          p.style.animationDuration = (5.5 + Math.random() * 5) + 's';
+          p.style.animationDelay = (-Math.random() * 8) + 's';
+          p.style.transform = 'scale(' + (0.75 + Math.random() * 0.55).toFixed(2) + ')';
+          petalsLayer.appendChild(p);
+        }
+      }
+
+      function renderSoundBtn() {
+        btnSound.textContent = Save.isSoundOn() ? '🔊' : '🔇';
+      }
+
+      function ensureBgm() {
+        if (bgmStarted || !currentEndingId) return;
+        bgmStarted = true;
+        BGM.initEnding(currentEndingId);
+      }
+
+      function getFallbackSpriteForEnding(endingId) {
+        const def = ENDINGS[endingId];
+        if (!def) return null;
+        if (CAST[def.character]) return CAST[def.character].img;
+        if (def.character === 'teacher') return 'assets/characters/teacher.webp';
+        if (def.character === 'shura') {
+          return gender === 'f' ? 'assets/characters/player_f.webp' : 'assets/characters/player_m.webp';
+        }
+        return null;
+      }
+
+      function loadIllustration(endingId, hideFallbackSprite) {
+        const fb = hideFallbackSprite ? null : getFallbackSpriteForEnding(endingId);
+        if (fb) {
+          fallbackSprite.src = fb;
+          fallbackSpriteWrap.style.display = 'flex';
+        } else {
+          fallbackSprite.removeAttribute('src');
+          fallbackSpriteWrap.style.display = 'none';
+        }
+        fallbackBadge.textContent = '🌳 ' + (ENDINGS[endingId] ? ENDINGS[endingId].title : '畢業前夕・大樹下');
+        treeFallback.style.display = 'block';
+        endingArt.classList.add('hidden');
+
+        if (!endingId) return;
+        const src = 'assets/endings/' + endingId + '_' + gender + '.webp';
+        endingArt.onload = () => {
+          endingArt.classList.remove('hidden');
+          treeFallback.style.display = 'none';
+        };
+        endingArt.onerror = () => {
+          endingArt.classList.add('hidden');
+          treeFallback.style.display = 'block';
+        };
+        endingArt.src = src;
+      }
+
+      function buildComplaintSteps(mateId, suppressDeliberate) {
+        const out = [];
+        if (!mateId || !SPEAKER_NAME[mateId]) return out;
+        const sp = SPEAKER_NAME[mateId];
+        const help = Save.getHelp(mateId);
+        const T = DRAFT_GAME06_ENDING_TEXT;
+        const deliberate = help.deliberateWrong > 0;
+        if (deliberate && !suppressDeliberate) {
+          out.push({
+            speaker: sp,
+            text: T.deliberateWrongByMate[mateId] || T.deliberateWrong,
+            highlightMate: mateId
+          });
+        }
+        if (Save.wasRuined(mateId)) {
+          out.push({
+            speaker: sp,
+            text: mateId === 'clown'
+              ? '「你上次把我畫成熊貓，這個梗我要用一輩子！」'
+              : '「……還有，你上次把我畫成熊貓，我還沒原諒你。」',
+            highlightMate: mateId
+          });
+        }
+        if (Save.wasSplashed(mateId)) {
+          out.push({
+            speaker: sp,
+            text: '「……還有，我的制服到現在還有奶茶漬。」',
+            highlightMate: mateId
+          });
+        }
+        if (!deliberate && help.correct > 0) {
+          out.push({
+            speaker: sp,
+            text: T.thanksByMate[mateId] || T.thanks,
+            highlightMate: mateId
+          });
+        }
+        return out.slice(0, 2);
+      }
+
+      function buildRejectionHelpSteps(mateId) {
+        if (!(Save.getHelp(mateId).deliberateWrong > 0)) return [];
+        return [{ speaker: SPEAKER_NAME[mateId], text: DRAFT_GAME06_ENDING_TEXT.rejection }];
+      }
+
+      function buildXuebaQ7Steps() {
+        const q = Save.getQ7Confession();
+        const lines = DRAFT_GAME06_ENDING_TEXT.xuebaQ7;
+        if (!q || !Object.prototype.hasOwnProperty.call(lines, q)) return [];
+        return [{ speaker: SPEAKER_NAME.xueba, text: lines[q] }];
+      }
+
+      function buildSteps(endingId) {
+        const d = saveData;
+        const totalCaught = Number(d.totalCaught) || 0;
+        const jointNanshen = Save.wasJointCaught('nanshen');
+        const jointNushen = Save.wasJointCaught('nushen');
+
+        switch (endingId) {
+          case 'nanshen_yes':
+            return [
+              { speaker: '男神', text: '「那張沒署名的紙條……是我寫的。」' },
+              { speaker: '男神', text: '「每次看你上課偷偷摸摸，我都在想，這傢伙怎麼都不會被抓？」' },
+              { speaker: '男神', text: '「……結果我比老師還早注意到你。」' },
+              { speaker: '男神', text: '「畢業以後，換我陪你一起偷偷摸摸，好不好？」' },
+              ...buildComplaintSteps('nanshen')
+            ];
+
+          case 'nanshen_no':
+            return [
+              { speaker: '男神', text: '「找我？」' },
+              { speaker: '男神', text: '「你人很好，真的。」（遞出好人卡）' },
+              jointNanshen
+                ? { speaker: '男神', text: '「上次陪你罰站，我想了一整節課。我們還是當同學就好。」' }
+                : { speaker: '男神', text: '「但我對上課吃臭豆腐的人……沒辦法。」' },
+              ...buildRejectionHelpSteps('nanshen'),
+              ...buildComplaintSteps('nanshen', buildRejectionHelpSteps('nanshen').length > 0),
+              { wordCard: '你收到了一張好人卡。' }
+            ];
+
+          case 'nushen_yes':
+            return [
+              { speaker: '女神', text: '「我一直在等你的紙條……結果等到畢業都沒等到。」' },
+              { speaker: '女神', text: '「所以，我自己寫了。」（遞出信封）' },
+              { speaker: '女神', text: '「上面只有一句話：下次偷喝珍奶，記得多拿一根吸管給我。」' },
+              { speaker: '女神', text: '「……還有，我喜歡你。」' },
+              ...buildComplaintSteps('nushen')
+            ];
+
+          case 'nushen_no': {
+            const list = [
+              { speaker: '姊妹A', text: '「就是這個人嗎？」' },
+              { speaker: '姊妹B', text: '「聽說上課偷吃臭豆腐耶。」' },
+              { speaker: '女神', text: '「不好意思……我想了很久，我們不太適合。」' },
+              { speaker: '姊妹團', text: '「我們家女神值得更好的！」' }
+            ];
+            if (jointNushen) {
+              list.push({ speaker: '女神', text: '「上次害我一起罰站，全校都看到了……」' });
+            }
+            return list.concat(buildRejectionHelpSteps('nushen'), buildComplaintSteps('nushen', buildRejectionHelpSteps('nushen').length > 0));
+          }
+
+          case 'badminton':
+            return [
+              { speaker: '社長', text: '「你終於來了！」' },
+              { speaker: '社長', text: '「我觀察你好久了：藏飲料的速度、閃老師的反應、紙飛機的準頭！」' },
+              { speaker: '社長', text: '「這種反射神經不打羽球太浪費了！」' },
+              { speaker: '社長', text: '「畢業前最後一場比賽，跟我組雙打吧！」' },
+              ...buildComplaintSteps('badminton')
+            ];
+
+          case 'xueba':
+            return [
+              { speaker: '學霸', text: '「我統計過了。你七節課都在偷偷摸摸，成績居然沒掉。」' },
+              { speaker: '學霸', text: '「這代表你的效率是一般人的兩倍。」' },
+              { speaker: '學霸', text: '「所以……要不要一起考台大？讀書計畫我都排好了。」' },
+              { speaker: '學霸', text: '「每天早上六點圖書館見。遲到一次，請我喝一杯半糖珍奶。」' },
+              ...buildXuebaQ7Steps(),
+              ...buildComplaintSteps('xueba')
+            ];
+
+          case 'clown':
+            return [
+              { speaker: '搞笑王', text: '「來了來了！今天的搭檔終於到齊了！」' },
+              { speaker: '搞笑王', text: '「你知道嗎？我這三年最好笑的素材，全都是你。」' },
+              { speaker: '搞笑王', text: '「偷吃炸雞，油滴到考卷上；喝珍奶，珍珠噴到黑板上……」' },
+              { speaker: '搞笑王', text: '「這種天才不跟我組漫才太可惜了！團名就叫『偷偷摸摸』！」' },
+              ...buildComplaintSteps('clown')
+            ];
+
+          case 'fengji':
+            return [
+              { speaker: '風紀', text: '「同學，你知道你三年來違規幾次嗎？」' },
+              { speaker: '風紀', text: '「每一次我都看到了……只是沒有登記。」' },
+              { speaker: '風紀', text: '「因為……」' },
+              { speaker: '風紀', text: '「我觀察你很久了……其實我也想吃那塊炸雞。」' },
+              { speaker: '風紀', text: '「畢業了。這次……一起吃吧。」' },
+              ...buildComplaintSteps('fengji')
+            ];
+
+          case 'teacher':
+            return [
+              { speaker: '班導', text: '「坐。……不對，你站著就好，你習慣了。」' },
+              { speaker: '班導', text: '「三年來，我在講台上抓了你 ' + totalCaught + ' 次。」' },
+              { speaker: '班導', text: '「炸雞、珍奶、撲克牌、紙飛機……你這三年過得比我還精彩。」' },
+              { speaker: '班導', text: '「老實說，有你在，上課從來不無聊。」' },
+              { speaker: '班導', text: '「畢業快樂。……但補考，我會親自監考。」' }
+            ];
+
+          case 'principal': {
+            const list = [
+              { speaker: '校長', text: '「同學，你三年來一次都沒被抓到，非常了不起。」' },
+              { speaker: '校長', text: '「但是，這些是什麼？」' }
+            ];
+            const evList = [];
+            GAMES.forEach((g) => {
+              const ev = d.evidence && d.evidence[g.id];
+              if (ev && ev.title) {
+                evList.push({ game: g, title: ev.title, desc: ev.desc || '' });
+              }
+            });
+            evList.forEach((item, idx) => {
+              const T = DRAFT_GAME06_ENDING_TEXT;
+              const confession = item.game.id === 'game06' && Save.getQ7Confession() === 'yes';
+              list.push({
+                speaker: '校長',
+                text: confession
+                  ? T.principalQ7Line.replace('{n}', T.principalQ7Ordinals[idx + 1] || String(idx + 1))
+                  : '「證物第 ' + (idx + 1) + ' 件：' + item.title + '。」',
+                evidenceCard: {
+                  index: idx + 1,
+                  total: evList.length,
+                  period: item.game.period + '・' + item.game.title,
+                  icon: item.game.icon,
+                  title: confession ? T.principalQ7Title : item.title,
+                  desc: confession ? T.principalQ7Desc : item.desc
+                }
+              });
+            });
+            list.push({ speaker: '打掃阿姨', text: '「我每天掃地，都有在注意喔。」' });
+            list.push({ speaker: '校長', text: '「最後，是你的成績單。」', reportCard: true });
+            list.push({ speaker: '校長', text: '「上課都在偷偷摸摸，當然全部不及格！明年，我們再相處一年吧。」', reportCard: true });
+            list.push({ wordCard: '恭喜達成隱藏結局：留級' });
+            return list;
+          }
+
+          default:
+            return [];
+        }
+      }
+
+      function renderShuraSideSprites(tiedIds) {
+        shuraOverlayLayer.innerHTML = '';
+        const leftIds = [];
+        const rightIds = [];
+        tiedIds.forEach((id, i) => {
+          if (i % 2 === 0) leftIds.push(id);
+          else rightIds.push(id);
+        });
+
+        const placeSide = (ids, side) => {
+          const count = ids.length;
+          ids.forEach((id, idx) => {
+            const mate = CAST[id];
+            if (!mate) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'shura-side-mate';
+            wrap.dataset.mateId = id;
+            const topPct = count === 1 ? 30 : (17 + (idx / Math.max(1, count - 1)) * 28);
+            wrap.style.top = topPct + '%';
+            wrap.style[side] = '2%';
+            const img = document.createElement('img');
+            img.src = mate.img;
+            img.alt = mate.name;
+            wrap.appendChild(img);
+            shuraOverlayLayer.appendChild(wrap);
+          });
+        };
+
+        placeSide(leftIds, 'left');
+        placeSide(rightIds, 'right');
+        shuraOverlayLayer.classList.remove('hidden');
+      }
+
+      function highlightShuraMate(mateId) {
+        const nodes = shuraOverlayLayer.querySelectorAll('.shura-side-mate');
+        nodes.forEach((n) => {
+          n.classList.toggle('active', !!mateId && n.dataset.mateId === mateId);
+        });
+      }
+
+      function triggerSlapFx() {
+        SFX.slap();
+        stage.classList.remove('shaking');
+        slapFx.classList.remove('show');
+        void stage.offsetWidth;
+        stage.classList.add('shaking');
+        slapFx.classList.add('show');
+        clearTimeout(slapTimer);
+        slapTimer = setTimeout(() => {
+          stage.classList.remove('shaking');
+          slapFx.classList.remove('show');
+        }, 560);
+      }
+
+      function startShuraScene1(tiedIds) {
+        waitingShuraPick = true;
+        btnSkip.style.display = 'none';
+        progressPill.textContent = '修羅場・二選一';
+        if (tiedIds.length > 2) progressPill.textContent = '修羅場・' + tiedIds.length + '人同分';
+
+        shuraOverlayLayer.classList.add('hidden');
+        centerCardLayer.classList.add('hidden');
+        endingArt.classList.add('hidden');
+        fallbackSpriteWrap.style.display = 'none';
+        fallbackBadge.textContent = '🌳 畢業前夕・大樹下';
+        treeFallback.style.display = 'block';
+
+        shuraChoiceRow.innerHTML = '';
+        tiedIds.forEach((id) => {
+          const mate = CAST[id];
+          if (!mate) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shura-pick-btn';
+          btn.dataset.pickId = id;
+          btn.innerHTML =
+            '<img src="' + mate.img + '" alt="' + mate.name + '">' +
+            '<span class="pick-name">' + (SPEAKER_NAME[id] || mate.name) + '</span>';
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            SFX.click();
+            ensureBgm();
+            startShuraScene2(tiedIds, id);
+          };
+          shuraChoiceRow.appendChild(btn);
+        });
+        shuraChoiceLayer.classList.remove('hidden');
+
+        speakerTag.classList.add('hidden');
+        dialogueText.textContent = '他們同時出現了……你要選誰？';
+        dialogueNext.style.display = 'none';
+        dialogueWrap.classList.remove('hidden');
+      }
+
+      function startShuraScene2(tiedIds, chosenId) {
+        waitingShuraPick = false;
+        shuraChoiceLayer.classList.add('hidden');
+        btnSkip.style.display = '';
+        dialogueNext.style.display = '';
+
+        loadIllustration('shura', false);
+        renderShuraSideSprites(tiedIds);
+
+        const unchosen = tiedIds.filter((id) => id !== chosenId);
+        const seq = [];
+        unchosen.forEach((id) => {
+          seq.push({
+            speaker: SPEAKER_NAME[id],
+            text: SLAP_LINES[id],
+            slap: true,
+            highlightMate: id
+          });
+        });
+        seq.push({
+          speaker: SPEAKER_NAME[chosenId],
+          text: CHOSEN_LINES[chosenId],
+          highlightMate: chosenId
+        });
+        // Complaint add-ons for any tied classmate who was ruined or splashed
+        [chosenId, ...unchosen].forEach((id) => {
+          buildComplaintSteps(id).forEach((cs) => seq.push(cs));
+        });
+        seq.push({
+          wordCard: '畢業當天，你成了全校的傳說：臉上的巴掌印比畢業證書還顯眼。'
+        });
+
+        steps = seq;
+        stepIdx = 0;
+        renderStep();
+      }
+
+      function renderCenterCard(step) {
+        centerCardLayer.innerHTML = '';
+        if (step.evidenceCard) {
+          const ev = step.evidenceCard;
+          const card = document.createElement('div');
+          card.className = 'evidence-card';
+          card.innerHTML =
+            '<div class="ev-badge">🔍 證物 ' + ev.index + '／' + ev.total + ' ・ ' + ev.period + '</div>' +
+            '<div class="ev-icon">' + ev.icon + '</div>' +
+            '<div class="ev-title">' + ev.title + '</div>' +
+            '<div class="ev-desc">' + ev.desc + '</div>';
+          centerCardLayer.appendChild(card);
+          centerCardLayer.classList.remove('hidden');
+          return;
+        }
+        if (step.reportCard) {
+          const card = document.createElement('div');
+          card.className = 'report-card';
+          const rows = REPORT_SUBJECTS.map((s) =>
+            '<tr><td>' + s.name + '</td><td class="score-fail">' + s.score + ' 分</td></tr>'
+          ).join('');
+          card.innerHTML =
+            '<div class="report-head">📋 三年二班・畢業總成績單</div>' +
+            '<table class="report-table">' + rows + '</table>' +
+            '<div class="report-stamp">全部紅字・留級</div>';
+          centerCardLayer.appendChild(card);
+          centerCardLayer.classList.remove('hidden');
+          return;
+        }
+        if (step.wordCard) {
+          const card = document.createElement('div');
+          card.className = 'word-card';
+          card.textContent = step.wordCard;
+          centerCardLayer.appendChild(card);
+          centerCardLayer.classList.remove('hidden');
+          return;
+        }
+        centerCardLayer.classList.add('hidden');
+      }
+
+      function renderStep() {
+        if (stepIdx >= steps.length) {
+          showFinalCard();
+          return;
+        }
+        const step = steps[stepIdx];
+        progressPill.textContent = (stepIdx + 1) + ' / ' + steps.length;
+
+        renderCenterCard(step);
+        highlightShuraMate(step.highlightMate || null);
+
+        if (step.slap) {
+          triggerSlapFx();
+        }
+
+        if (step.wordCard && !step.text) {
+          speakerTag.classList.add('hidden');
+          dialogueText.textContent = '（點擊畫面查看結局標題）';
+        } else {
+          if (step.speaker) {
+            speakerTag.textContent = step.speaker;
+            speakerTag.style.background = SPEAKER_COLOR[step.speaker] || 'var(--pastel-yellow)';
+            speakerTag.classList.remove('hidden');
+          } else {
+            speakerTag.classList.add('hidden');
+          }
+          dialogueText.textContent = step.text || '';
+        }
+      }
+
+      function advance() {
+        if (finished || waitingShuraPick) return;
+        ensureBgm();
+        SFX.click();
+        stepIdx++;
+        renderStep();
+      }
+
+      function showFinalCard() {
+        finished = true;
+        centerCardLayer.classList.add('hidden');
+        const def = ENDINGS[currentEndingId];
+        const total = Object.keys(ENDINGS).length;
+        const seen = Save.getSeenEndings().length;
+
+        if (isReplay) {
+          finalBadge.textContent = def && def.hidden ? '★ 隱藏結局回顧' : '📖 結局回顧模式';
+        } else if (def && def.hidden) {
+          finalBadge.textContent = '★ 隱藏結局達成';
+        } else {
+          finalBadge.textContent = '🎓 畢業結局達成';
+        }
+        finalTitle.textContent = def ? def.title : currentEndingId;
+        finalSub.textContent = '結局收藏冊進度：' + seen + '／' + total;
+        finalModal.classList.remove('hidden');
+        SFX.win();
+      }
+
+      function resolveShuraReplayTied() {
+        const evalRes = Save.evaluateEnding(saveData);
+        if (evalRes.tied && evalRes.tied.length >= 2) return evalRes.tied;
+        const ids = ['nanshen', 'nushen', 'badminton', 'xueba', 'clown', 'fengji'];
+        const sorted = ids
+          .map((id) => ({ id, pts: Number(saveData.affinity && saveData.affinity[id]) || 0 }))
+          .sort((a, b) => b.pts - a.pts);
+        return [sorted[0].id, sorted[1].id];
+      }
+
+      function initEnding() {
+        initPetals();
+        renderSoundBtn();
+
+        if (replayId) {
+          if (!ENDINGS[replayId] || !Save.hasSeenEnding(replayId)) {
+            lockedTitle.textContent = '尚未解鎖此結局';
+            lockedSub.textContent = '請先在遊戲中達成此結局後，即可從結局圖鑑隨時重溫！';
+            lockedModal.classList.remove('hidden');
+            return;
+          }
+          isReplay = true;
+          currentEndingId = replayId;
+          BGM.initEnding(currentEndingId);
+          bgmStarted = true;
+          if (currentEndingId === 'shura') {
+            startShuraScene1(resolveShuraReplayTied());
+          } else {
+            loadIllustration(currentEndingId, false);
+            steps = buildSteps(currentEndingId);
+            stepIdx = 0;
+            renderStep();
+          }
+          return;
+        }
+
+        const result = Save.evaluateEnding(saveData);
+        if (!result.unlocked) {
+          lockedModal.classList.remove('hidden');
+          return;
+        }
+
+        currentEndingId = result.id;
+        Save.recordEndingSeen(currentEndingId);
+        BGM.initEnding(currentEndingId);
+        bgmStarted = true;
+
+        if (currentEndingId === 'shura') {
+          startShuraScene1(result.tied);
+        } else {
+          loadIllustration(currentEndingId, false);
+          steps = buildSteps(currentEndingId);
+          stepIdx = 0;
+          renderStep();
+        }
+      }
+
+      // Events
+      stage.addEventListener('click', (e) => {
+        if (e.target && e.target.closest('button')) return;
+        advance();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          if (!finalModal.classList.contains('hidden') || !lockedModal.classList.contains('hidden')) return;
+          e.preventDefault();
+          advance();
+        }
+      });
+
+      btnHome.onclick = (e) => {
+        e.stopPropagation();
+        SFX.click();
+        BGM.stop();
+        location.href = 'index.html';
+      };
+
+      btnSound.onclick = (e) => {
+        e.stopPropagation();
+        const next = !Save.isSoundOn();
+        Save.setSound(next);
+        renderSoundBtn();
+        if (next) {
+          SFX.click();
+          BGM.play();
+        } else {
+          BGM.pause();
+        }
+      };
+
+      btnSkip.onclick = (e) => {
+        e.stopPropagation();
+        SFX.click();
+        showFinalCard();
+      };
+
+      document.getElementById('btnReplayEnding').onclick = () => {
+        SFX.click();
+        finalModal.classList.add('hidden');
+        finished = false;
+        if (currentEndingId === 'shura') {
+          const evalRes = Save.evaluateEnding(saveData);
+          const tied = (!isReplay && evalRes.tied && evalRes.tied.length >= 2) ? evalRes.tied : resolveShuraReplayTied();
+          startShuraScene1(tied);
+        } else {
+          stepIdx = 0;
+          renderStep();
+        }
+      };
+
+      document.getElementById('btnGoGallery').onclick = () => {
+        SFX.click();
+        BGM.stop();
+        location.href = 'index.html#gallery';
+      };
+
+      document.getElementById('btnBackHome').onclick = () => {
+        SFX.click();
+        BGM.stop();
+        location.href = 'index.html';
+      };
+
+      document.getElementById('btnLockedHome').onclick = () => {
+        SFX.click();
+        location.href = 'index.html';
+      };
+
+      initEnding();
+    })();
+  </script>
+</body>
+</html>
