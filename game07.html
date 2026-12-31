@@ -1,0 +1,3302 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>第七節・偷運動 — 課堂上偷偷摸摸</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* ===== 第七節・偷運動專屬樣式 ===== */
+    html, body {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    .hidden { display: none !important; }
+
+    .classroom-stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .teacher-stage-top {
+      flex: 0 0 118px;
+      position: relative;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .teacher-stage-top .teacher-layer {
+      pointer-events: none;
+    }
+    .teacher-stage-top .teacher-sprite {
+      height: 74px !important;
+      width: auto !important;
+    }
+    .teacher-stage-top .teacher-eye-badge {
+      font-size: 10.5px;
+      padding: 2px 8px;
+      margin-bottom: 1px;
+    }
+    .teacher-stage-top .teacher-speech {
+      top: 8px;
+      font-size: 10.5px;
+      padding: 3px 8px;
+    }
+
+    /* 紙飛機插在老師頭髮上的搞笑動畫 */
+    .teacher-plane-stuck {
+      position: absolute;
+      left: 50%;
+      top: 24px;
+      transform: translate(-18px, -14px) rotate(-28deg) scale(0.4);
+      font-size: 28px;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1.3, 0.36, 1), opacity 0.2s ease;
+      filter: drop-shadow(0 3px 0 rgba(91, 67, 56, 0.45));
+    }
+    .teacher-plane-stuck.show {
+      opacity: 1;
+      transform: translate(6px, 0px) rotate(18deg) scale(1.15);
+    }
+
+    /* 頂部事件提示條 */
+    .event-banner {
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 40;
+      background: #fff7d6;
+      border: 2.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #5b3200;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 94%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .event-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .event-banner.danger { background: #ffe1de; color: #b5241c; }
+    .event-banner.good { background: #dff7e6; color: #1f6d3d; }
+
+    /* ===== 中段主舞台（紙飛機俯視 / 羽球側面共用外框） ===== */
+    .sport-stage-wrap {
+      position: relative;
+      flex: 0 0 264px;
+      margin: 0 8px;
+      background: linear-gradient(180deg, #f3e4c8 0%, #e5cda3 100%);
+      border: 3px solid var(--outline);
+      border-radius: 16px;
+      box-shadow: inset 0 2px 6px rgba(91, 67, 56, 0.16), 0 4px 0 rgba(91, 67, 56, 0.2);
+      z-index: 10;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .sport-stage-wrap.hidden { display: none; }
+
+    .sport-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* 講台危機浮動列 */
+    .podium-crisis-bar {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 6px;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #ffe6e2;
+      border: 2.5px solid #c93b32;
+      border-radius: 12px;
+      padding: 5px 8px;
+      box-shadow: 0 4px 0 rgba(161, 28, 20, 0.35);
+      animation: pulseWarn 0.8s infinite alternate;
+    }
+    .podium-crisis-bar.show { display: flex; }
+    @keyframes pulseWarn {
+      from { background: #ffe6e2; }
+      to { background: #fff3b0; }
+    }
+    .podium-crisis-text {
+      font-size: 11px;
+      font-weight: 900;
+      color: #9e1b14;
+      line-height: 1.25;
+      flex: 1;
+    }
+    .podium-rescue-btn {
+      flex-shrink: 0;
+      background: #ffd65c;
+      border: 2px solid var(--outline);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      color: #493730;
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(91, 67, 56, 0.35);
+      touch-action: manipulation;
+    }
+    .podium-rescue-btn:active { transform: translateY(1px); }
+
+    /* 掉落走道撿取按鈕（紙飛機與羽球共用樣式） */
+    .dropped-item-btn {
+      position: absolute;
+      left: 50%;
+      top: 62%;
+      transform: translate(-50%, -50%);
+      z-index: 28;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: #fff3b0;
+      border: 3px solid #d9483b;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      color: #a11c14;
+      box-shadow: 0 4px 0 #8c1a13, 0 0 14px rgba(226, 74, 66, 0.55);
+      cursor: pointer;
+      animation: dropFlash 0.65s infinite alternate;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    .dropped-item-btn.show { display: inline-flex; }
+    .dropped-item-btn.picking {
+      background: #dff7e6;
+      border-color: #2b8a57;
+      color: #1f6d3d;
+      animation: none;
+    }
+    @keyframes dropFlash {
+      from { box-shadow: 0 4px 0 #8c1a13, 0 0 8px rgba(226, 74, 66, 0.45); }
+      to { box-shadow: 0 4px 0 #8c1a13, 0 0 20px rgba(226, 74, 66, 0.9); }
+    }
+
+    /* 浮動泡泡（同學反應） */
+    .stage-speech-bubble {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      z-index: 26;
+      max-width: 92%;
+      background: #fffef8;
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      text-align: center;
+    }
+    .stage-speech-bubble.show { opacity: 1; }
+
+    /* ===== 下段操作區 ===== */
+    .sport-dock {
+      flex: 1;
+      min-height: 0;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 6px 8px 8px;
+      background: linear-gradient(180deg, rgba(255, 249, 235, 0.95) 0%, #fff9eb 20%);
+      border-top: 3px solid var(--outline);
+      position: relative;
+      overflow: hidden;
+    }
+    .sport-dock.hidden { display: none; }
+
+    /* 藏起來覆蓋簾 */
+    .hide-curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: rgba(44, 91, 67, 0.94);
+      color: #fdfaf0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px;
+      text-align: center;
+    }
+    .hide-curtain.show { display: flex; }
+    .hide-curtain-title { font-size: 16px; font-weight: 900; }
+    .hide-curtain-sub { font-size: 12px; opacity: 0.92; }
+
+    /* 紙飛機：目標與狀態列 */
+    .dock-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .target-pill {
+      flex: 1;
+      min-width: 0;
+      background: #fff4d1;
+      border: 2px solid var(--outline);
+      border-radius: 11px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #5b3b18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dock-mini-btn {
+      flex-shrink: 0;
+      background: #fffef8;
+      border: 2px solid var(--outline);
+      border-radius: 11px;
+      padding: 5px 9px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--ink);
+      box-shadow: 0 2px 0 rgba(91, 67, 56, 0.25);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .dock-mini-btn.primary { background: #ffd65c; }
+    .dock-mini-btn:active { transform: translateY(1px); }
+
+    /* 紙飛機：摺紙工作區 */
+    .fold-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .fold-panel.hidden { display: none; }
+    .fold-workspace {
+      flex: 1;
+      min-height: 112px;
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .fold-canvas-wrap {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      background: #f9f3e3;
+      border: 2.5px dashed #9b7a58;
+      border-radius: 12px;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .fold-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .fold-side-info {
+      flex: 0 0 116px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      background: #fffef8;
+      border: 2px solid var(--outline);
+      border-radius: 12px;
+      padding: 6px;
+      font-size: 11px;
+    }
+    .fold-step-badge {
+      font-weight: 900;
+      color: #2c5b43;
+      font-size: 11.5px;
+    }
+    .fold-neat-score {
+      font-size: 18px;
+      font-weight: 900;
+      color: #493730;
+      line-height: 1.1;
+    }
+    .fold-hint-text {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #7e6558;
+      line-height: 1.25;
+    }
+    .fold-actions-row {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .fold-actions-row .btn {
+      flex: 1;
+      padding: 7px 8px;
+      font-size: 12px;
+    }
+
+    /* 紙飛機：彈弓發射面板 */
+    .launch-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .launch-panel.hidden { display: none; }
+    .launch-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .info-chip-card {
+      background: #fffef8;
+      border: 2px solid var(--outline);
+      border-radius: 11px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .info-chip-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #7e6558;
+    }
+    .info-chip-val {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #493730;
+    }
+    .launch-tip-box {
+      background: #eef8f1;
+      border: 2px solid #3c7a57;
+      border-radius: 11px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #1f5c3a;
+      line-height: 1.3;
+    }
+    .launch-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+    .launch-btn-row .btn {
+      flex: 1;
+      padding: 8px 8px;
+      font-size: 12px;
+    }
+
+    /* ===== 迷你羽球：底部操作區 ===== */
+    .badminton-status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .opp-mini-card {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+      background: #fffef8;
+      border: 2px solid var(--outline);
+      border-radius: 12px;
+      padding: 4px 7px;
+    }
+    .opp-mini-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid var(--outline);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .opp-mini-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .opp-mini-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .opp-risk-track {
+      height: 7px;
+      background: #eadbc6;
+      border: 1.5px solid var(--outline);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .opp-risk-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f3a83b, #e24a42);
+      transition: width 0.16s ease;
+    }
+
+    .badminton-feedback-bar {
+      background: #fff4d1;
+      border: 2px solid var(--outline);
+      border-radius: 10px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #5b3b18;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+
+    .shot-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .shot-btn {
+      background: #fffef8;
+      border: 2.5px solid var(--outline);
+      border-radius: 12px;
+      padding: 7px 4px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.25);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      touch-action: manipulation;
+    }
+    .shot-btn small {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #7e6558;
+    }
+    .shot-btn:active { transform: translateY(2px); }
+    .shot-btn.smash { background: #ffe7d1; }
+    .shot-btn.lob { background: #e5f4ff; }
+    .shot-btn.drop { background: #e8f8ec; }
+
+    .catch-row {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      min-height: 44px;
+      align-items: stretch;
+    }
+    .btn-catch-hold {
+      flex: 1.5;
+      background: linear-gradient(180deg, #ffdf73 0%, #f5be3d 100%);
+      border: 3px solid var(--outline);
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #493730;
+      box-shadow: 0 4px 0 rgba(91, 67, 56, 0.3);
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .btn-catch-hold.holding {
+      background: linear-gradient(180deg, #7be0a2 0%, #44b574 100%);
+      color: #133b24;
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(91, 67, 56, 0.3);
+    }
+    .btn-finish-early {
+      flex: 0.7;
+      background: #fffef8;
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #493730;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.25);
+      touch-action: manipulation;
+    }
+    .btn-finish-early:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* ===== 開局設定 Modal ===== */
+    .setup-card {
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 14px 14px 12px;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 8px 0 10px;
+    }
+    .mode-tab {
+      background: #fffef8;
+      border: 2.5px solid var(--outline);
+      border-radius: 14px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .mode-tab small { font-size: 10.5px; font-weight: 700; color: #7e6558; }
+    .mode-tab.active {
+      background: #ffe382;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.35);
+    }
+
+    .setup-rules-box {
+      background: #fff9eb;
+      border: 2px solid var(--outline);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #493730;
+      text-align: left;
+      margin-bottom: 10px;
+    }
+    .setup-rules-box ul {
+      margin: 4px 0 0 16px;
+      padding: 0;
+    }
+    .setup-rules-box li { margin-bottom: 2px; }
+
+    .opp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .opp-pick-card {
+      background: #fffef8;
+      border: 2px solid var(--outline);
+      border-radius: 12px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+    .opp-pick-card.selected {
+      background: #ffe89e;
+      border-width: 2.5px;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.3);
+    }
+    .opp-pick-card img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 2px solid var(--outline);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .opp-pick-info { min-width: 0; flex: 1; }
+    .opp-pick-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+    }
+    .opp-pick-desc {
+      font-size: 10px;
+      font-weight: 700;
+      color: #7e6558;
+      line-height: 1.2;
+      margin-top: 1px;
+    }
+
+    /* 桌機較高螢幕微調 */
+    @media (min-height: 760px) {
+      .teacher-stage-top { flex-basis: 144px; }
+      .teacher-stage-top .teacher-sprite { height: 94px !important; }
+      .sport-stage-wrap { flex-basis: 292px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell game-shell">
+    <!-- Top HUD -->
+    <div class="hud-bar">
+      <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
+      <div class="hud-pill">⏱ <span id="hudTimer">120s</span></div>
+      <div class="hud-pill" id="hudRoundPill">✈️ 1/4</div>
+      <div class="hud-meters">
+        <div class="meter-box">
+          <div class="meter-label"><span>聲音</span></div>
+          <div class="meter-track"><div class="meter-fill noise" id="meterNoise"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label"><span>警戒</span></div>
+          <div class="meter-track"><div class="meter-fill suspicion" id="meterSusp"></div></div>
+        </div>
+      </div>
+      <button class="hud-icon-btn" id="btnSound" title="音效">🔊</button>
+    </div>
+
+    <!-- Classroom Stage -->
+    <main class="classroom-stage" id="classroomStage">
+      <img class="classroom-bg" src="assets/classroom/classroom_bg.webp" alt="教室背景">
+      <div class="danger-vignette" id="dangerVignette"></div>
+
+      <!-- Event Banner -->
+      <div class="event-banner" id="eventBanner">✈️ 準備偷運動！</div>
+
+      <!-- Top Teacher Stage -->
+      <div class="teacher-stage-top">
+        <div class="teacher-layer" id="teacherLayer">
+          <div class="teacher-eye-badge safe" id="teacherEyeBadge"><span>😌</span><span>寫黑板・安全</span></div>
+          <img class="teacher-sprite writing" id="teacherSprite" src="assets/characters/teacher_back.webp" alt="班導師">
+          <div class="teacher-plane-stuck" id="teacherPlaneStuck" aria-hidden="true">✈️</div>
+          <div class="teacher-speech" id="teacherSpeech">「大家把黑板上的公式抄起來…」</div>
+        </div>
+      </div>
+
+      <!-- Middle Stage: Paper Plane Top-Down Classroom -->
+      <section class="sport-stage-wrap" id="planeStageWrap" aria-label="教室俯視座位圖與紙飛機航道">
+        <canvas class="sport-canvas" id="planeCanvas"></canvas>
+
+        <!-- 講台危機列 -->
+        <div class="podium-crisis-bar" id="podiumCrisisBar">
+          <div class="podium-crisis-text" id="podiumCrisisText">⚠️ 紙飛機掉在講台上了！老師下次回頭一定會發現！</div>
+          <button type="button" class="podium-rescue-btn" id="btnClownRescue">🤡 請搞笑王拿回 (-4♥)</button>
+        </div>
+
+        <!-- 掉在走道的紙飛機 -->
+        <button type="button" class="dropped-item-btn" id="btnDroppedPlane">
+          <span>✈️</span><span id="droppedPlaneText">紙飛機掉走道了！點我撿回</span>
+        </button>
+
+        <div class="stage-speech-bubble" id="planeSpeechBubble"></div>
+      </section>
+
+      <!-- Middle Stage: Mini Badminton Side-View -->
+      <section class="sport-stage-wrap hidden" id="badmintonStageWrap" aria-label="迷你羽球側面球場">
+        <canvas class="sport-canvas" id="badmintonCanvas"></canvas>
+
+        <button type="button" class="dropped-item-btn" id="btnDroppedBall">
+          <span>🧻</span><span id="droppedBallText">紙球掉走道了！點我撿回</span>
+        </button>
+
+        <div class="stage-speech-bubble" id="badmintonSpeechBubble"></div>
+      </section>
+
+      <!-- Bottom Dock: Paper Plane Controls -->
+      <section class="sport-dock" id="planeDock" aria-label="紙飛機摺紙與發射操作區">
+        <div class="hide-curtain" id="planeHideCurtain">
+          <div class="hide-curtain-title">🙈 紙飛機塞進抽屜了！</div>
+          <div class="hide-curtain-sub">裝作乖乖抄筆記中…等老師轉回黑板再繼續</div>
+          <button type="button" class="btn btn-primary" id="btnPlaneUnhide">✈️ 拿出紙飛機</button>
+        </div>
+
+        <div class="dock-header-row">
+          <div class="target-pill" id="planeTargetPill">第 1/4 輪：降落在目標桌上</div>
+          <button type="button" class="dock-mini-btn primary" id="btnPlaneHide">🙈 藏起來</button>
+        </div>
+
+        <!-- Fold Sub-panel -->
+        <div class="fold-panel" id="foldPanel">
+          <div class="fold-workspace">
+            <div class="fold-canvas-wrap">
+              <canvas class="fold-canvas" id="foldCanvas"></canvas>
+            </div>
+            <div class="fold-side-info">
+              <div class="fold-step-badge" id="foldStepBadge">第 1/3 摺：左翼</div>
+              <div>
+                <div style="font-size:10px;color:#7e6558;font-weight:800;">工整度</div>
+                <div class="fold-neat-score" id="foldNeatScore">--</div>
+              </div>
+              <div class="fold-hint-text" id="foldHintText">沿虛線滑過摺紙！越準飛得越穩</div>
+            </div>
+          </div>
+          <div class="fold-actions-row">
+            <button type="button" class="btn" id="btnRefoldFromFold">🔄 重摺 (-2秒/有撕紙聲)</button>
+            <button type="button" class="btn btn-primary" id="btnGoLaunch" disabled>🎯 摺好了・發射</button>
+          </div>
+        </div>
+
+        <!-- Launch Sub-panel -->
+        <div class="launch-panel hidden" id="launchPanel">
+          <div class="launch-info-grid">
+            <div class="info-chip-card">
+              <span class="info-chip-label">✈️ 飛機狀態</span>
+              <span class="info-chip-val" id="launchNeatVal">工整度 92・完美對稱</span>
+            </div>
+            <div class="info-chip-card">
+              <span class="info-chip-label">🌬️ 吊扇風向</span>
+              <span class="info-chip-val" id="launchWindVal">→ 右微風 1.2</span>
+            </div>
+          </div>
+          <div class="launch-tip-box" id="launchTipBox">
+            👆 在上方教室圖「按住你的紙飛機往後拉」瞄準彈弓弧線，放開就射出！
+          </div>
+          <div class="launch-btn-row">
+            <button type="button" class="btn" id="btnRefoldFromLaunch">🔄 重摺飛機 (-2秒)</button>
+            <button type="button" class="btn btn-sky" id="btnSkipRoundHint" disabled>✈️ 拖曳發射中</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Dock: Mini Badminton Controls -->
+      <section class="sport-dock hidden" id="badmintonDock" aria-label="迷你羽球操作區">
+        <div class="badminton-status-row">
+          <div class="opp-mini-card">
+            <img class="opp-mini-avatar" id="badOppAvatar" src="assets/characters/badminton.webp" alt="對手">
+            <div class="opp-mini-meta">
+              <div class="opp-mini-name">
+                <span id="badOppName">羽球社長</span>
+                <span id="badOppRiskLabel" style="font-size:10px;color:#b5241c;">風險 0%</span>
+              </div>
+              <div class="opp-risk-track"><div class="opp-risk-fill" id="badOppRiskFill"></div></div>
+            </div>
+          </div>
+          <div class="hud-pill" id="badRallyBadge" style="flex-shrink:0;">🔥 連打 0 球</div>
+        </div>
+
+        <div class="badminton-feedback-bar" id="badFeedbackBar">
+          球進打擊圈時：在球場滑動（上挑／前殺／輕點放小）或按下方招式！
+        </div>
+
+        <div class="shot-btn-grid">
+          <button type="button" class="shot-btn lob" id="btnShotLob">
+            <span>⬆️ 挑高球</span><small>安靜・慢</small>
+          </button>
+          <button type="button" class="shot-btn smash" id="btnShotSmash">
+            <span>⚡ 殺球</span><small>帥快・大聲</small>
+          </button>
+          <button type="button" class="shot-btn drop" id="btnShotDrop">
+            <span>🪶 放小球</span><small>超靜・易掛桌</small>
+          </button>
+        </div>
+
+        <div class="catch-row">
+          <button type="button" class="btn-catch-hold" id="btnCatchHold">
+            ✋ 按住「接住暫停」（老師回頭快按！）
+          </button>
+          <button type="button" class="btn-finish-early" id="btnFinishBadminton" disabled>
+            🏁 收球結算
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Setup Modal -->
+    <div class="modal-backdrop" id="setupModal">
+      <div class="modal-card setup-card">
+        <div class="modal-badge">第七節・偷運動 🏸</div>
+        <h2 class="modal-title" style="margin:4px 0 2px;">選擇上課偷玩的運動！</h2>
+        <p class="modal-sub" style="margin-bottom:6px;">趁老師轉身寫黑板，展開教室秘密錦標賽</p>
+
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" id="tabModePlane">
+            <span>✈️ 紙飛機</span>
+            <small>摺紙測工整＋彈弓算風向</small>
+          </button>
+          <button type="button" class="mode-tab" id="tabModeBadminton">
+            <span>🏸 迷你羽球</span>
+            <small>墊板紙球對打＋選對手</small>
+          </button>
+        </div>
+
+        <!-- Plane setup details -->
+        <div id="setupPlaneBox">
+          <div class="setup-rules-box">
+            <strong>✈️ 紙飛機規則（共 4 輪目標）</strong>
+            <ul>
+              <li><strong>三摺測工整度</strong>：沿虛線滑過摺出機翼，摺歪會偏航或亂飛！</li>
+              <li><strong>拉彈弓算風向</strong>：按住飛機往後拉發射，注意天花板吊扇吹風。</li>
+              <li><strong>小心意外與連坐</strong>：飛錯人、掉講台、打老師、捲吊扇各有反應；同學接得越狼狽風險越高！</li>
+            </ul>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnStartPlane" style="width:100%;">🚀 開始紙飛機大賽！</button>
+        </div>
+
+        <!-- Badminton setup details -->
+        <div id="setupBadmintonBox" class="hidden">
+          <div class="opp-grid" id="oppPickerGrid"></div>
+          <div class="setup-rules-box" style="margin-bottom:8px;padding:6px 9px;">
+            <strong>🏸 墊板迷你羽球</strong>：球進入左側打擊圈時，<strong>上滑挑高／前滑殺球／輕點放小球</strong>（也可直接點按鈕）。老師要回頭時<strong>按住「接住暫停」</strong>！連打滿 12 球直接過關，滿 6 球可提早收球。
+          </div>
+          <button type="button" class="btn btn-primary" id="btnStartBadminton" style="width:100%;">🏸 開始迷你羽球！</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Modal (controlled by ClassroomEngine) -->
+    <div class="modal-backdrop hidden" id="resultModal">
+      <div class="modal-card" id="resultCard"></div>
+    </div>
+
+    <!-- Floating Toast -->
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="classroom.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const { CAST, Save, SFX, BGM } = window.Sneaky;
+    const CHAR_IDS = ['badminton', 'nanshen', 'nushen', 'xueba', 'fengji', 'clown'];
+
+    /* ===== 共用 UI 元件 ===== */
+    const elHudRound = document.getElementById('hudRoundPill');
+    const elBanner = document.getElementById('eventBanner');
+    const elToast = document.getElementById('toast');
+    const elSetupModal = document.getElementById('setupModal');
+    const elTeacherPlaneStuck = document.getElementById('teacherPlaneStuck');
+
+    const elPlaneStageWrap = document.getElementById('planeStageWrap');
+    const elPlaneCanvas = document.getElementById('planeCanvas');
+    const elPlaneDock = document.getElementById('planeDock');
+    const elPlaneHideCurtain = document.getElementById('planeHideCurtain');
+    const elPlaneTargetPill = document.getElementById('planeTargetPill');
+    const elPlaneSpeech = document.getElementById('planeSpeechBubble');
+    const elPodiumBar = document.getElementById('podiumCrisisBar');
+    const elPodiumText = document.getElementById('podiumCrisisText');
+    const elBtnClownRescue = document.getElementById('btnClownRescue');
+    const elBtnDroppedPlane = document.getElementById('btnDroppedPlane');
+    const elDroppedPlaneText = document.getElementById('droppedPlaneText');
+
+    const elFoldPanel = document.getElementById('foldPanel');
+    const elFoldCanvas = document.getElementById('foldCanvas');
+    const elFoldStepBadge = document.getElementById('foldStepBadge');
+    const elFoldNeatScore = document.getElementById('foldNeatScore');
+    const elFoldHintText = document.getElementById('foldHintText');
+    const elBtnGoLaunch = document.getElementById('btnGoLaunch');
+
+    const elLaunchPanel = document.getElementById('launchPanel');
+    const elLaunchNeatVal = document.getElementById('launchNeatVal');
+    const elLaunchWindVal = document.getElementById('launchWindVal');
+    const elLaunchTipBox = document.getElementById('launchTipBox');
+    const elBtnSkipRoundHint = document.getElementById('btnSkipRoundHint');
+
+    const elBadStageWrap = document.getElementById('badmintonStageWrap');
+    const elBadCanvas = document.getElementById('badmintonCanvas');
+    const elBadDock = document.getElementById('badmintonDock');
+    const elBadSpeech = document.getElementById('badmintonSpeechBubble');
+    const elBtnDroppedBall = document.getElementById('btnDroppedBall');
+    const elDroppedBallText = document.getElementById('droppedBallText');
+    const elBadOppAvatar = document.getElementById('badOppAvatar');
+    const elBadOppName = document.getElementById('badOppName');
+    const elBadOppRiskLabel = document.getElementById('badOppRiskLabel');
+    const elBadOppRiskFill = document.getElementById('badOppRiskFill');
+    const elBadRallyBadge = document.getElementById('badRallyBadge');
+    const elBadFeedbackBar = document.getElementById('badFeedbackBar');
+    const elBtnCatchHold = document.getElementById('btnCatchHold');
+    const elBtnFinishBadminton = document.getElementById('btnFinishBadminton');
+
+    /* ===== 角色頭像預載（給 Canvas 繪製用） ===== */
+    const avatarImgs = {};
+    for (const id of CHAR_IDS) {
+      const img = new Image();
+      img.src = CAST[id].img;
+      avatarImgs[id] = img;
+    }
+    const playerImg = new Image();
+    playerImg.src = Save.getGender() === 'f' ? 'assets/characters/player_f.webp' : 'assets/characters/player_m.webp';
+
+    let bannerTimer = null;
+    function showBanner(text, type) {
+      elBanner.textContent = text;
+      elBanner.className = 'event-banner show' + (type ? ' ' + type : '');
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => elBanner.classList.remove('show'), 2300);
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      elToast.textContent = text;
+      elToast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => elToast.classList.remove('show'), 2100);
+    }
+
+    let speechTimer = null;
+    function showStageSpeech(el, text, dur) {
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(speechTimer);
+      speechTimer = setTimeout(() => el.classList.remove('show'), dur || 2400);
+    }
+
+    /* ===== 音效按鈕與返回首頁 ===== */
+    const btnSound = document.getElementById('btnSound');
+    function syncSoundBtn() {
+      btnSound.textContent = Save.isSoundOn() ? '🔊' : '🔇';
+    }
+    syncSoundBtn();
+    btnSound.addEventListener('click', () => {
+      Save.setSound(!Save.isSoundOn());
+      syncSoundBtn();
+      if (Save.isSoundOn()) {
+        SFX.click();
+        BGM.init('bgm_game07'); BGM.play();
+      } else {
+        BGM.stop();
+      }
+    });
+    document.getElementById('btnBackHome').addEventListener('click', () => {
+      SFX.click();
+      location.href = 'index.html';
+    });
+
+    /* ===== 遊戲共用狀態 ===== */
+    let engine = null;
+    let currentMode = 'plane'; // 'plane' | 'badminton'
+    let selectedOppId = 'badminton';
+    let affinityGains = {};
+    let evidenceEarned = null;
+    let maxNoiseReached = 0;
+
+    function addAffinity(mateId, delta) {
+      if (!mateId || !CAST[mateId]) return;
+      affinityGains[mateId] = (affinityGains[mateId] || 0) + delta;
+    }
+
+    function getTotalAffinity(mateId) {
+      const saved = Save.load().affinity[mateId] || 0;
+      return saved + (affinityGains[mateId] || 0);
+    }
+
+    /* ===== 連坐檢查（共用邏輯：好感 >= 10 扛下來；< 10 供出玩家） ===== */
+    function checkJointRiskOnTeacherScan(riskMap, contextLabel) {
+      if (!engine || engine.ended) return;
+      // 找風險最高的同學
+      let worstId = null;
+      let worstRisk = 0;
+      for (const [id, r] of Object.entries(riskMap)) {
+        if (r > worstRisk) {
+          worstRisk = r;
+          worstId = id;
+        }
+      }
+      if (!worstId || worstRisk < 62) return;
+
+      // 老師盯上這位同學！
+      const mate = CAST[worstId];
+      const totalAff = getTotalAffinity(worstId);
+      riskMap[worstId] = 0; // 重置風險條
+
+      if (totalAff >= 10) {
+        // 高好感：幫你扛下來！
+        addAffinity(worstId, -3);
+        SFX.cough();
+        const coverMsg = mate.name + ' 幫你扛下來了：「老師抱歉，是我自己弄出聲音的！」（好感 -3）';
+        showBanner('🛡️ ' + mate.name + ' 講義氣幫你頂罪！', 'good');
+        showStageSpeech(currentMode === 'plane' ? elPlaneSpeech : elBadSpeech, coverMsg, 3200);
+        engine.suspicion = Math.max(0, engine.suspicion - 12);
+        return { outcome: 'cover', mateId: worstId };
+      } else {
+        // 低好感：直接供出來，連坐被抓！
+        const blameMsg = mate.name + ' 被老師盯上，慌張指著你：「老師！是' + (contextLabel === 'plane' ? '他丟紙飛機過來的！' : '他找我打紙球的！') + '」';
+        showBanner('🚨 ' + mate.name + ' 把你供出來了！連坐罰站！', 'danger');
+        engine.triggerCaught(blameMsg, true);
+        return { outcome: 'blame', mateId: worstId };
+      }
+    }
+
+    /* =========================================================================
+       開局 Modal 設定
+       ========================================================================= */
+    const OPPONENT_PROFILES = {
+      badminton: {
+        short: '熱血殺球，越打越大聲',
+        racketLabel: '墊板',
+        quip: '「這球超讚！看我熱血殺球！」'
+      },
+      nanshen: {
+        short: '帥氣反手，旁人小聲驚呼',
+        racketLabel: '墊板',
+        quip: '「接得不錯。別讓老師聽到。」'
+      },
+      nushen: {
+        short: '輕柔高球，姊妹團加油聲',
+        racketLabel: '墊板',
+        quip: '「慢慢打就好～姊妹們都在看耶！」'
+      },
+      xueba: {
+        short: '講解拋物線，刁鑽角落球',
+        racketLabel: '墊板',
+        quip: '「仰角 45 度、初速 v₀…接招！」'
+      },
+      fengji: {
+        short: '嘴說不可以，打超認真',
+        racketLabel: '墊板',
+        quip: '「上課不可以打球！…這球算你厲害！」'
+      },
+      clown: {
+        short: '便當盒蓋球拍，球路超隨機',
+        racketLabel: '便當盒蓋',
+        quip: '「看我的鐵便當蓋旋風抽球！」'
+      }
+    };
+
+    const elTabPlane = document.getElementById('tabModePlane');
+    const elTabBad = document.getElementById('tabModeBadminton');
+    const elSetupPlaneBox = document.getElementById('setupPlaneBox');
+    const elSetupBadBox = document.getElementById('setupBadmintonBox');
+    const elOppGrid = document.getElementById('oppPickerGrid');
+
+    function renderOppPicker() {
+      elOppGrid.innerHTML = CHAR_IDS.map((id) => {
+        const c = CAST[id];
+        const prof = OPPONENT_PROFILES[id];
+        const hearts = Save.affinityHearts(id);
+        const hStr = hearts > 0 ? '♥'.repeat(hearts) : '♡';
+        return '<button type="button" class="opp-pick-card' + (selectedOppId === id ? ' selected' : '') + '" data-opp="' + id + '">' +
+          '<img src="' + c.img + '" alt="' + c.name + '">' +
+          '<div class="opp-pick-info">' +
+            '<div class="opp-pick-name"><span>' + c.name + '</span><span style="color:#d95575;">' + hStr + '</span></div>' +
+            '<div class="opp-pick-desc">' + prof.short + '</div>' +
+          '</div>' +
+        '</button>';
+      }).join('');
+
+      elOppGrid.querySelectorAll('.opp-pick-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          SFX.click();
+          selectedOppId = btn.dataset.opp;
+          renderOppPicker();
+        });
+      });
+    }
+    renderOppPicker();
+
+    function switchSetupMode(mode) {
+      currentMode = mode;
+      elTabPlane.classList.toggle('active', mode === 'plane');
+      elTabBad.classList.toggle('active', mode === 'badminton');
+      elSetupPlaneBox.classList.toggle('hidden', mode !== 'plane');
+      elSetupBadBox.classList.toggle('hidden', mode !== 'badminton');
+    }
+    elTabPlane.addEventListener('click', () => { SFX.click(); switchSetupMode('plane'); });
+    elTabBad.addEventListener('click', () => { SFX.click(); switchSetupMode('badminton'); });
+
+    document.getElementById('btnStartPlane').addEventListener('click', () => {
+      SFX.click();
+      startPlaneMode();
+    });
+    document.getElementById('btnStartBadminton').addEventListener('click', () => {
+      SFX.click();
+      startBadmintonMode(selectedOppId);
+    });
+
+    /* =========================================================================
+       MODE A: ✈️ 紙飛機（俯視教室 + 三摺工整度 + 彈弓 + 吊扇風向 + 8 種落點 + 連坐）
+       ========================================================================= */
+    const PLANE_W = 340;
+    const PLANE_H = 260;
+
+    // 固定區域 Hitbox（邏輯座標 340x260）
+    const ZONES = {
+      blackboard: { x: 64, y: 2, w: 212, h: 14 },
+      teacher:    { x: 150, y: 10, w: 40, h: 18 },
+      podium:     { x: 112, y: 28, w: 116, h: 22 },
+      window:     { x: 0, y: 46, w: 16, h: 170 },
+      fan:        { cx: 170, cy: 132, r: 20 },
+      trash:      { x: 292, y: 214, w: 38, h: 36 },
+      pillar:     { cx: 170, cy: 166, r: 15 }
+    };
+
+    // 3x3 座位座標（玩家固定在下方中央 row=2, col=1，方便彈弓往後拉）
+    const SEAT_SLOTS = [
+      { row: 0, col: 0, x: 26,  y: 62,  w: 78, h: 42 },
+      { row: 0, col: 1, x: 131, y: 62,  w: 78, h: 42 },
+      { row: 0, col: 2, x: 236, y: 62,  w: 78, h: 42 },
+      { row: 1, col: 0, x: 26,  y: 126, w: 78, h: 42 },
+      { row: 1, col: 1, x: 131, y: 126, w: 78, h: 42 }, // 吊扇正下方不放座位改放走道
+      { row: 1, col: 2, x: 236, y: 126, w: 78, h: 42 },
+      { row: 2, col: 0, x: 26,  y: 196, w: 78, h: 42 },
+      { row: 2, col: 1, x: 131, y: 200, w: 78, h: 42 }, // 玩家座位
+      { row: 2, col: 2, x: 236, y: 196, w: 78, h: 42 }
+    ];
+
+    // 6 位同學隨機分配到 6 個同學座位（避開正中央吊扇與玩家座位，空出一格作為走道/後方垃圾桶空間）
+    const CLASSMATE_SLOT_INDICES = [0, 1, 2, 3, 5, 6];
+
+    const planeState = {
+      active: false,
+      hidden: false,
+      phase: 'fold', // 'fold' | 'launch' | 'flying' | 'dropped' | 'podium' | 'resolving'
+      round: 0,
+      rounds: [], // 4 rounds
+      roundScores: [],
+      hitsCount: 0,
+      seats: [], // { slotIdx, id, x, y, w, h, cx, cy }
+      playerSeat: SEAT_SLOTS[7],
+      mateRisk: {}, // id -> 0..100
+      // 摺紙資料
+      foldStep: 0, // 0, 1, 2, 3(done)
+      foldScores: [],
+      foldBiases: [], // negative = left crooked, positive = right crooked
+      neatness: 0,
+      crookedDir: 0, // -1 left, 0 straight, +1 right
+      defectHint: '',
+      foldDragging: false,
+      foldPoints: [],
+      // 吊扇風
+      fanAngle: 0,
+      windX: 1.0,
+      windY: 0.2,
+      windTimer: 0,
+      // 彈弓
+      slingshotDragging: false,
+      pullX: 0,
+      pullY: 0,
+      // 飛行物理
+      flight: null, // { x, y, vx, vy, angle, t, maxT, trail, fanFlung, passedPillar, hitPillar }
+      // 掉落 / 講台
+      droppedPos: null,
+      pickingUp: false,
+      podiumActive: false,
+      clownRescuedCount: 0,
+      lastLandingOutcome: null,
+      // 回傳動畫（男神/羽球社長）
+      returnAnim: null,
+      roundAdvanceTimer: null
+    };
+
+    // 3 摺的引導線（邏輯座標 200x110）
+    const FOLD_GUIDES = [
+      { name: '第 1/3 摺：左翼對摺', x1: 98, y1: 14, x2: 34, y2: 92, side: -1 },
+      { name: '第 2/3 摺：右翼對摺', x1: 102, y1: 14, x2: 166, y2: 92, side: 1 },
+      { name: '第 3/3 摺：中線壓平', x1: 100, y1: 12, x2: 100, y2: 98, side: 0 }
+    ];
+
+    function shuffleArr(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function setupPlaneSession() {
+      planeState.active = true;
+      planeState.hidden = false;
+      planeState.round = 0;
+      planeState.roundScores = [];
+      planeState.hitsCount = 0;
+      planeState.podiumActive = false;
+      planeState.clownRescuedCount = 0;
+      planeState.droppedPos = null;
+      planeState.pickingUp = false;
+      planeState.flight = null;
+      planeState.returnAnim = null;
+      planeState.lastLandingOutcome = null;
+      planeState.mateRisk = {};
+      CHAR_IDS.forEach((id) => { planeState.mateRisk[id] = 0; });
+
+      // 隨機座位
+      const shuffledIds = shuffleArr(CHAR_IDS);
+      planeState.seats = CLASSMATE_SLOT_INDICES.map((slotIdx, i) => {
+        const s = SEAT_SLOTS[slotIdx];
+        return {
+          slotIdx,
+          id: shuffledIds[i],
+          x: s.x, y: s.y, w: s.w, h: s.h,
+          cx: s.x + s.w / 2,
+          cy: s.y + s.h / 2
+        };
+      });
+
+      // 規劃 4 輪目標（避免把風紀股長排在第一輪目標，但允許成為一般目標或誤中）
+      const friendlyPool = shuffledIds.filter((id) => id !== 'fengji');
+      const r1Target = friendlyPool[0];
+      const r3Target = friendlyPool[1];
+      const r4Target = friendlyPool[2];
+
+      planeState.rounds = [
+        { type: 'desk', targetId: r1Target, label: '降落在【' + CAST[r1Target].name + '】的桌上', pillar: false },
+        { type: 'trash', targetId: null, label: '射進右後方【垃圾桶】', pillar: false },
+        { type: 'trick', targetId: r3Target, label: '繞過柱子飛到【' + CAST[r3Target].name + '】桌上', pillar: true },
+        { type: 'desk', targetId: r4Target, label: '壓軸！降落在【' + CAST[r4Target].name + '】的桌上', pillar: false }
+      ];
+
+      randomizeWind();
+      beginPlaneRound(0, true);
+    }
+
+    function randomizeWind() {
+      const dirs = [
+        { wx: 1.35, wy: 0.15, label: '→ 右風 1.4' },
+        { wx: -1.35, wy: 0.15, label: '← 左風 1.4' },
+        { wx: 0.9, wy: -0.55, label: '↗ 右上風 1.1' },
+        { wx: -0.9, wy: -0.45, label: '↖ 左上風 1.0' },
+        { wx: 0.45, wy: 0.55, label: '↘ 弱順風 0.7' }
+      ];
+      const pick = dirs[Math.floor(Math.random() * dirs.length)];
+      planeState.windX = pick.wx;
+      planeState.windY = pick.wy;
+      elLaunchWindVal.textContent = pick.label;
+    }
+
+    function beginPlaneRound(roundIdx, resetFold) {
+      clearTimeout(planeState.roundAdvanceTimer);
+      planeState.round = roundIdx;
+      planeState.droppedPos = null;
+      planeState.pickingUp = false;
+      elBtnDroppedPlane.classList.remove('show', 'picking');
+      elPodiumBar.classList.remove('show');
+      planeState.podiumActive = false;
+      planeState.flight = null;
+      planeState.slingshotDragging = false;
+
+      const r = planeState.rounds[roundIdx];
+      elHudRound.textContent = '✈️ ' + (roundIdx + 1) + '/' + planeState.rounds.length;
+      elPlaneTargetPill.textContent = '第 ' + (roundIdx + 1) + '/4 輪：' + r.label;
+      randomizeWind();
+
+      if (resetFold) {
+        resetFoldPhase();
+      } else {
+        enterLaunchPhase();
+      }
+    }
+
+    function resetFoldPhase() {
+      planeState.phase = 'fold';
+      planeState.foldStep = 0;
+      planeState.foldScores = [];
+      planeState.foldBiases = [];
+      planeState.neatness = 0;
+      planeState.crookedDir = 0;
+      planeState.defectHint = '';
+      planeState.foldPoints = [];
+      planeState.foldDragging = false;
+
+      elFoldPanel.classList.remove('hidden');
+      elLaunchPanel.classList.add('hidden');
+      elBtnGoLaunch.disabled = true;
+      elFoldStepBadge.textContent = FOLD_GUIDES[0].name;
+      elFoldNeatScore.textContent = '--';
+      elFoldHintText.textContent = '沿虛線滑過摺紙！越準飛得越穩';
+      drawFoldCanvas();
+    }
+
+    function enterLaunchPhase() {
+      planeState.phase = 'launch';
+      elFoldPanel.classList.add('hidden');
+      elLaunchPanel.classList.remove('hidden');
+      const tier = planeState.neatness >= 78 ? '很工整' : (planeState.neatness >= 45 ? '有點歪' : '很亂');
+      elLaunchNeatVal.textContent = planeState.neatness + '分・' + tier;
+      elLaunchTipBox.textContent = planeState.neatness >= 78
+        ? '✨ 機身很工整！按住你的紙飛機往後拉，弧線精準可靠（留意吊扇風向）！'
+        : planeState.neatness >= 45
+          ? '〰️ ' + planeState.defectHint + '！預測弧線只剩前半段，飛行會慢慢偏斜。'
+          : '🌀 ' + planeState.defectHint + '！預測弧線幾乎看不見，會亂飄甚至翻圈！';
+      elBtnSkipRoundHint.textContent = '👆 在上方拉彈弓發射';
+    }
+
+    /* ----- 摺紙互動與偏差評分（比對筆畫到虛線的垂直距離與覆蓋率） ----- */
+    function resizeCanvasDPR(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return { w: 200, h: 110, dpr: 1 };
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = Math.round(rect.width * dpr);
+      const ch = Math.round(rect.height * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+      return { w: rect.width, h: rect.height, dpr };
+    }
+
+    function scoreFoldStroke(pts, guide) {
+      if (!pts || pts.length < 2) return { score: 25, bias: guide.side || 0.5 };
+      const dx = guide.x2 - guide.x1;
+      const dy = guide.y2 - guide.y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+
+      let distSum = 0;
+      let signedSum = 0;
+      let minProj = Infinity;
+      let maxProj = -Infinity;
+
+      for (const p of pts) {
+        const vx = p.x - guide.x1;
+        const vy = p.y - guide.y1;
+        const proj = vx * ux + vy * uy;
+        const perp = vx * (-uy) + vy * ux; // signed perpendicular distance
+        distSum += Math.abs(perp);
+        signedSum += perp;
+        if (proj < minProj) minProj = proj;
+        if (proj > maxProj) maxProj = proj;
+      }
+
+      const avgDist = distSum / pts.length;
+      const avgSigned = signedSum / pts.length;
+      const clampedMin = Math.max(0, Math.min(len, minProj));
+      const clampedMax = Math.max(0, Math.min(len, maxProj));
+      const coverage = Math.max(0, (clampedMax - clampedMin) / len);
+
+      // 距離越近、覆蓋越完整分數越高
+      const accuracyScore = Math.max(0, 100 - avgDist * 3.1);
+      const coverageFactor = 0.35 + 0.65 * Math.min(1, coverage / 0.78);
+      const finalScore = Math.round(Math.max(5, Math.min(100, accuracyScore * coverageFactor)));
+
+      // 計算偏向（左/右）
+      const bias = guide.side !== 0
+        ? guide.side * Math.max(0, (100 - finalScore) / 100)
+        : (avgSigned >= 0 ? 1 : -1) * Math.max(0, (100 - finalScore) / 100);
+
+      return { score: finalScore, bias };
+    }
+
+    function completeFoldStep(pts) {
+      if (planeState.phase !== 'fold' || planeState.foldStep >= 3) return;
+      const guide = FOLD_GUIDES[planeState.foldStep];
+      const res = scoreFoldStroke(pts, guide);
+      planeState.foldScores.push(res.score);
+      planeState.foldBiases.push(res.bias);
+      planeState.foldStep++;
+      SFX.rustle();
+      if (engine && !engine.ended) engine.noise = Math.min(100, engine.noise + 4);
+
+      if (planeState.foldStep < 3) {
+        const avgSoFar = Math.round(planeState.foldScores.reduce((a, b) => a + b, 0) / planeState.foldScores.length);
+        elFoldStepBadge.textContent = FOLD_GUIDES[planeState.foldStep].name;
+        elFoldNeatScore.textContent = avgSoFar + ' 分';
+        elFoldHintText.textContent = res.score >= 78 ? '摺得很漂亮！繼續下一摺' : '有點歪喔，下一摺穩一點！';
+      } else {
+        // 三摺完成，計算總工整度與歪斜方向
+        const avg = Math.round(planeState.foldScores.reduce((a, b) => a + b, 0) / 3);
+        planeState.neatness = avg;
+        const leftErr = 100 - planeState.foldScores[0];
+        const rightErr = 100 - planeState.foldScores[1];
+        const midErr = 100 - planeState.foldScores[2];
+
+        if (avg >= 78) {
+          planeState.crookedDir = 0;
+          planeState.defectHint = '機身完美對稱！';
+        } else if (leftErr >= rightErr && leftErr >= midErr) {
+          planeState.crookedDir = -1;
+          planeState.defectHint = '左翼歪了';
+        } else if (rightErr >= leftErr && rightErr >= midErr) {
+          planeState.crookedDir = 1;
+          planeState.defectHint = '右翼歪了';
+        } else {
+          planeState.crookedDir = planeState.foldBiases[2] >= 0 ? 1 : -1;
+          planeState.defectHint = '中線摺歪了';
+        }
+
+        elFoldStepBadge.textContent = avg >= 78 ? '✨ 摺紙完成・很工整' : (avg >= 45 ? '〰️ 摺紙完成・有點歪' : '🌀 摺紙完成・很亂');
+        elFoldNeatScore.textContent = avg + ' 分';
+        elFoldHintText.textContent = planeState.defectHint + (avg < 78 ? '（可重摺或直接射）' : '，準備起飛！');
+        elBtnGoLaunch.disabled = false;
+      }
+      drawFoldCanvas();
+    }
+
+    function drawFoldCanvas() {
+      const { w, h, dpr } = resizeCanvasDPR(elFoldCanvas);
+      const ctx = elFoldCanvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const sx = w / 200;
+      const sy = h / 110;
+
+      // 畫紙張底板
+      ctx.fillStyle = '#fffef8';
+      ctx.strokeStyle = '#6b4e38';
+      ctx.lineWidth = 2;
+
+      if (planeState.foldStep < 3) {
+        // 摺紙進行中的紙張（會依已摺步驟折起兩角）
+        ctx.beginPath();
+        ctx.moveTo(28 * sx, 12 * sy);
+        ctx.lineTo(172 * sx, 12 * sy);
+        ctx.lineTo(172 * sx, 98 * sy);
+        ctx.lineTo(28 * sx, 98 * sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 已摺左翼
+        if (planeState.foldStep >= 1) {
+          const skew = (100 - planeState.foldScores[0]) * 0.16;
+          ctx.fillStyle = '#efe6d0';
+          ctx.beginPath();
+          ctx.moveTo(98 * sx, 12 * sy);
+          ctx.lineTo((34 + skew) * sx, 92 * sy);
+          ctx.lineTo(98 * sx, 76 * sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        // 已摺右翼
+        if (planeState.foldStep >= 2) {
+          const skew = (100 - planeState.foldScores[1]) * 0.16;
+          ctx.fillStyle = '#e8dcc0';
+          ctx.beginPath();
+          ctx.moveTo(102 * sx, 12 * sy);
+          ctx.lineTo((166 - skew) * sx, 92 * sy);
+          ctx.lineTo(102 * sx, 76 * sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 當前引導虛線
+        const g = FOLD_GUIDES[planeState.foldStep];
+        ctx.save();
+        ctx.strokeStyle = '#d9483b';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(g.x1 * sx, g.y1 * sy);
+        ctx.lineTo(g.x2 * sx, g.y2 * sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // 起點圓點與箭頭提示
+        ctx.fillStyle = '#d9483b';
+        ctx.beginPath();
+        ctx.arc(g.x1 * sx, g.y1 * sy, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('起', g.x1 * sx, g.y1 * sy);
+        ctx.restore();
+
+        // 玩家目前筆畫
+        if (planeState.foldPoints.length > 1) {
+          ctx.strokeStyle = '#2b8a57';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(planeState.foldPoints[0].x * sx, planeState.foldPoints[0].y * sy);
+          for (let i = 1; i < planeState.foldPoints.length; i++) {
+            ctx.lineTo(planeState.foldPoints[i].x * sx, planeState.foldPoints[i].y * sy);
+          }
+          ctx.stroke();
+        }
+      } else {
+        // 摺完後顯示成品紙飛機（摺歪就真的歪歪的！）
+        const mess = (100 - planeState.neatness) / 100; // 0..1
+        const leftSkewX = (100 - planeState.foldScores[0]) * 0.25;
+        const rightSkewX = (100 - planeState.foldScores[1]) * 0.25;
+        const noseSkewX = planeState.crookedDir * mess * 18;
+
+        ctx.save();
+        ctx.translate(100 * sx, 56 * sy);
+        ctx.rotate(planeState.crookedDir * mess * 0.22);
+
+        // 左翼
+        ctx.fillStyle = '#fffef8';
+        ctx.beginPath();
+        ctx.moveTo(noseSkewX * sx, -42 * sy);
+        ctx.lineTo((-62 + leftSkewX) * sx, (34 - mess * 12) * sy);
+        ctx.lineTo((-6) * sx, 16 * sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 右翼
+        ctx.fillStyle = '#f1e6cc';
+        ctx.beginPath();
+        ctx.moveTo(noseSkewX * sx, -42 * sy);
+        ctx.lineTo((62 - rightSkewX) * sx, (34 + mess * 10) * sy);
+        ctx.lineTo(6 * sx, 16 * sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 機身中脊
+        ctx.fillStyle = '#dfcfb0';
+        ctx.beginPath();
+        ctx.moveTo(noseSkewX * sx, -42 * sy);
+        ctx.lineTo(-6 * sx, 16 * sy);
+        ctx.lineTo(0, 32 * sy);
+        ctx.lineTo(6 * sx, 16 * sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 皺褶線（摺很亂時顯示）
+        if (planeState.neatness < 60) {
+          ctx.strokeStyle = '#a88360';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-25 * sx, -6 * sy);
+          ctx.lineTo(-8 * sx, 10 * sy);
+          ctx.moveTo(22 * sx, 2 * sy);
+          ctx.lineTo(10 * sx, 18 * sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function getFoldLogicalPt(e) {
+      const rect = elFoldCanvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * 200,
+        y: ((e.clientY - rect.top) / rect.height) * 110
+      };
+    }
+
+    elFoldCanvas.addEventListener('pointerdown', (e) => {
+      if (!planeState.active || planeState.phase !== 'fold' || planeState.foldStep >= 3 || planeState.hidden) return;
+      if (engine && engine.isDangerous()) {
+        engine.triggerCaught('老師回頭時你還在埋頭摺紙飛機！！');
+        return;
+      }
+      e.preventDefault();
+      elFoldCanvas.setPointerCapture(e.pointerId);
+      planeState.foldDragging = true;
+      planeState.foldPoints = [getFoldLogicalPt(e)];
+      drawFoldCanvas();
+    });
+    elFoldCanvas.addEventListener('pointermove', (e) => {
+      if (!planeState.foldDragging) return;
+      e.preventDefault();
+      planeState.foldPoints.push(getFoldLogicalPt(e));
+      drawFoldCanvas();
+    });
+    const endFoldStroke = (e) => {
+      if (!planeState.foldDragging) return;
+      planeState.foldDragging = false;
+      if (planeState.foldPoints.length >= 2) {
+        completeFoldStep(planeState.foldPoints);
+      }
+      planeState.foldPoints = [];
+      drawFoldCanvas();
+    };
+    elFoldCanvas.addEventListener('pointerup', endFoldStroke);
+    elFoldCanvas.addEventListener('pointercancel', endFoldStroke);
+
+    function triggerRefold() {
+      if (!planeState.active || planeState.hidden) return;
+      if (planeState.phase === 'flying') return;
+      SFX.rustle();
+      if (engine && !engine.ended) {
+        engine.noise = Math.min(100, engine.noise + 16);
+        engine.timeLeft = Math.max(2, engine.timeLeft - 2);
+      }
+      showBanner('📄 嘶—撕紙重摺！（花 2 秒＋發出聲音）', '');
+      resetFoldPhase();
+    }
+
+    document.getElementById('btnRefoldFromFold').addEventListener('click', triggerRefold);
+    document.getElementById('btnRefoldFromLaunch').addEventListener('click', triggerRefold);
+    elBtnGoLaunch.addEventListener('click', () => {
+      SFX.click();
+      enterLaunchPhase();
+    });
+
+    // 藏飛機 / 拿出飛機
+    function setPlaneHidden(hide) {
+      planeState.hidden = hide;
+      elPlaneHideCurtain.classList.toggle('show', hide);
+      if (hide) {
+        SFX.hide();
+        planeState.slingshotDragging = false;
+        planeState.foldDragging = false;
+      } else {
+        SFX.click();
+      }
+    }
+    document.getElementById('btnPlaneHide').addEventListener('click', () => setPlaneHidden(true));
+    document.getElementById('btnPlaneUnhide').addEventListener('click', () => setPlaneHidden(false));
+
+    /* ----- 紙飛機飛行物理與預測弧線 ----- */
+    function simulatePlaneStep(state, dt, neatness, crookedDir, windX, windY, withChaos) {
+      // 基礎空氣阻力
+      const drag = 0.985;
+      state.vx *= Math.pow(drag, dt * 60);
+      state.vy *= Math.pow(drag, dt * 60);
+
+      // 吊扇風力（越靠近教室中央越強）
+      const distFan = Math.hypot(state.x - ZONES.fan.cx, state.y - ZONES.fan.cy);
+      const fanFactor = distFan < 95 ? 1.35 : 0.75;
+      state.vx += windX * 42 * fanFactor * dt;
+      state.vy += windY * 42 * fanFactor * dt;
+
+      if (withChaos) {
+        if (neatness < 78 && neatness >= 45) {
+          // 有點歪：往歪翼方向慢慢偏
+          const driftMag = ((78 - neatness) / 33) * 78;
+          state.vx += crookedDir * driftMag * dt;
+        } else if (neatness < 45) {
+          // 很亂：左右劇烈搖晃、偶發失速或空中翻圈
+          const chaos = (45 - neatness) / 45 + 0.55;
+          state.vx += Math.sin(state.t * 15 + state.seed) * 185 * chaos * dt;
+          state.vy += Math.cos(state.t * 11 + state.seed) * 115 * chaos * dt;
+          if (state.t > 0.35 && state.t < 0.62 && state.doLoop) {
+            const ang = Math.atan2(state.vy, state.vx) + 7.5 * dt;
+            const spd = Math.hypot(state.vx, state.vy);
+            state.vx = Math.cos(ang) * spd;
+            state.vy = Math.sin(ang) * spd;
+          }
+        }
+      }
+
+      state.x += state.vx * dt;
+      state.y += state.vy * dt;
+      state.t += dt;
+      state.angle = Math.atan2(state.vy, state.vx);
+    }
+
+    function computePreviewArc(vx0, vy0) {
+      const startX = planeState.playerSeat.x + planeState.playerSeat.w / 2;
+      const startY = planeState.playerSeat.y + 8;
+      const sim = { x: startX, y: startY, vx: vx0, vy: vy0, t: 0, angle: 0, seed: 0, doLoop: false };
+      const pts = [{ x: sim.x, y: sim.y }];
+      // 工整度決定預測弧線長度：高=完整(1.15s)，中=前半段(0.52s)，低=極短(0.18s)
+      const maxT = planeState.neatness >= 78 ? 1.15 : (planeState.neatness >= 45 ? 0.52 : 0.18);
+      const dt = 0.03;
+      while (sim.t < maxT) {
+        simulatePlaneStep(sim, dt, 100, 0, planeState.windX, planeState.windY, false);
+        pts.push({ x: sim.x, y: sim.y });
+        if (sim.x < 4 || sim.x > PLANE_W - 4 || sim.y < 4 || sim.y > PLANE_H - 4) break;
+      }
+      return pts;
+    }
+
+    function launchPlane(vx0, vy0, customSeed) {
+      if (planeState.phase !== 'launch' || planeState.hidden) return;
+      if (engine && engine.isDangerous()) {
+        engine.triggerCaught('老師正看著全班，你當眾把紙飛機射出去了！！');
+        return;
+      }
+      SFX.paperPlane();
+      if (engine) engine.noise = Math.min(100, engine.noise + 6);
+
+      const startX = planeState.playerSeat.x + planeState.playerSeat.w / 2;
+      const startY = planeState.playerSeat.y + 8;
+      const seed = typeof customSeed === 'number' ? customSeed : Math.random() * 6.28;
+      planeState.phase = 'flying';
+      planeState.flight = {
+        x: startX,
+        y: startY,
+        vx: vx0,
+        vy: vy0,
+        angle: Math.atan2(vy0, vx0),
+        t: 0,
+        maxT: 1.18,
+        seed,
+        doLoop: planeState.neatness < 38,
+        trail: [{ x: startX, y: startY }],
+        fanFlung: false,
+        passedPillar: false,
+        hitPillar: false
+      };
+      elBtnSkipRoundHint.textContent = '✈️ 飛行中…';
+    }
+
+    function getPlaneCanvasPt(e) {
+      const rect = elPlaneCanvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * PLANE_W,
+        y: ((e.clientY - rect.top) / rect.height) * PLANE_H
+      };
+    }
+
+    elPlaneCanvas.addEventListener('pointerdown', (e) => {
+      if (!planeState.active || planeState.phase !== 'launch' || planeState.hidden) return;
+      const pt = getPlaneCanvasPt(e);
+      const px = planeState.playerSeat.x + planeState.playerSeat.w / 2;
+      const py = planeState.playerSeat.y + 16;
+      if (Math.hypot(pt.x - px, pt.y - py) > 76) return;
+      e.preventDefault();
+      elPlaneCanvas.setPointerCapture(e.pointerId);
+      planeState.slingshotDragging = true;
+      planeState.pullX = pt.x;
+      planeState.pullY = pt.y;
+    });
+    elPlaneCanvas.addEventListener('pointermove', (e) => {
+      if (!planeState.slingshotDragging) return;
+      e.preventDefault();
+      const pt = getPlaneCanvasPt(e);
+      planeState.pullX = pt.x;
+      planeState.pullY = pt.y;
+    });
+    const releaseSlingshot = (e) => {
+      if (!planeState.slingshotDragging) return;
+      planeState.slingshotDragging = false;
+      const px = planeState.playerSeat.x + planeState.playerSeat.w / 2;
+      const py = planeState.playerSeat.y + 16;
+      let dx = px - planeState.pullX;
+      let dy = py - planeState.pullY;
+      const pullLen = Math.hypot(dx, dy);
+      if (pullLen < 12) return; // 拉太短取消
+      const maxPull = 72;
+      const scale = Math.min(pullLen, maxPull) / pullLen;
+      dx *= scale;
+      dy *= scale;
+      // 發射速度
+      const power = 4.4;
+      launchPlane(dx * power, dy * power);
+    };
+    elPlaneCanvas.addEventListener('pointerup', releaseSlingshot);
+    elPlaneCanvas.addEventListener('pointercancel', releaseSlingshot);
+
+    /* ----- 落點判定（8 種區域） ----- */
+    function inRect(x, y, r) {
+      return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+    }
+
+    function resolvePlaneLanding(x, y, hitTypeOverride) {
+      clearTimeout(planeState.roundAdvanceTimer);
+      const rDef = planeState.rounds[planeState.round];
+      const f = planeState.flight;
+      planeState.flight = null;
+      planeState.phase = 'resolving';
+
+      // 1. 飛出窗外 -> 校長禿頭證物
+      if (hitTypeOverride === 'window' || (!hitTypeOverride && x <= ZONES.window.x + ZONES.window.w)) {
+        evidenceEarned = {
+          title: '紙飛機飛出窗外，降落在校長的禿頭上',
+          desc: '第七節偷射的紙飛機飛出窗外，精準降落在巡堂校長的禿頭上，成為鐵證！'
+        };
+        planeState.lastLandingOutcome = { type: 'window', score: 0 };
+        SFX.fail();
+        showBanner('🪟 飛出窗外了！降落在校長禿頭上…（證物＋1）', 'danger');
+        showStageSpeech(elPlaneSpeech, '窗外傳來校長怒吼：「誰的紙飛機插在我頭上？！」', 2800);
+        finishPlaneRound(0, false);
+        return;
+      }
+
+      // 2. 打到老師 -> 當場被抓 + 搞笑插頭髮動畫
+      if (hitTypeOverride === 'teacher' || (!hitTypeOverride && inRect(x, y, ZONES.teacher))) {
+        planeState.lastLandingOutcome = { type: 'teacher', score: 0 };
+        elTeacherPlaneStuck.classList.add('show');
+        showBanner('💥 紙飛機直接插在老師頭髮上！！', 'danger');
+        setTimeout(() => {
+          if (engine && !engine.ended) {
+            engine.triggerCaught('紙飛機精準插進老師的頭髮裡！全班瞬間鴉雀無聲…');
+          }
+        }, 420);
+        return;
+      }
+
+      // 3. 撞到黑板 -> 「啪」一聲警戒飆高
+      if (hitTypeOverride === 'blackboard' || (!hitTypeOverride && (inRect(x, y, ZONES.blackboard) || y <= 16))) {
+        planeState.lastLandingOutcome = { type: 'blackboard', score: 15 };
+        SFX.bookSlam();
+        if (engine) {
+          engine.noise = Math.min(100, engine.noise + 34);
+          engine.suspicion = Math.min(100, engine.suspicion + 36);
+        }
+        showBanner('💥 啪！撞到黑板！老師警戒值飆高！', 'danger');
+        showStageSpeech(elPlaneSpeech, '「啪！」紙飛機撞上黑板反彈掉下來！', 2200);
+        finishPlaneRound(15, false);
+        return;
+      }
+
+      // 4. 飛到講台上 -> 倒數危機，可請搞笑王拿回
+      if (hitTypeOverride === 'podium' || (!hitTypeOverride && inRect(x, y, ZONES.podium))) {
+        planeState.lastLandingOutcome = { type: 'podium', score: 0 };
+        planeState.podiumActive = true;
+        planeState.phase = 'podium';
+        SFX.cough();
+        elPodiumText.textContent = '⚠️ 飛機掉在講台上了！老師下次回頭就會看到！';
+        elPodiumBar.classList.add('show');
+        showBanner('⚠️ 紙飛機落在講台！快請搞笑王假裝交作業拿回！', 'danger');
+        return;
+      }
+
+      // 5. 垃圾桶目標
+      if (inRect(x, y, ZONES.trash)) {
+        if (rDef.type === 'trash') {
+          planeState.lastLandingOutcome = { type: 'trash_hit', score: 100 };
+          SFX.share();
+          addAffinity('badminton', 4);
+          addAffinity('clown', 3);
+          showBanner('🗑️ 空心入桶！全班默默比讚！(+100分)', 'good');
+          showStageSpeech(elPlaneSpeech, '羽球社長小聲歡呼：「這弧度太神啦！」', 2200);
+          finishPlaneRound(100, true);
+          return;
+        } else {
+          planeState.lastLandingOutcome = { type: 'trash_miss', score: 20 };
+          showBanner('🗑️ 飛進垃圾桶了…但這輪目標不是垃圾桶！', '');
+          finishPlaneRound(20, false);
+          return;
+        }
+      }
+
+      // 6. 落在同學桌上（目標 vs 飛錯人）
+      for (const seat of planeState.seats) {
+        if (inRect(x, y, seat)) {
+          const mate = CAST[seat.id];
+          if ((rDef.type === 'desk' || rDef.type === 'trick') && seat.id === rDef.targetId) {
+            // 命中目標！計算離桌心距離決定接球品質與連坐風險
+            const dist = Math.hypot(x - seat.cx, y - seat.cy);
+            const halfDiag = Math.hypot(seat.w / 2, seat.h / 2);
+            const ratio = dist / halfDiag;
+
+            let roundScore, catchQuality, riskAdd, noiseAdd, affAdd, msg;
+            if (ratio <= 0.50) {
+              catchQuality = 'clean';
+              roundScore = 100;
+              riskAdd = 3;
+              noiseAdd = 2;
+              affAdd = 6;
+              msg = mate.name + ' 穩穩接住紙飛機！「超準！」';
+            } else if (ratio <= 0.80) {
+              catchQuality = 'scramble';
+              roundScore = 76;
+              riskAdd = 26;
+              noiseAdd = 11;
+              affAdd = 3;
+              msg = mate.name + ' 趕緊伸手撈住！（小聲碰撞，風險微升）';
+            } else {
+              catchQuality = 'panicked';
+              roundScore = 55;
+              riskAdd = 56;
+              noiseAdd = 22;
+              affAdd = 1;
+              msg = mate.name + ' 手忙腳亂撞倒鉛筆盒！椅子吱了一聲！（風險大漲）';
+            }
+
+            if (rDef.type === 'trick' && f && f.hitPillar) {
+              roundScore = Math.max(40, roundScore - 20);
+            }
+
+            planeState.mateRisk[seat.id] = Math.min(100, (planeState.mateRisk[seat.id] || 0) + riskAdd);
+            if (engine) engine.noise = Math.min(100, engine.noise + noiseAdd);
+            addAffinity(seat.id, affAdd);
+            SFX.share();
+
+            planeState.lastLandingOutcome = { type: 'target_hit', catchQuality, mateId: seat.id, score: roundScore, risk: planeState.mateRisk[seat.id] };
+            showBanner('🎯 命中 ' + mate.name + '（' + (catchQuality === 'clean' ? '穩穩接住' : catchQuality === 'scramble' ? '撈了一下' : '手忙腳亂') + '）+' + roundScore + '分', catchQuality === 'panicked' ? 'danger' : 'good');
+            showStageSpeech(elPlaneSpeech, msg, 2400);
+            finishPlaneRound(roundScore, true);
+            return;
+          } else {
+            // 飛錯人！6 種專屬反應
+            handleWrongRecipient(seat);
+            return;
+          }
+        }
+      }
+
+      // 7. 掉在走道 / 地板 -> 閃爍撿取按鈕
+      planeState.lastLandingOutcome = { type: 'floor', score: 0 };
+      planeState.phase = 'dropped';
+      planeState.droppedPos = { x: Math.max(48, Math.min(PLANE_W - 48, x)), y: Math.max(66, Math.min(PLANE_H - 36, y)) };
+      elBtnDroppedPlane.style.left = (planeState.droppedPos.x / PLANE_W * 100) + '%';
+      elBtnDroppedPlane.style.top = (planeState.droppedPos.y / PLANE_H * 100) + '%';
+      elDroppedPlaneText.textContent = '紙飛機掉走道了！點我撿回';
+      elBtnDroppedPlane.classList.remove('picking');
+      elBtnDroppedPlane.classList.add('show');
+      SFX.rustle();
+      showBanner('⚠️ 紙飛機掉在走道上！趁老師寫黑板快點撿回來！', 'danger');
+    }
+
+    function handleWrongRecipient(seat) {
+      const id = seat.id;
+      const mate = CAST[id];
+      planeState.lastLandingOutcome = { type: 'wrong_mate', mateId: id, score: 25 };
+
+      if (id === 'fengji') {
+        SFX.caught();
+        showBanner('🚨 飛到風紀股長桌上了！當場沒收檢舉！', 'danger');
+        showStageSpeech(elPlaneSpeech, '風紀股長舉手：「老師！有人上課亂射紙飛機！」', 2600);
+        setTimeout(() => {
+          if (engine && !engine.ended) {
+            engine.triggerCaught('紙飛機落在風紀股長桌上，她當場沒收並向老師檢舉！');
+          }
+        }, 420);
+        return;
+      }
+
+      if (id === 'nanshen') {
+        // 男神幫你重摺一架完美的飛回來！
+        addAffinity('nanshen', 3);
+        SFX.share();
+        planeState.neatness = 100;
+        planeState.crookedDir = 0;
+        planeState.defectHint = '男神代摺・完美對稱！';
+        planeState.returnAnim = { fromX: seat.cx, fromY: seat.cy, toX: planeState.playerSeat.x + 34, toY: planeState.playerSeat.y + 14, t: 0 };
+        showBanner('✨ 男神幫你重摺了一架滿分紙飛機飛回來！', 'good');
+        showStageSpeech(elPlaneSpeech, '男神淡淡一笑：「這架借你，瞄準一點。」（工整度直接 100！）', 2600);
+        setTimeout(() => {
+          if (planeState.active && engine && !engine.ended) enterLaunchPhase();
+        }, 900);
+        return;
+      }
+
+      if (id === 'nushen') {
+        SFX.cough();
+        if (engine) {
+          engine.noise = Math.min(100, engine.noise + 28);
+          engine.suspicion = Math.min(100, engine.suspicion + 16);
+        }
+        planeState.mateRisk.nushen = Math.min(100, (planeState.mateRisk.nushen || 0) + 28);
+        showBanner('💖 飛到女神桌上，姊妹團小聲尖叫！(聲音大漲)', 'danger');
+        showStageSpeech(elPlaneSpeech, '姊妹團：「呀～是誰傳紙飛機給女神啦！」', 2400);
+        finishPlaneRound(25, false);
+        return;
+      }
+
+      if (id === 'xueba') {
+        addAffinity('xueba', 2);
+        SFX.click();
+        const analysis = planeState.neatness >= 78
+          ? '「機身對稱但風偏計算誤差 14%，下次要抓前置量。」'
+          : '「你' + (planeState.defectHint || '機翼摺歪了') + '，氣動重心偏移導致偏航！」';
+        showBanner('🤓 學霸開始幫你分析空氣動力學！', '');
+        showStageSpeech(elPlaneSpeech, '學霸推眼鏡：' + analysis, 2600);
+        finishPlaneRound(30, false);
+        return;
+      }
+
+      if (id === 'badminton') {
+        addAffinity('badminton', 2);
+        SFX.bookSlam();
+        if (engine) engine.noise = Math.min(100, engine.noise + 20);
+        planeState.returnAnim = { fromX: seat.cx, fromY: seat.cy, toX: planeState.playerSeat.x + 34, toY: planeState.playerSeat.y + 14, t: 0 };
+        showBanner('🏸 羽球社長熱血用力射回來！(聲音＋20)', 'danger');
+        showStageSpeech(elPlaneSpeech, '羽球社長：「好球！看我大力回射！！」', 2400);
+        finishPlaneRound(30, false);
+        return;
+      }
+
+      if (id === 'clown') {
+        addAffinity('clown', 4);
+        SFX.share();
+        if (engine) engine.noise = Math.min(100, engine.noise + 14);
+        showBanner('🤡 搞笑王把紙飛機戴在頭上當帽子！全班憋笑！', 'good');
+        showStageSpeech(elPlaneSpeech, '搞笑王頂著紙飛機：「各位乘客，本班機即將起飛～」', 2400);
+        finishPlaneRound(35, false);
+        return;
+      }
+    }
+
+    // 講台搞笑王救援
+    elBtnClownRescue.addEventListener('click', () => {
+      if (!planeState.active || !planeState.podiumActive || !engine || engine.ended) return;
+      SFX.click();
+      planeState.podiumActive = false;
+      elPodiumBar.classList.remove('show');
+      addAffinity('clown', -4);
+      planeState.lastLandingOutcome = { type: 'podium_rescued', score: 30 };
+      showBanner('🤡 搞笑王假裝交作業，順手把講台上的飛機摸回來了！(好感 -4)', 'good');
+      showStageSpeech(elPlaneSpeech, '搞笑王小聲說：「欠我一次人情喔，下課請喝飲料！」', 2600);
+      finishPlaneRound(30, false);
+    });
+
+    // 撿起掉在地上的紙飛機
+    elBtnDroppedPlane.addEventListener('click', () => {
+      if (!planeState.active || planeState.phase !== 'dropped' || planeState.pickingUp) return;
+      if (engine && engine.isDangerous()) {
+        engine.triggerCaught('老師回頭時你正彎腰在走道撿紙飛機，當場人贓俱獲！！');
+        return;
+      }
+      planeState.pickingUp = true;
+      elBtnDroppedPlane.classList.add('picking');
+      elDroppedPlaneText.textContent = '偷偷撿起中…';
+      SFX.rustle();
+      setTimeout(() => {
+        if (!planeState.active || !engine || engine.ended) return;
+        if (engine.isDangerous()) {
+          engine.triggerCaught('撿紙飛機撿到一半老師剛好回頭！！');
+          return;
+        }
+        planeState.pickingUp = false;
+        planeState.droppedPos = null;
+        elBtnDroppedPlane.classList.remove('show', 'picking');
+        planeState.lastLandingOutcome = { type: 'floor_picked', score: 0 };
+        showBanner('✋ 順利把紙飛機撿回來了！再射一次！', 'good');
+        enterLaunchPhase();
+      }, 620);
+    });
+
+    function finishPlaneRound(score, isHit) {
+      planeState.roundScores.push(score);
+      if (isHit) planeState.hitsCount++;
+
+      clearTimeout(planeState.roundAdvanceTimer);
+      planeState.roundAdvanceTimer = setTimeout(() => {
+        if (!planeState.active || !engine || engine.ended) return;
+        if (planeState.round + 1 < planeState.rounds.length) {
+          beginPlaneRound(planeState.round + 1, true);
+        } else {
+          concludePlaneGame();
+        }
+      }, 1050);
+    }
+
+    function showFailModal(score, title, summary) {
+      if (!engine || engine.ended) return;
+      engine.ended = true;
+      engine.stop();
+      SFX.fail();
+      const modal = document.getElementById('resultModal');
+      const card = document.getElementById('resultCard');
+      card.innerHTML =
+        '<div style="display:inline-block;padding:3px 12px;border-radius:999px;border:2px solid #5b4338;background:#ffe1de;font-size:12px;font-weight:900;color:#b5241c;">失敗</div>' +
+        '<h2 class="modal-title" style="margin-top:6px;">' + title + '</h2>' +
+        '<div style="font-size:28px;font-weight:900;color:#493730;margin:4px 0;">' + Math.round(score) + ' <span style="font-size:14px;color:#7e6558;">分</span></div>' +
+        '<p class="modal-sub" style="margin-bottom:12px;">' + summary + '</p>' +
+        '<div class="result-actions">' +
+          '<button class="btn btn-primary" id="btnRetryRound">✈️ 再挑戰一次</button>' +
+          '<div class="result-actions-row">' +
+            '<button class="btn" id="btnGoHome" style="white-space:nowrap;">🏫 回首頁</button>' +
+            '<button class="btn btn-sky" id="btnNextRand">🎲 下一個隨機</button>' +
+          '</div>' +
+        '</div>';
+      modal.classList.remove('hidden');
+      engine._wireResultButtons();
+    }
+
+    function concludePlaneGame() {
+      if (!engine || engine.ended) return;
+
+      const avgScore = planeState.roundScores.length
+        ? Math.round(planeState.roundScores.reduce((a, b) => a + b, 0) / planeState.rounds.length)
+        : 0;
+      // 扣除高音量懲罰
+      const noisePenalty = maxNoiseReached > 75 ? Math.round((maxNoiseReached - 75) * 0.4) : 0;
+      const finalScore = Math.max(0, Math.min(100, avgScore - noisePenalty));
+
+      // 過關獎勵羽球社長好感（運動關卡連動）
+      if (planeState.hitsCount >= 2) addAffinity('badminton', 5);
+
+      let rank = 'B';
+      if (finalScore >= 85 && planeState.hitsCount >= 3) rank = 'S';
+      else if (finalScore >= 65 && planeState.hitsCount >= 2) rank = 'A';
+      else if (finalScore < 40 && planeState.hitsCount === 0) rank = 'FAIL';
+
+      if (rank === 'FAIL') {
+        showFailModal(finalScore, '紙飛機全都飛偏啦…', '這次一發都沒命中目標，下次先把機翼摺工整再算風向吧！');
+        return;
+      }
+
+      const rankLabel = rank === 'S' ? '完美 S' : (rank === 'A' ? '不錯 A' : '普通 B');
+      const summaryText = '紙飛機 4 輪命中 ' + planeState.hitsCount + ' 次！' +
+        (evidenceEarned ? '（但有架飛機飛出窗外掉在校長頭上…）' : '在吊扇狂風下完美制霸教室空域！');
+
+      engine.showVictoryModal({
+        score: finalScore,
+        rank,
+        rankLabel,
+        title: rank === 'S' ? '王牌紙飛機飛行員！' : (rank === 'A' ? '教室空域制霸！' : '平安下課啦！'),
+        summary: summaryText,
+        retryLabel: '✈️ 再玩一次',
+        emptyHeartsHint: '精準降落在同學桌上，或與不同對手打羽球，能提升好感度喔！',
+        affinityGains,
+        evidence: evidenceEarned
+      });
+    }
+
+    /* ----- 繪製俯視教室 Canvas ----- */
+    function drawPlaneStage() {
+      const { w, h, dpr } = resizeCanvasDPR(elPlaneCanvas);
+      const ctx = elPlaneCanvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const sx = w / PLANE_W;
+      const sy = h / PLANE_H;
+      ctx.scale(sx, sy);
+
+      // 木地板紋理
+      ctx.fillStyle = '#efe0c2';
+      ctx.fillRect(0, 0, PLANE_W, PLANE_H);
+      ctx.strokeStyle = 'rgba(139, 98, 56, 0.14)';
+      ctx.lineWidth = 1;
+      for (let gx = 24; gx < PLANE_W; gx += 28) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, PLANE_H);
+        ctx.stroke();
+      }
+
+      // 左側窗戶
+      ctx.fillStyle = '#bce6ff';
+      ctx.strokeStyle = '#3b6d8c';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ZONES.window.x, ZONES.window.y, ZONES.window.w, ZONES.window.h);
+      ctx.strokeRect(ZONES.window.x, ZONES.window.y, ZONES.window.w, ZONES.window.h);
+      ctx.save();
+      ctx.translate(8, ZONES.window.y + ZONES.window.h / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#204e6b';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🪟 窗戶（外：校長）', 0, 0);
+      ctx.restore();
+
+      // 上方黑板
+      ctx.fillStyle = '#2c5b43';
+      ctx.strokeStyle = '#5b4338';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ZONES.blackboard.x, ZONES.blackboard.y, ZONES.blackboard.w, ZONES.blackboard.h);
+      ctx.strokeRect(ZONES.blackboard.x, ZONES.blackboard.y, ZONES.blackboard.w, ZONES.blackboard.h);
+      ctx.fillStyle = '#fdfaf0';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('黑板', ZONES.blackboard.x + ZONES.blackboard.w / 2, 12);
+
+      // 講台
+      ctx.fillStyle = '#c58a4b';
+      ctx.strokeStyle = '#5b3a1d';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ZONES.podium.x, ZONES.podium.y, ZONES.podium.w, ZONES.podium.h);
+      ctx.strokeRect(ZONES.podium.x, ZONES.podium.y, ZONES.podium.w, ZONES.podium.h);
+      ctx.fillStyle = '#fff9eb';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillText(planeState.podiumActive ? '⚠️ 講台 (有飛機!)' : '講台', ZONES.podium.x + ZONES.podium.w / 2, ZONES.podium.y + 15);
+
+      // 老師小圖示（Hitbox 標示）
+      ctx.fillStyle = engine && engine.isDangerous() ? '#e24a42' : '#5b4338';
+      ctx.beginPath();
+      ctx.arc(ZONES.teacher.x + ZONES.teacher.w / 2, ZONES.teacher.y + 11, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillText('師', ZONES.teacher.x + ZONES.teacher.w / 2, ZONES.teacher.y + 14);
+
+      const rDef = planeState.rounds[planeState.round] || {};
+
+      // 後方垃圾桶
+      ctx.fillStyle = rDef.type === 'trash' ? '#ffdf6b' : '#9aa7b2';
+      ctx.strokeStyle = rDef.type === 'trash' ? '#d9483b' : '#4a5560';
+      ctx.lineWidth = rDef.type === 'trash' ? 3 : 2;
+      ctx.beginPath();
+      ctx.roundRect(ZONES.trash.x, ZONES.trash.y, ZONES.trash.w, ZONES.trash.h, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#333';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('🗑️', ZONES.trash.x + ZONES.trash.w / 2, ZONES.trash.y + 18);
+      ctx.font = 'bold 8px sans-serif';
+      ctx.fillText('垃圾桶', ZONES.trash.x + ZONES.trash.w / 2, ZONES.trash.y + 30);
+
+      // 柱子（特技回合顯示）
+      if (rDef.pillar) {
+        ctx.fillStyle = '#b9afa2';
+        ctx.strokeStyle = '#5b4338';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(ZONES.pillar.cx, ZONES.pillar.cy, ZONES.pillar.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#493730';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillText('柱子', ZONES.pillar.cx, ZONES.pillar.cy + 3);
+      }
+
+      // 繪製 6 位同學座位
+      for (const s of planeState.seats) {
+        const isTarget = (rDef.type === 'desk' || rDef.type === 'trick') && rDef.targetId === s.id;
+        ctx.fillStyle = isTarget ? '#ffe896' : '#d59c60';
+        ctx.strokeStyle = isTarget ? '#d9483b' : '#6b4320';
+        ctx.lineWidth = isTarget ? 3 : 2;
+        ctx.beginPath();
+        ctx.roundRect(s.x, s.y, s.w, s.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // 目標標靶圈
+        if (isTarget) {
+          ctx.strokeStyle = 'rgba(217, 72, 59, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(s.cx, s.cy, 15, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 頭像
+        const img = avatarImgs[s.id];
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(s.x + 15, s.y + 21, 11.5, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, s.x + 3.5, s.y + 9.5, 23, 23);
+          ctx.restore();
+        }
+        ctx.fillStyle = '#3b281c';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(CAST[s.id].name, s.x + 29, s.y + 20);
+        if (isTarget) {
+          ctx.fillStyle = '#c42b23';
+          ctx.font = 'bold 8.5px sans-serif';
+          ctx.fillText('🎯 目標', s.x + 29, s.y + 32);
+        }
+
+        // 連坐風險條
+        const risk = planeState.mateRisk[s.id] || 0;
+        if (risk > 1) {
+          ctx.fillStyle = '#fff3d6';
+          ctx.fillRect(s.x + 4, s.y - 6, s.w - 8, 5);
+          ctx.fillStyle = risk >= 60 ? '#e24a42' : '#f39c12';
+          ctx.fillRect(s.x + 4, s.y - 6, ((s.w - 8) * Math.min(100, risk)) / 100, 5);
+          ctx.strokeStyle = '#5b4338';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(s.x + 4, s.y - 6, s.w - 8, 5);
+        }
+        ctx.textAlign = 'center';
+      }
+
+      // 玩家座位
+      const ps = planeState.playerSeat;
+      ctx.fillStyle = '#c5e8cf';
+      ctx.strokeStyle = '#2b6b45';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(ps.x, ps.y, ps.w, ps.h, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1b4d30';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('你（彈弓點）', ps.x + ps.w / 2, ps.y + 32);
+
+      // 中央天花板吊扇 + 即時風向箭頭
+      ctx.save();
+      ctx.translate(ZONES.fan.cx, ZONES.fan.cy);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.strokeStyle = '#5c7c8a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, ZONES.fan.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 旋轉扇葉
+      ctx.rotate(planeState.fanAngle);
+      ctx.fillStyle = 'rgba(92, 124, 138, 0.72)';
+      for (let b = 0; b < 3; b++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.ellipse(9, 0, 9, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#493730';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 吊扇風向視覺箭頭
+      const windAng = Math.atan2(planeState.windY, planeState.windX);
+      const windLen = Math.hypot(planeState.windX, planeState.windY) * 18;
+      ctx.save();
+      ctx.strokeStyle = '#1c86b8';
+      ctx.fillStyle = '#1c86b8';
+      ctx.lineWidth = 2;
+      const wx1 = ZONES.fan.cx + Math.cos(windAng) * 24;
+      const wy1 = ZONES.fan.cy + Math.sin(windAng) * 24;
+      const wx2 = wx1 + Math.cos(windAng) * windLen;
+      const wy2 = wy1 + Math.sin(windAng) * windLen;
+      ctx.beginPath();
+      ctx.moveTo(wx1, wy1);
+      ctx.lineTo(wx2, wy2);
+      ctx.stroke();
+      ctx.translate(wx2, wy2);
+      ctx.rotate(windAng);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-6, -3.5);
+      ctx.lineTo(-6, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 彈弓待機紙飛機與拉曳預測弧線
+      const px = ps.x + ps.w / 2;
+      const py = ps.y + 14;
+      if (planeState.phase === 'launch' && !planeState.hidden) {
+        if (planeState.slingshotDragging) {
+          let dx = px - planeState.pullX;
+          let dy = py - planeState.pullY;
+          const pullLen = Math.hypot(dx, dy);
+          const maxPull = 72;
+          const scale = pullLen > 0 ? Math.min(pullLen, maxPull) / pullLen : 0;
+          const vx0 = dx * scale * 4.4;
+          const vy0 = dy * scale * 4.4;
+
+          // 彈弓橡皮筋線
+          ctx.strokeStyle = '#d9483b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - dx * scale, py - dy * scale);
+          ctx.stroke();
+
+          // 預測弧線
+          if (pullLen >= 12) {
+            const arcPts = computePreviewArc(vx0, vy0);
+            ctx.save();
+            ctx.strokeStyle = planeState.neatness >= 78 ? '#1f8a52' : (planeState.neatness >= 45 ? '#d98a1c' : '#c43b31');
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(arcPts[0].x, arcPts[0].y);
+            for (let i = 1; i < arcPts.length; i++) ctx.lineTo(arcPts[i].x, arcPts[i].y);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawMiniPlane(ctx, px - dx * scale, py - dy * scale, Math.atan2(vy0, vx0), planeState.neatness);
+        } else {
+          drawMiniPlane(ctx, px, py, -Math.PI / 2, planeState.neatness);
+        }
+      }
+
+      // 飛行中的紙飛機與尾跡
+      if (planeState.flight) {
+        const f = planeState.flight;
+        if (f.trail.length > 1) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(f.trail[0].x, f.trail[0].y);
+          for (let i = 1; i < f.trail.length; i++) ctx.lineTo(f.trail[i].x, f.trail[i].y);
+          ctx.stroke();
+        }
+        drawMiniPlane(ctx, f.x, f.y, f.angle, planeState.neatness);
+      }
+
+      // 回飛動畫（男神/羽球社長）
+      if (planeState.returnAnim) {
+        const ra = planeState.returnAnim;
+        const rx = ra.fromX + (ra.toX - ra.fromX) * ra.t;
+        const ry = ra.fromY + (ra.toY - ra.fromY) * ra.t;
+        drawMiniPlane(ctx, rx, ry, Math.atan2(ra.toY - ra.fromY, ra.toX - ra.fromX), 100);
+      }
+
+      ctx.restore();
+    }
+
+    function drawMiniPlane(ctx, x, y, angle, neatness) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle + Math.PI / 2);
+      const skew = neatness < 78 ? (100 - neatness) * 0.06 * planeState.crookedDir : 0;
+      ctx.fillStyle = '#fffef8';
+      ctx.strokeStyle = '#493730';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(skew, -11);
+      ctx.lineTo(-9, 8);
+      ctx.lineTo(0, 4);
+      ctx.lineTo(9, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function tickPlane(dt) {
+      if (!planeState.active) return;
+      planeState.fanAngle += dt * 4.8;
+      planeState.windTimer += dt;
+      if (planeState.windTimer > 11) {
+        planeState.windTimer = 0;
+        randomizeWind();
+      }
+
+      // 同學風險條緩慢衰減
+      for (const id of CHAR_IDS) {
+        if (planeState.mateRisk[id] > 0) {
+          planeState.mateRisk[id] = Math.max(0, planeState.mateRisk[id] - dt * 2.5);
+        }
+      }
+
+      // 回飛動畫
+      if (planeState.returnAnim) {
+        planeState.returnAnim.t += dt * 1.9;
+        if (planeState.returnAnim.t >= 1) planeState.returnAnim = null;
+      }
+
+      // 飛行更新
+      if (planeState.flight) {
+        const f = planeState.flight;
+        const rDef = planeState.rounds[planeState.round];
+        simulatePlaneStep(f, dt, planeState.neatness, planeState.crookedDir, planeState.windX, planeState.windY, true);
+        f.trail.push({ x: f.x, y: f.y });
+        if (f.trail.length > 26) f.trail.shift();
+
+        // 捲進吊扇判定！
+        if (!f.fanFlung && Math.hypot(f.x - ZONES.fan.cx, f.y - ZONES.fan.cy) <= ZONES.fan.r - 3) {
+          f.fanFlung = true;
+          const randAng = Math.random() * Math.PI * 2;
+          const spd = 190 + Math.random() * 70;
+          f.vx = Math.cos(randAng) * spd;
+          f.vy = Math.sin(randAng) * spd;
+          f.maxT = f.t + 0.65;
+          SFX.fan();
+          if (engine) engine.noise = Math.min(100, engine.noise + 18);
+          showBanner('🌀 捲進吊扇了！！紙飛機被扇葉亂打飛出去！', 'danger');
+        }
+
+        // 柱子碰撞（特技輪）
+        if (rDef && rDef.pillar && Math.hypot(f.x - ZONES.pillar.cx, f.y - ZONES.pillar.cy) <= ZONES.pillar.r + 3) {
+          f.hitPillar = true;
+          f.vx = -f.vx * 0.45;
+          f.vy = 45;
+          f.maxT = Math.min(f.maxT, f.t + 0.25);
+          SFX.bookSlam();
+          showBanner('🧱 撞到柱子彈開了！試著繞過去！', 'danger');
+        }
+
+        // 即時邊界／老師／窗戶／黑板檢查
+        if (f.x <= ZONES.window.x + ZONES.window.w && f.y >= ZONES.window.y && f.y <= ZONES.window.y + ZONES.window.h) {
+          resolvePlaneLanding(f.x, f.y, 'window');
+        } else if (inRect(f.x, f.y, ZONES.teacher)) {
+          resolvePlaneLanding(f.x, f.y, 'teacher');
+        } else if (f.y <= 14 && f.x >= ZONES.blackboard.x && f.x <= ZONES.blackboard.x + ZONES.blackboard.w) {
+          resolvePlaneLanding(f.x, f.y, 'blackboard');
+        } else if (f.t >= f.maxT || f.x <= 8 || f.x >= PLANE_W - 8 || f.y <= 8 || f.y >= PLANE_H - 8) {
+          resolvePlaneLanding(
+            Math.max(10, Math.min(PLANE_W - 10, f.x)),
+            Math.max(10, Math.min(PLANE_H - 10, f.y))
+          );
+        }
+      }
+
+      drawPlaneStage();
+    }
+
+    function startPlaneMode() {
+      currentMode = 'plane';
+      affinityGains = {};
+      evidenceEarned = null;
+      maxNoiseReached = 0;
+      elTeacherPlaneStuck.classList.remove('show');
+
+      elSetupModal.classList.add('hidden');
+      elPlaneStageWrap.classList.remove('hidden');
+      elPlaneDock.classList.remove('hidden');
+      elBadStageWrap.classList.add('hidden');
+      elBadDock.classList.add('hidden');
+
+      setupPlaneSession();
+
+      if (engine) engine.stop();
+      engine = new ClassroomEngine({
+        gameId: 'game07',
+        duration: 120,
+        difficulty: 1.0,
+        turnFrequency: 0.9,
+        onTick(dt, eng) {
+          if (eng.noise > maxNoiseReached) maxNoiseReached = eng.noise;
+          tickPlane(dt);
+
+          // 老師危險狀態時檢查：沒藏好、正在飛行、走道沒撿、講台有飛機
+          if (eng.isDangerous()) {
+            if (planeState.podiumActive) {
+              planeState.podiumActive = false;
+              elPodiumBar.classList.remove('show');
+              eng.triggerCaught('老師一回頭就看見講台上的紙飛機：「這是誰射上來的？！」');
+              return;
+            }
+            if (planeState.phase === 'flying') {
+              eng.triggerCaught('老師轉過頭剛好目睹紙飛機在教室空中飛翔！！');
+              return;
+            }
+            if (planeState.phase === 'dropped' && eng.state === 'PATROL') {
+              eng.triggerCaught('老師巡到走道，一腳踩中你掉在地上的紙飛機！！');
+              return;
+            }
+            if (!planeState.hidden && (planeState.slingshotDragging || planeState.foldDragging)) {
+              eng.triggerCaught('老師回頭時你手上正拿著紙飛機！！');
+              return;
+            }
+          }
+        },
+        onStateChange(nextState) {
+          if (nextState === 'SCAN' || nextState === 'PATROL') {
+            if (planeState.podiumActive) {
+              planeState.podiumActive = false;
+              elPodiumBar.classList.remove('show');
+              engine.triggerCaught('老師一回頭就看見講台上的紙飛機：「這是誰射上來的？！」');
+              return;
+            }
+            checkJointRiskOnTeacherScan(planeState.mateRisk, 'plane');
+          }
+        },
+        onTimeout() {
+          concludePlaneGame();
+        }
+      });
+
+      if (Save.isSoundOn()) BGM.init('bgm_game07'); BGM.play();
+      engine.start();
+      drawFoldCanvas();
+      drawPlaneStage();
+    }
+
+    /* =========================================================================
+       MODE B: 🏸 迷你羽球（側面視角 + 墊板/便當蓋 + 3 種球路 + 接住暫停 + 6 對手個性 + 連坐）
+       ========================================================================= */
+    const BAD_W = 340;
+    const BAD_H = 240;
+
+    const badState = {
+      active: false,
+      oppId: 'badminton',
+      rally: 0,
+      bestRally: 0,
+      targetRally: 12,
+      holdingCatch: false,
+      pausedByCatch: false,
+      ballDropped: false,
+      pickingBall: false,
+      oppRisk: {}, // oppId -> 0..100
+      smashHeat: 0, // 羽球社長熱血計數
+      fengjiUpset: 0,
+      lastShotType: null,
+      lastQuirkTriggered: null,
+      // 球體拋物線狀態
+      ball: {
+        x: 245,
+        y: 120,
+        fromX: 245,
+        fromY: 120,
+        toX: 78,
+        toY: 132,
+        peakY: 48,
+        t: 0,
+        dur: 1.35,
+        dir: 'toPlayer', // 'toPlayer' | 'toOpp' | 'held' | 'dropped'
+        inHitZone: false,
+        shotKind: 'normal'
+      },
+      // 球拍揮動視覺
+      playerSwing: 0,
+      oppSwing: 0,
+      // 滑動手勢
+      swipeStart: null
+    };
+
+    function setupBadmintonSession(oppId) {
+      badState.active = true;
+      badState.oppId = oppId;
+      badState.rally = 0;
+      badState.bestRally = 0;
+      badState.holdingCatch = false;
+      badState.pausedByCatch = false;
+      badState.ballDropped = false;
+      badState.pickingBall = false;
+      badState.oppRisk = { [oppId]: 0 };
+      badState.smashHeat = 0;
+      badState.fengjiUpset = 0;
+      badState.lastShotType = null;
+      badState.lastQuirkTriggered = null;
+      badState.playerSwing = 0;
+      badState.oppSwing = 0;
+
+      const mate = CAST[oppId];
+      elBadOppAvatar.src = mate.img;
+      elBadOppName.textContent = mate.name + '（' + OPPONENT_PROFILES[oppId].racketLabel + '）';
+      updateBadmintonHUD();
+      elBtnDroppedBall.classList.remove('show', 'picking');
+      elBtnCatchHold.classList.remove('holding');
+
+      showStageSpeech(elBadSpeech, mate.name + '：' + OPPONENT_PROFILES[oppId].quip, 2400);
+      serveToPlayer('normal');
+    }
+
+    function updateBadmintonHUD() {
+      const r = Math.round(badState.oppRisk[badState.oppId] || 0);
+      elBadOppRiskLabel.textContent = '風險 ' + r + '%';
+      elBadOppRiskFill.style.width = Math.min(100, r) + '%';
+      elBadRallyBadge.textContent = '🔥 連打 ' + badState.rally + ' 球';
+      elHudRound.textContent = '🏸 ' + badState.rally + '/' + badState.targetRally;
+      elBtnFinishBadminton.disabled = badState.bestRally < 6;
+    }
+
+    function serveToPlayer(kind) {
+      const oppId = badState.oppId;
+      let dur = 1.45;
+      let peakY = 46;
+      let toX = 72;
+      let toY = 132;
+
+      if (oppId === 'badminton') {
+        // 羽球社長越打越快越猛
+        const heat = Math.min(badState.smashHeat, 5);
+        dur = Math.max(0.88, 1.38 - heat * 0.1);
+        peakY = Math.max(70, 42 + heat * 8);
+      } else if (oppId === 'nushen') {
+        // 女神：輕柔高球，好接
+        dur = 1.65;
+        peakY = 26;
+      } else if (oppId === 'xueba') {
+        // 學霸：刁鑽角落拋物線
+        dur = 1.12;
+        peakY = 34 + (badState.rally % 2) * 44;
+        toX = 56 + (badState.rally % 2) * 34;
+      } else if (oppId === 'clown') {
+        // 搞笑王：完全隨機球路
+        dur = 0.95 + Math.random() * 0.7;
+        peakY = 24 + Math.random() * 64;
+        toX = 56 + Math.random() * 34;
+      } else if (oppId === 'fengji') {
+        dur = 1.18;
+        peakY = 52;
+      } else if (oppId === 'nanshen') {
+        dur = 1.32;
+        peakY = 44;
+      }
+
+      badState.ball = {
+        x: 264, y: 124,
+        fromX: 264, fromY: 124,
+        toX, toY, peakY,
+        t: 0, dur,
+        dir: 'toPlayer',
+        inHitZone: false,
+        shotKind: kind || 'normal'
+      };
+    }
+
+    function executePlayerShot(shotType) {
+      if (!badState.active || !engine || engine.ended) return;
+      if (badState.ballDropped || badState.holdingCatch) return;
+      if (engine.isDangerous()) {
+        engine.triggerCaught('老師正看著教室，你拿著墊板在空中揮拍！！');
+        return;
+      }
+
+      const b = badState.ball;
+      if (b.dir !== 'toPlayer' || !b.inHitZone) {
+        showToast('等紙球飛進左側發光打擊圈再揮拍！');
+        return;
+      }
+
+      badState.playerSwing = 1.0;
+      badState.lastShotType = shotType;
+
+      // 放小球如果太晚按容易掛網（撞到課桌邊緣）
+      if (shotType === 'drop' && b.t > 0.95) {
+        SFX.bookSlam();
+        elBadFeedbackBar.textContent = '🪶 放小球太貼桌緣了！掛桌掉進走道！';
+        triggerBallDrop('放小球掛桌掉了！');
+        return;
+      }
+
+      let dur = 1.25;
+      let peakY = 42;
+      let noiseAdd = 4;
+      let oppRiskAdd = 6;
+      let feedback = '';
+
+      if (shotType === 'lob') {
+        dur = 1.48;
+        peakY = 22;
+        noiseAdd = 3;
+        oppRiskAdd = 4;
+        feedback = '⬆️ 挑高球！超安靜，對手輕鬆接球';
+        if (badState.oppId === 'badminton' && badState.smashHeat > 0) {
+          badState.smashHeat = Math.max(0, badState.smashHeat - 1);
+          feedback = '⬆️ 挑高球成功讓羽球社長冷靜一點了！';
+        }
+        SFX.paperPlane();
+      } else if (shotType === 'smash') {
+        dur = 0.72;
+        peakY = 82;
+        noiseAdd = 20;
+        oppRiskAdd = 28;
+        feedback = '⚡ 帥氣殺球！啪一聲超響，對手手忙腳亂！(對手風險大漲)';
+        SFX.bookSlam();
+      } else {
+        // drop 放小球
+        dur = 1.02;
+        peakY = 98;
+        noiseAdd = 2;
+        oppRiskAdd = 16;
+        feedback = '🪶 精準放小球！幾乎無聲，對手緊急往前撈！';
+        SFX.card();
+      }
+
+      if (engine) engine.noise = Math.min(100, engine.noise + noiseAdd);
+      badState.oppRisk[badState.oppId] = Math.min(100, (badState.oppRisk[badState.oppId] || 0) + oppRiskAdd);
+      badState.rally++;
+      if (badState.rally > badState.bestRally) badState.bestRally = badState.rally;
+      elBadFeedbackBar.textContent = feedback;
+
+      badState.ball = {
+        x: b.x, y: b.y,
+        fromX: b.x, fromY: b.y,
+        toX: 266, toY: 126,
+        peakY,
+        t: 0, dur,
+        dir: 'toOpp',
+        inHitZone: false,
+        shotKind: shotType
+      };
+      updateBadmintonHUD();
+
+      // 達標直接收尾勝利！
+      if (badState.rally >= badState.targetRally) {
+        setTimeout(() => concludeBadmintonGame(), 550);
+      }
+    }
+
+    function triggerOpponentQuirkAndReturn() {
+      const oppId = badState.oppId;
+      badState.oppSwing = 1.0;
+
+      if (oppId === 'badminton') {
+        badState.smashHeat++;
+        const loud = 6 + Math.min(18, badState.smashHeat * 4);
+        if (engine) engine.noise = Math.min(100, engine.noise + loud);
+        badState.lastQuirkTriggered = 'badminton_heat';
+        showStageSpeech(elBadSpeech, '羽球社長越打越熱血：「殺球！！熱度 ' + badState.smashHeat + ' 級！」(聲音+' + loud + ')', 2000);
+      } else if (oppId === 'nanshen') {
+        if (engine) {
+          engine.noise = Math.min(100, engine.noise + 9);
+          engine.suspicion = Math.min(100, engine.suspicion + 5);
+        }
+        badState.lastQuirkTriggered = 'nanshen_gasp';
+        showStageSpeech(elBadSpeech, '男神帥氣反手回擊！隔壁同學小聲驚呼：「哇好帥…」', 2000);
+      } else if (oppId === 'nushen') {
+        if (engine) engine.noise = Math.min(100, engine.noise + 8);
+        badState.lastQuirkTriggered = 'nushen_cheer';
+        showStageSpeech(elBadSpeech, '女神輕盈挑回！姊妹團小聲加油：「女神加油～！」', 2000);
+      } else if (oppId === 'xueba') {
+        badState.lastQuirkTriggered = 'xueba_physics';
+        showStageSpeech(elBadSpeech, '學霸：「空氣阻力 k=0.04，這球落點在你的死角！」', 2000);
+      } else if (oppId === 'fengji') {
+        badState.lastQuirkTriggered = 'fengji_serious';
+        if (badState.rally >= 7 && badState.lastShotType === 'smash') {
+          badState.fengjiUpset++;
+          badState.oppRisk.fengji = Math.min(100, (badState.oppRisk.fengji || 0) + 18);
+          showStageSpeech(elBadSpeech, '風紀股長不甘心：「上課不可以殺球！…再來！」', 2100);
+        } else {
+          showStageSpeech(elBadSpeech, '風紀股長嘴上說不行，墊板卻揮得超認真！', 1900);
+        }
+      } else if (oppId === 'clown') {
+        if (Math.random() < 0.28 || badState.rally === 3) {
+          // 偶爾打到前排同學後腦勺！
+          if (engine) {
+            engine.noise = Math.min(100, engine.noise + 18);
+            engine.suspicion = Math.min(100, engine.suspicion + 12);
+          }
+          badState.lastQuirkTriggered = 'clown_headshot';
+          SFX.bookSlam();
+          showBanner('🤡 搞笑王用便當盒蓋揮歪，紙球打到前排同學後腦勺！', 'danger');
+          showStageSpeech(elBadSpeech, '前排同學：「咚！誰丟我後腦勺？！」搞笑王狂憋笑！', 2300);
+        } else {
+          badState.lastQuirkTriggered = 'clown_lid';
+          showStageSpeech(elBadSpeech, '搞笑王舉起便當盒蓋：「看我無規則旋風球！」', 1800);
+        }
+      }
+
+      SFX.card();
+      updateBadmintonHUD();
+      serveToPlayer('return');
+    }
+
+    function triggerBallDrop(reason) {
+      badState.ballDropped = true;
+      badState.ball.dir = 'dropped';
+      badState.rally = 0;
+      updateBadmintonHUD();
+      elDroppedBallText.textContent = '紙球掉走道了！點我撿回';
+      elBtnDroppedBall.classList.remove('picking');
+      elBtnDroppedBall.classList.add('show');
+      showBanner('⚠️ ' + (reason || '漏接了！紙球掉進走道！快點撿回來！'), 'danger');
+
+      // 風紀股長輸球／落球時可能氣到想舉手檢舉！
+      if (badState.oppId === 'fengji' && badState.fengjiUpset >= 1) {
+        if (engine) engine.suspicion = Math.min(100, engine.suspicion + 22);
+        showStageSpeech(elBadSpeech, '風紀股長氣呼呼：「這算犯規！我差點要舉手了！」', 2300);
+      }
+    }
+
+    // 撿走道紙球
+    elBtnDroppedBall.addEventListener('click', () => {
+      if (!badState.active || !badState.ballDropped || badState.pickingBall) return;
+      if (engine && engine.isDangerous()) {
+        engine.triggerCaught('老師回頭時你正蹲在走道撿紙球！！');
+        return;
+      }
+      badState.pickingBall = true;
+      elBtnDroppedBall.classList.add('picking');
+      elDroppedBallText.textContent = '偷偷撿球中…';
+      SFX.rustle();
+      setTimeout(() => {
+        if (!badState.active || !engine || engine.ended) return;
+        if (engine.isDangerous()) {
+          engine.triggerCaught('撿紙球撿到一半老師剛好轉頭！！');
+          return;
+        }
+        badState.pickingBall = false;
+        badState.ballDropped = false;
+        elBtnDroppedBall.classList.remove('show', 'picking');
+        showBanner('✋ 紙球撿回來了！重新開球！', 'good');
+        serveToPlayer('normal');
+      }, 550);
+    });
+
+    // 按住「接住暫停」
+    function setCatchHold(holding) {
+      if (!badState.active || !engine || engine.ended) return;
+      badState.holdingCatch = holding;
+      elBtnCatchHold.classList.toggle('holding', holding);
+      if (holding) {
+        badState.pausedByCatch = true;
+        SFX.hide();
+        elBadFeedbackBar.textContent = '✋ 已接住紙球藏好！等老師轉回黑板再放開繼續';
+      } else if (badState.pausedByCatch) {
+        badState.pausedByCatch = false;
+        elBadFeedbackBar.textContent = '🏸 繼續對打！看準打擊圈出拍！';
+        if (badState.ball.dir === 'held') serveToPlayer('normal');
+      }
+    }
+    elBtnCatchHold.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      elBtnCatchHold.setPointerCapture(e.pointerId);
+      setCatchHold(true);
+    });
+    elBtnCatchHold.addEventListener('pointerup', () => setCatchHold(false));
+    elBtnCatchHold.addEventListener('pointercancel', () => setCatchHold(false));
+
+    // 按鈕出招
+    document.getElementById('btnShotLob').addEventListener('click', () => executePlayerShot('lob'));
+    document.getElementById('btnShotSmash').addEventListener('click', () => executePlayerShot('smash'));
+    document.getElementById('btnShotDrop').addEventListener('click', () => executePlayerShot('drop'));
+    elBtnFinishBadminton.addEventListener('click', () => {
+      if (badState.bestRally >= 6) {
+        SFX.click();
+        concludeBadmintonGame();
+      }
+    });
+
+    // Canvas 直接滑動出招（上滑=挑高、前滑=殺球、輕點=放小球）
+    elBadCanvas.addEventListener('pointerdown', (e) => {
+      if (!badState.active || badState.ballDropped || badState.holdingCatch) return;
+      e.preventDefault();
+      elBadCanvas.setPointerCapture(e.pointerId);
+      badState.swipeStart = { x: e.clientX, y: e.clientY };
+    });
+    elBadCanvas.addEventListener('pointerup', (e) => {
+      if (!badState.swipeStart) return;
+      const dx = e.clientX - badState.swipeStart.x;
+      const dy = e.clientY - badState.swipeStart.y;
+      badState.swipeStart = null;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 18) {
+        executePlayerShot('drop');
+      } else if (dy < -20 && Math.abs(dy) >= Math.abs(dx) * 0.75) {
+        executePlayerShot('lob');
+      } else if (dx > 20) {
+        executePlayerShot('smash');
+      } else {
+        executePlayerShot('lob');
+      }
+    });
+    elBadCanvas.addEventListener('pointercancel', () => { badState.swipeStart = null; });
+
+    function tickBadminton(dt) {
+      if (!badState.active) return;
+
+      // 對手風險緩慢衰減
+      const oid = badState.oppId;
+      if (badState.oppRisk[oid] > 0) {
+        badState.oppRisk[oid] = Math.max(0, badState.oppRisk[oid] - dt * 3.0);
+        updateBadmintonHUD();
+      }
+
+      if (badState.playerSwing > 0) badState.playerSwing = Math.max(0, badState.playerSwing - dt * 4);
+      if (badState.oppSwing > 0) badState.oppSwing = Math.max(0, badState.oppSwing - dt * 4);
+
+      if (!badState.pausedByCatch && !badState.ballDropped) {
+        const b = badState.ball;
+        if (b.dir === 'toPlayer' || b.dir === 'toOpp') {
+          b.t += dt / b.dur;
+          const u = Math.min(1, b.t);
+          b.x = b.fromX + (b.toX - b.fromX) * u;
+          // 二次貝茲拋物線
+          const midY = 2 * b.peakY - 0.5 * (b.fromY + b.toY);
+          b.y = (1 - u) * (1 - u) * b.fromY + 2 * (1 - u) * u * midY + u * u * b.toY;
+
+          b.inHitZone = (b.dir === 'toPlayer' && u >= 0.58 && u <= 1.0);
+
+          if (b.t >= 1.0) {
+            if (b.dir === 'toPlayer') {
+              triggerBallDrop('沒接到！紙球掉到走道上了！');
+            } else if (b.dir === 'toOpp') {
+              triggerOpponentQuirkAndReturn();
+            }
+          }
+        }
+      }
+
+      drawBadmintonStage();
+    }
+
+    function drawBadmintonStage() {
+      const { w, h, dpr } = resizeCanvasDPR(elBadCanvas);
+      const ctx = elBadCanvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.scale(w / BAD_W, h / BAD_H);
+
+      // 教室側面背景（暖色牆＋地板）
+      ctx.fillStyle = '#f8efd9';
+      ctx.fillRect(0, 0, BAD_W, 172);
+      ctx.fillStyle = '#dfc396';
+      ctx.fillRect(0, 172, BAD_W, BAD_H - 172);
+      ctx.strokeStyle = '#7a593a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 172);
+      ctx.lineTo(BAD_W, 172);
+      ctx.stroke();
+
+      // 中央走道「網子」虛線
+      ctx.save();
+      ctx.strokeStyle = 'rgba(91, 67, 56, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(BAD_W / 2, 118);
+      ctx.lineTo(BAD_W / 2, 226);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#7e6558';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('走道（中線）', BAD_W / 2, 232);
+
+      // 左側：玩家課桌
+      ctx.fillStyle = '#c88d50';
+      ctx.strokeStyle = '#5b3a1d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(14, 152, 92, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(24, 172, 10, 44);
+      ctx.fillRect(86, 172, 10, 44);
+
+      // 右側：對手課桌
+      ctx.beginPath();
+      ctx.roundRect(234, 152, 92, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(244, 172, 10, 44);
+      ctx.fillRect(306, 172, 10, 44);
+
+      // 玩家頭像
+      if (playerImg.complete && playerImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(46, 122, 22, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(playerImg, 24, 100, 44, 44);
+        ctx.restore();
+        ctx.strokeStyle = '#493730';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(46, 122, 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 對手頭像
+      const oppImg = avatarImgs[badState.oppId];
+      if (oppImg && oppImg.complete && oppImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(294, 122, 22, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(oppImg, 272, 100, 44, 44);
+        ctx.restore();
+        ctx.strokeStyle = '#493730';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(294, 122, 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 玩家墊板球拍
+      if (!badState.holdingCatch) {
+        ctx.save();
+        ctx.translate(78, 134);
+        ctx.rotate(-0.35 + badState.playerSwing * 0.9);
+        ctx.fillStyle = '#5da9e9';
+        ctx.strokeStyle = '#2d4d6b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-6, -24, 14, 28, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 對手球拍（搞笑王拿便當盒蓋！）
+      ctx.save();
+      ctx.translate(262, 134);
+      ctx.rotate(0.35 - badState.oppSwing * 0.9);
+      if (badState.oppId === 'clown') {
+        ctx.fillStyle = '#cfd8dc';
+        ctx.strokeStyle = '#455a64';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(-10, -24, 20, 28, 5);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#f28482';
+        ctx.strokeStyle = '#6b2d2c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-8, -24, 14, 28, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 左側打擊圈
+      const inZone = badState.ball.inHitZone && !badState.pausedByCatch && !badState.ballDropped;
+      ctx.save();
+      ctx.strokeStyle = inZone ? '#27ae60' : 'rgba(91, 67, 56, 0.35)';
+      ctx.fillStyle = inZone ? 'rgba(46, 204, 113, 0.22)' : 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = inZone ? 3.5 : 2;
+      ctx.beginPath();
+      ctx.arc(82, 126, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = inZone ? '#1d7a43' : '#7e6558';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillText(inZone ? '快揮拍！' : '打擊圈', 82, 164);
+      ctx.restore();
+
+      // 揉成一團的紙球
+      if (!badState.pausedByCatch && !badState.ballDropped) {
+        const b = badState.ball;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.fillStyle = '#fffef8';
+        ctx.strokeStyle = '#5b4338';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 紙團皺紋
+        ctx.strokeStyle = '#a89582';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-4, -3);
+        ctx.lineTo(3, 2);
+        ctx.moveTo(4, -4);
+        ctx.lineTo(-2, 4);
+        ctx.stroke();
+        ctx.restore();
+      } else if (badState.pausedByCatch) {
+        ctx.fillStyle = 'rgba(44, 91, 67, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(75, 44, 190, 36, 12);
+        ctx.fill();
+        ctx.fillStyle = '#fdfaf0';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('✋ 已接住紙球・安靜裝乖中', BAD_W / 2, 66);
+      }
+
+      ctx.restore();
+    }
+
+    function concludeBadmintonGame() {
+      if (!engine || engine.ended) return;
+
+      const oppId = badState.oppId;
+      const best = badState.bestRally;
+      const baseScore = Math.min(100, Math.round((best / badState.targetRally) * 95 + (maxNoiseReached < 60 ? 5 : 0)));
+      const noisePenalty = maxNoiseReached > 78 ? Math.round((maxNoiseReached - 78) * 0.4) : 0;
+      const finalScore = Math.max(0, Math.min(100, baseScore - noisePenalty));
+
+      // 連動對手與羽球社長好感
+      const oppGain = best >= 12 ? 12 : (best >= 8 ? 8 : (best >= 4 ? 4 : 0));
+      if (oppGain > 0) addAffinity(oppId, oppGain);
+      if (oppId !== 'badminton' && best >= 6) addAffinity('badminton', 4);
+
+      let rank = 'B';
+      if (best >= 12 && finalScore >= 85) rank = 'S';
+      else if (best >= 8) rank = 'A';
+      else if (best < 4) rank = 'FAIL';
+
+      if (rank === 'FAIL') {
+        showFailModal(finalScore, '紙球一直掉走道…', '最高只連打了 ' + best + ' 球，抓準打擊圈再挑戰一次吧！');
+        return;
+      }
+
+      const rankLabel = rank === 'S' ? '完美 S' : (rank === 'A' ? '不錯 A' : '普通 B');
+      engine.showVictoryModal({
+        score: finalScore,
+        rank,
+        rankLabel,
+        title: rank === 'S' ? '教室羽球王誕生！' : (rank === 'A' ? '默契滿分的對打！' : '偷偷打球成功！'),
+        summary: '與 ' + CAST[oppId].name + ' 最高連續對打 ' + best + ' 球，老師完全沒發現！',
+        retryLabel: '🏸 再打一場',
+        emptyHeartsHint: '跟不同同學多打幾球，可以大幅提升好感度喔！',
+        affinityGains
+      });
+    }
+
+    function startBadmintonMode(oppId) {
+      currentMode = 'badminton';
+      affinityGains = {};
+      evidenceEarned = null;
+      maxNoiseReached = 0;
+
+      elSetupModal.classList.add('hidden');
+      elPlaneStageWrap.classList.add('hidden');
+      elPlaneDock.classList.add('hidden');
+      elBadStageWrap.classList.remove('hidden');
+      elBadDock.classList.remove('hidden');
+
+      setupBadmintonSession(oppId);
+
+      if (engine) engine.stop();
+      engine = new ClassroomEngine({
+        gameId: 'game07',
+        duration: 95,
+        difficulty: 1.0,
+        turnFrequency: 0.95,
+        onTick(dt, eng) {
+          if (eng.noise > maxNoiseReached) maxNoiseReached = eng.noise;
+          tickBadminton(dt);
+
+          if (eng.isDangerous()) {
+            if (badState.ballDropped && eng.state === 'PATROL') {
+              eng.triggerCaught('老師巡到走道，發現掉在地上的紙球！！');
+              return;
+            }
+            if (!badState.holdingCatch && !badState.ballDropped) {
+              eng.triggerCaught('老師轉過頭時，你們兩個正隔著走道狂打紙球！！');
+              return;
+            }
+          }
+        },
+        onStateChange(nextState) {
+          if (nextState === 'SCAN' || nextState === 'PATROL') {
+            checkJointRiskOnTeacherScan(badState.oppRisk, 'badminton');
+          }
+        },
+        onTimeout() {
+          concludeBadmintonGame();
+        }
+      });
+
+      if (Save.isSoundOn()) BGM.init('bgm_game07'); BGM.play();
+      engine.start();
+      drawBadmintonStage();
+    }
+
+    /* ===== 供自動化測試檢查與確定性驗證用之除錯介面 ===== */
+    window.__G7_DEBUG__ = {
+      getEngine: () => engine,
+      getMode: () => currentMode,
+      getPlaneState: () => planeState,
+      getBadState: () => badState,
+      getAffinityGains: () => affinityGains,
+      getEvidence: () => evidenceEarned,
+      // 輔助精準驗證紙飛機物理擴散（固定初速下，工整 vs 亂摺之落點）
+      simulateFlightEndpoint(vx0, vy0, neatness, crookedDir, seed) {
+        const startX = planeState.playerSeat.x + planeState.playerSeat.w / 2;
+        const startY = planeState.playerSeat.y + 8;
+        const sim = { x: startX, y: startY, vx: vx0, vy: vy0, t: 0, angle: 0, seed: seed || 0, doLoop: neatness < 38 };
+        for (let i = 0; i < 38; i++) {
+          simulatePlaneStep(sim, 0.03, neatness, crookedDir, planeState.windX, planeState.windY, true);
+        }
+        return { x: sim.x, y: sim.y };
+      },
+      resolveLandingAt: (x, y, override) => resolvePlaneLanding(x, y, override),
+      checkJointRisk: () => checkJointRiskOnTeacherScan(currentMode === 'plane' ? planeState.mateRisk : badState.oppRisk, currentMode),
+      forceBallInHitZone: () => {
+        badState.ball.dir = 'toPlayer';
+        badState.ball.t = 0.78;
+        badState.ball.x = 82;
+        badState.ball.y = 126;
+        badState.ball.inHitZone = true;
+      },
+      triggerOppReturn: () => triggerOpponentQuirkAndReturn(),
+      concludePlane: () => concludePlaneGame(),
+      concludeBadminton: () => concludeBadmintonGame()
+    };
+
+    window.addEventListener('resize', () => {
+      if (planeState.active) {
+        drawFoldCanvas();
+        drawPlaneStage();
+      }
+      if (badState.active) {
+        drawBadmintonStage();
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

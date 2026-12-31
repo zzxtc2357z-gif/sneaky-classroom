@@ -58,7 +58,17 @@
     sfx_bottom_slurp: false,      // 杯底見底「嗶嚕嚕嚕」聲（第三節）
     sfx_spill: false,             // 飲料灑出來（第三節）
     sfx_tissue_wipe: false,       // 衛生紙擦地（第三節）
-    sfx_desk_bump: false          // 隔壁同學撞桌子（第三節）
+    sfx_desk_bump: false,         // 隔壁同學撞桌子（第三節）
+    sfx_tape_peel: false,         // 利樂包撕膠帶吸管（第三節）
+    sfx_wrapper: false,           // 利樂包剝塑膠吸管套（第三節）
+    sfx_pack_squeeze: false,      // 利樂包捏噴牛奶（第三節）
+    sfx_pack_crumple: false,      // 利樂包吸扁「噗啵啵」（第三節）
+    sfx_can_open: false,          // 汽水慢開拉環「嘶」（第三節）
+    sfx_can_hiss_loud: false,     // 汽水快開拉環「啪嘶」（第三節）
+    sfx_fizz: false,              // 汽水搖晃起泡噴出（第三節）
+    sfx_burp: false,              // 汽水大打嗝（第三節）
+    sfx_burp_stifle: false,       // 捂嘴忍住打嗝「嗯」（第三節）
+    sfx_can_clank: false          // 空汽水罐重放「叩」（第三節）
   };
 
   const CAST = {
@@ -126,7 +136,7 @@
     { id: 'game04', period: '第四節', title: '打牌', icon: '🃏', desc: '桌下抽鬼牌／比大小', href: 'game04.html', built: true, bgmSlot: 'bgm_game04' },
     { id: 'game05', period: '第五節', title: '傳紙條', icon: '💌', desc: '古早戀愛選項告白', href: 'game05.html', built: true, bgmSlot: 'bgm_game05' },
     { id: 'game06', period: '第六節', title: '考試作弊', icon: '📝', desc: '雙道具躲監考老師', href: 'game06.html', built: false, bgmSlot: 'bgm_game06' },
-    { id: 'game07', period: '第七節', title: '偷運動', icon: '🏸', desc: '紙飛機與迷你羽球', href: 'game07.html', built: false, bgmSlot: 'bgm_game07' }
+    { id: 'game07', period: '第七節', title: '偷運動', icon: '🏸', desc: '紙飛機與迷你羽球', href: 'game07.html', built: true, bgmSlot: 'bgm_game07' }
   ];
 
   /*
