@@ -1456,7 +1456,7 @@
           engine.triggerCaught('你伸手去撿掉在走道上的撲克牌，剛好跟班導四目相交！', false);
           return;
         }
-        SFX.hide();
+        SFX.hide(S.isHidden ? 'keep' : 'unduck');
         S.droppedCard = null;
         elBtnDropped.classList.remove('show');
         floatFx('✅ 驚險撿回撲克牌！', '#d8f8e1');
@@ -1474,7 +1474,7 @@
         if (!S.isHidden && engine.state === 'TELEGRAPH' && engine.stateTimer < 0.34 && Math.random() < 0.55) {
           spawnDroppedCard('最後一刻急忙塞抽屜，一張牌滑到地上了！');
         }
-        SFX.hide();
+        SFX.hide(S.isHidden ? 'unduck' : undefined);
         S.hideTarget = !S.isHidden;
         S.hideTransition = 0.28;
         if (S.hideTarget) {

@@ -1665,6 +1665,7 @@
         planeState.slingshotDragging = false;
         planeState.foldDragging = false;
       } else {
+        BGM.unduck();
         SFX.click();
       }
     }
@@ -2909,6 +2910,7 @@
         SFX.hide();
         elBadFeedbackBar.textContent = '✋ 已接住紙球藏好！等老師轉回黑板再放開繼續';
       } else if (badState.pausedByCatch) {
+        BGM.unduck();
         badState.pausedByCatch = false;
         elBadFeedbackBar.textContent = '🏸 繼續對打！看準打擊圈出拍！';
         if (badState.ball.dir === 'held') serveToPlayer('normal');

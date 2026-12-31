@@ -1673,6 +1673,7 @@
         showToast('🧽 橡皮擦還在走道上！先點畫面上的按鈕撿回來！');
         return;
       }
+      BGM.unduck();
       SFX.click();
       S.activeCheat = method;
       syncCheatTargetsToCurrentQ();
@@ -1885,6 +1886,7 @@
           return;
         }
         S.eraser.sleevePush = Math.max(0, Math.min(1, S.eraser.sleevePush + dx / (rect.width * 0.42)));
+        if (dx > 0 && S.eraser.sleevePush > 0) BGM.unduck();
         if (S.eraser.sleevePush >= 0.78) {
           revealCurrentQuestion('橡皮擦小抄');
         }
@@ -1934,7 +1936,7 @@
         }
         S.xueba.eraserDropped = false;
         elBtnPickupEraser.classList.remove('show');
-        SFX.hide();
+        SFX.hide('unduck');
         revealQ7FromXueba('撿回學霸的橡皮擦');
         return;
       }
@@ -1946,7 +1948,7 @@
       S.eraser.rolledAway = false;
       S.eraser.sleevePush = 0;
       elBtnPickupEraser.classList.remove('show');
-      SFX.hide();
+      SFX.hide('unduck');
       showToast('🧽 驚險撿回橡皮擦並推好紙套！');
       updateCheatDockButtons();
       renderInlineAlerts();
@@ -2391,6 +2393,7 @@
 
     function openHelpSheet() {
       if (S.ended) return;
+      BGM.unduck();
       // Close self-cheat sheet while choosing whom to help
       if (S.activeCheat) closeCheatSheet();
       elHelpSheet.classList.remove('hidden');
@@ -3375,6 +3378,7 @@
 
     function openXuebaSheet() {
       if (S.ended || !S.started) return;
+      BGM.unduck();
       SFX.click();
       if (S.activeCheat) closeCheatSheet();
       S.helpMinimized = true;

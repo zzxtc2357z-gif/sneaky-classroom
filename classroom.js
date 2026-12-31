@@ -83,6 +83,7 @@
     }
 
     start() {
+      global.Sneaky.BGM.startStage(this);
       this.running = true;
       this.paused = false;
       this.ended = false;
@@ -283,6 +284,8 @@
     }
 
     showPunishModal(reasonText, isJoint) {
+      // 重複呼叫會由共用音訊系統忽略，例如第五節時間到原本沒有音效
+      SFX.caught();
       const modal = document.getElementById('resultModal');
       const card = document.getElementById('resultCard');
       if (!modal || !card) return;
@@ -309,7 +312,7 @@
       if (this.ended) return;
       this.ended = true;
       this.stop();
-      SFX.win();
+      SFX.clear();
 
       // Save progress + hidden evidence (never shown to player)
       Save.recordClear(this.gameId, {

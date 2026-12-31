@@ -574,6 +574,8 @@
           isChewing = false;
           deskFoodImg.classList.remove('chewing');
           SFX.hide();
+        } else {
+          BGM.unduck();
         }
         deskFoodStage.classList.toggle('hidden-in-drawer', isHidden);
         hiddenBanner.classList.toggle('show', isHidden);

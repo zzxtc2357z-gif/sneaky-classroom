@@ -2141,6 +2141,7 @@
         isHidden = hidden;
         if (hidden) {
           hideLoupe();
+          BGM.duck();
           SFX.bookSlam();
           makeupStation.classList.add('hidden-book');
           flatBookOverlay.classList.add('show');
@@ -2155,6 +2156,7 @@
             updateMishapButton();
           }
         } else {
+          BGM.unduck();
           SFX.rustle();
           makeupStation.classList.remove('hidden-book');
           flatBookOverlay.classList.remove('show');
