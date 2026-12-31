@@ -191,8 +191,17 @@
       }
       if (this.timeLeft <= 0) {
         this.ended = true;
+        this.timedOut = true;
         this.stop();
-        this.onTimeout();
+        try {
+          this.onTimeout();
+        } catch (err) {
+          console.error('[classroom] onTimeout error', err);
+        }
+        // 保險：時間到卻沒有任何結算畫面（例如結算流程中途出錯或被中間狀態卡住）時，
+        // 稍後補上逾時結算，避免遊戲卡住無法繼續或回首頁。
+        const self = this;
+        setTimeout(() => self._ensureTimeoutResult(), 900);
         return;
       }
 
@@ -308,8 +317,26 @@
       this._wireResultButtons();
     }
 
+    resultShown() {
+      const modal = document.getElementById('resultModal');
+      return !!(modal && !modal.classList.contains('hidden') && modal.innerText.trim().length > 0);
+    }
+
+    // 時間到時引擎會先把 ended 設為 true 再呼叫 onTimeout；
+    // 若該關的結算函式用 ended 當作「已結算」判斷，會直接略過而卡住。
+    // 因此：時間到、且畫面上還沒有任何結算時，仍允許顯示過關結算。
+    canShowResultAfterTimeout() {
+      return !!this.timedOut && !this.resultShown();
+    }
+
+    _ensureTimeoutResult() {
+      if (!this.timedOut || this.resultShown()) return;
+      // 第六節這類有過場劇情的情況不在此引擎內，這裡只處理共用引擎的關卡
+      this.showPunishModal('下課鐘響了，這節課的偷偷摸摸行動沒能完成…', false);
+    }
+
     showVictoryModal(opts) {
-      if (this.ended) return;
+      if (this.ended && !this.canShowResultAfterTimeout()) return;
       this.ended = true;
       this.stop();
       SFX.clear();

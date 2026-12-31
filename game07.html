@@ -2091,8 +2091,15 @@
       }, 1050);
     }
 
+    // 已結算：引擎已結束，且不是「時間到但還沒顯示任何結算」的情況
+    function resultLocked() {
+      if (!engine) return true;
+      if (!engine.ended) return false;
+      return !(engine.canShowResultAfterTimeout && engine.canShowResultAfterTimeout());
+    }
+
     function showFailModal(score, title, summary) {
-      if (!engine || engine.ended) return;
+      if (resultLocked()) return;
       engine.ended = true;
       engine.stop();
       SFX.fail();
@@ -2115,7 +2122,7 @@
     }
 
     function concludePlaneGame() {
-      if (!engine || engine.ended) return;
+      if (resultLocked()) return;
 
       const avgScore = planeState.roundScores.length
         ? Math.round(planeState.roundScores.reduce((a, b) => a + b, 0) / planeState.rounds.length)
@@ -3171,7 +3178,7 @@
     }
 
     function concludeBadmintonGame() {
-      if (!engine || engine.ended) return;
+      if (resultLocked()) return;
 
       const oppId = badState.oppId;
       const best = badState.bestRally;
