@@ -3,6 +3,7 @@
   'use strict';
 
   const SAVE_KEY = 'sneaky_v1';
+  const GALLERY_KEY = 'sneaky_gallery_v1';
 
   /*
    * 統一音訊檔案開關表（所有檔案皆放於 assets/audio/<key>.mp3）
@@ -32,6 +33,7 @@
     bgm_end_fengji: false,        // 風紀股長・想吃炸雞結局
     bgm_end_teacher: false,       // 班導・樹下等你結局
     bgm_end_principal: false,     // 隱藏結局・校長七件證物留級
+    bgm_end_shura: false,         // 修羅場・左右開弓結局
 
     // ===== 具名音效 SFX（未啟用時自動回退為 WebAudio 合成音） =====
     sfx_click: false,             // 介面按鈕點擊
@@ -68,7 +70,8 @@
     sfx_fizz: false,              // 汽水搖晃起泡噴出（第三節）
     sfx_burp: false,              // 汽水大打嗝（第三節）
     sfx_burp_stifle: false,       // 捂嘴忍住打嗝「嗯」（第三節）
-    sfx_can_clank: false          // 空汽水罐重放「叩」（第三節）
+    sfx_can_clank: false,         // 空汽水罐重放「叩」（第三節）
+    sfx_slap: false               // 修羅場甩巴掌「啪！」
   };
 
   const CAST = {
@@ -152,7 +155,8 @@
     clown:       { id: 'clown',       title: '搞笑王・漫才搭檔', character: 'clown',   bgmSlot: 'bgm_end_clown',       fallbackBgm: 'bgm_ending' },
     fengji:      { id: 'fengji',      title: '風紀股長・那塊炸雞', character: 'fengji', bgmSlot: 'bgm_end_fengji',      fallbackBgm: 'bgm_ending' },
     teacher:     { id: 'teacher',     title: '班導・樹下約談', character: 'teacher', bgmSlot: 'bgm_end_teacher',     fallbackBgm: 'bgm_ending' },
-    principal:   { id: 'principal',   title: '隱藏結局・校長的七件證物', character: 'principal', bgmSlot: 'bgm_end_principal', fallbackBgm: 'bgm_ending', hidden: true }
+    principal:   { id: 'principal',   title: '隱藏結局・校長的七件證物', character: 'principal', bgmSlot: 'bgm_end_principal', fallbackBgm: 'bgm_ending', hidden: true },
+    shura:       { id: 'shura',       title: '修羅場・左右開弓', character: 'shura',     bgmSlot: 'bgm_end_shura',     fallbackBgm: 'bgm_ending' }
   };
 
   function createDefaultSave() {
@@ -177,6 +181,8 @@
       // 第二節被畫成「妝花了」的同學。之後製作結局時，Save.wasRuined(mateId) 為 true 的同學
       // 會多一句抱怨，例如：「……但你上次把我畫成熊貓，我還沒原諒你喔」。目前只儲存資料。
       ruinedFaces: {},
+      splashedMates: {},
+      jointCaught: {},
       seenTutorial: {},
       settings: { sound: true, bgm: true }
     };
@@ -196,6 +202,8 @@
         caughtCount: { ...base.caughtCount, ...(parsed.caughtCount || {}) },
         evidence: { ...base.evidence, ...(parsed.evidence || {}) },
         ruinedFaces: { ...base.ruinedFaces, ...(parsed.ruinedFaces || {}) },
+        splashedMates: { ...base.splashedMates, ...(parsed.splashedMates || {}) },
+        jointCaught: { ...base.jointCaught, ...(parsed.jointCaught || {}) },
         seenTutorial: { ...base.seenTutorial, ...(parsed.seenTutorial || {}) },
         settings: { ...base.settings, ...(parsed.settings || {}) }
       };
@@ -211,6 +219,50 @@
       // ignore storage errors
     }
     return data;
+  }
+
+  function loadGallery() {
+    let gal = {};
+    try {
+      const raw = localStorage.getItem(GALLERY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') gal = parsed;
+      }
+    } catch (e) {
+      gal = {};
+    }
+    // Migrate legacy seenEndings out of sneaky_v1 if present
+    try {
+      const saveRaw = localStorage.getItem(SAVE_KEY);
+      if (saveRaw) {
+        const sp = JSON.parse(saveRaw);
+        if (sp && sp.seenEndings && typeof sp.seenEndings === 'object') {
+          let migrated = false;
+          for (const [k, v] of Object.entries(sp.seenEndings)) {
+            if (v && ENDINGS[k] && !gal[k]) {
+              gal[k] = typeof v === 'object' ? v : { seenAt: Date.now(), count: 1 };
+              migrated = true;
+            }
+          }
+          delete sp.seenEndings;
+          localStorage.setItem(SAVE_KEY, JSON.stringify(sp));
+          if (migrated) localStorage.setItem(GALLERY_KEY, JSON.stringify(gal));
+        }
+      }
+    } catch (e) {
+      // ignore migration errors
+    }
+    return gal;
+  }
+
+  function writeGallery(gal) {
+    try {
+      localStorage.setItem(GALLERY_KEY, JSON.stringify(gal));
+    } catch (e) {
+      // ignore storage errors
+    }
+    return gal;
   }
 
   const SneakySave = {
@@ -298,6 +350,73 @@
     wasRuined(mateId) {
       const d = loadSave();
       return !!(d.ruinedFaces && d.ruinedFaces[mateId]);
+    },
+    recordSplashed(mateId) {
+      if (!mateId || !CAST[mateId]) return loadSave();
+      const d = loadSave();
+      d.splashedMates[mateId] = true;
+      return writeSave(d);
+    },
+    wasSplashed(mateId) {
+      const d = loadSave();
+      return !!(d.splashedMates && d.splashedMates[mateId]);
+    },
+    wasJointCaught(mateId) {
+      const d = loadSave();
+      return !!(d.jointCaught && d.jointCaught[mateId]);
+    },
+    recordEndingSeen(endingId) {
+      if (!endingId || !ENDINGS[endingId]) return loadGallery();
+      const gal = loadGallery();
+      const prev = gal[endingId];
+      const prevCount = prev && typeof prev === 'object' ? (prev.count || 0) : (prev ? 1 : 0);
+      gal[endingId] = { seenAt: Date.now(), count: prevCount + 1 };
+      return writeGallery(gal);
+    },
+    hasSeenEnding(endingId) {
+      const gal = loadGallery();
+      return !!gal[endingId];
+    },
+    getSeenEndings() {
+      const gal = loadGallery();
+      return Object.keys(ENDINGS).filter((id) => !!gal[id]);
+    },
+    allGamesCleared() {
+      const d = loadSave();
+      return GAMES.every((g) => d.cleared[g.id] && d.cleared[g.id].clears > 0);
+    },
+    evaluateEnding(saveData) {
+      const d = saveData || loadSave();
+      const allCleared = GAMES.every((g) => d.cleared && d.cleared[g.id] && d.cleared[g.id].clears > 0);
+      const totalCaught = Number(d.totalCaught) || 0;
+      const allEvidence = GAMES.every((g) => d.evidence && d.evidence[g.id] && d.evidence[g.id].title);
+      if (allCleared && totalCaught === 0 && allEvidence) {
+        return { unlocked: allCleared, id: 'principal', tied: [], reason: 'all_cleared_zero_caught_all_evidence' };
+      }
+      if (totalCaught >= 5) {
+        return { unlocked: allCleared, id: 'teacher', tied: [], reason: 'total_caught_ge_5' };
+      }
+      const mateIds = ['nanshen', 'nushen', 'badminton', 'xueba', 'clown', 'fengji'];
+      const scores = mateIds.map((id) => ({ id, pts: Math.max(0, Number(d.affinity && d.affinity[id]) || 0) }));
+      const maxPts = Math.max(...scores.map((s) => s.pts));
+      if (maxPts <= 0) {
+        return { unlocked: allCleared, id: 'teacher', tied: [], reason: 'all_affinity_zero_fallback' };
+      }
+      const top = scores.filter((s) => s.pts === maxPts).map((s) => s.id);
+      if (top.length >= 2) {
+        return { unlocked: allCleared, id: 'shura', tied: top, maxPts, reason: 'affinity_tie' };
+      }
+      const winner = top[0];
+      const jointCaught = !!(d.jointCaught && d.jointCaught[winner]);
+      if (winner === 'nanshen') {
+        const ok = maxPts >= 60 && !jointCaught;
+        return { unlocked: allCleared, id: ok ? 'nanshen_yes' : 'nanshen_no', tied: [], maxPts, jointCaught, reason: ok ? 'nanshen_ge_60' : 'nanshen_rejected' };
+      }
+      if (winner === 'nushen') {
+        const ok = maxPts >= 60 && !jointCaught;
+        return { unlocked: allCleared, id: ok ? 'nushen_yes' : 'nushen_no', tied: [], maxPts, jointCaught, reason: ok ? 'nushen_ge_60' : 'nushen_rejected' };
+      }
+      return { unlocked: allCleared, id: winner, tied: [], maxPts, reason: 'top_affinity' };
     },
     getClearedCount() {
       const d = loadSave();
@@ -440,7 +559,13 @@
         });
       });
     },
-    success() { this.win(); }
+    success() { this.win(); },
+    slap() {
+      playSfxSlot('sfx_slap', () => {
+        playNoise(0.11, 2400, 0.28, 0.8);
+        playTone(180, 0.08, 'triangle', 0.2, 65);
+      });
+    }
   };
 
   /* BGM 管理器：嚴格檢查 AUDIO_FILES 旗標，未開啟絕不發送請求 */

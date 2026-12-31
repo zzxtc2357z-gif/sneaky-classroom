@@ -1,0 +1,3567 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>第六節・考試作弊｜課堂上偷偷摸摸</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    .game-shell {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .classroom-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      padding: 6px 10px 8px;
+      gap: 6px;
+    }
+
+    /* Top Proctor + Corner Minimap Strip */
+    .proctor-strip {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 250, 240, 0.9);
+      border: 2.5px solid #5b4338;
+      border-radius: 14px;
+      padding: 6px 10px;
+      box-shadow: 0 3px 0 rgba(91, 67, 56, 0.18);
+      flex-shrink: 0;
+    }
+
+    .proctor-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .proctor-avatar-wrap {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      border: 2px solid #5b4338;
+      background: #f5ebd6;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .proctor-avatar-wrap img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.18s ease;
+    }
+
+    .proctor-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .teacher-eye-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 2px solid #5b4338;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .teacher-eye-badge.safe { background: #dcf5e3; color: #1e6b3a; }
+    .teacher-eye-badge.warn { background: #fff0b8; color: #9a5b00; }
+    .teacher-eye-badge.danger { background: #ffd2ce; color: #b81d18; animation: pulseDanger 0.55s infinite alternate; }
+
+    @keyframes pulseDanger {
+      from { box-shadow: 0 0 0 0 rgba(217, 72, 59, 0.55); }
+      to { box-shadow: 0 0 0 7px rgba(217, 72, 59, 0); }
+    }
+
+    .proctor-speech {
+      font-size: 12px;
+      font-weight: 700;
+      color: #493730;
+      background: #fff;
+      border: 1.5px solid #c9b59c;
+      border-radius: 10px;
+      padding: 3px 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .minimap-wrap {
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    #minimapCanvas {
+      width: 132px;
+      height: 82px;
+      border-radius: 10px;
+      border: 2px solid #5b4338;
+      background: #f8f2e4;
+      display: block;
+    }
+
+    .minimap-caption {
+      font-size: 10px;
+      font-weight: 800;
+      color: #5b4338;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Warning Strip (Eraser unclosed / pending help) */
+    .inline-alerts {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .inline-alerts:empty { display: none; }
+
+    .alert-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid #5b4338;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(91, 67, 56, 0.2);
+    }
+    .alert-chip.eraser-warn {
+      background: #ffe0db;
+      color: #b81d18;
+      animation: pulseDanger 0.6s infinite alternate;
+    }
+    .alert-chip.help-badge {
+      background: #fff1a8;
+      color: #6b4300;
+      animation: pulseDanger 0.65s infinite alternate;
+    }
+
+    /* Middle: Exam Paper Card */
+    .exam-card {
+      position: relative;
+      z-index: 4;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #fffdf7;
+      border: 2.5px solid #5b4338;
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 4px 0 rgba(91, 67, 56, 0.16);
+      overflow: hidden;
+    }
+
+    .exam-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1.5px dashed #d6c3a8;
+      flex-shrink: 0;
+    }
+
+    .q-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .q-tab {
+      min-width: 34px;
+      height: 30px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 2px solid #5b4338;
+      background: #f6eedc;
+      color: #493730;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .q-tab.active {
+      background: #f4c84b;
+      color: #3d2817;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 0 #5b4338;
+    }
+    .q-tab.answered {
+      background: #daf3df;
+      border-color: #2f7d49;
+    }
+    .q-tab.active.answered {
+      background: #9ce0ad;
+    }
+
+    .btn-submit-exam {
+      padding: 5px 12px;
+      border-radius: 10px;
+      border: 2px solid #5b4338;
+      background: #ffe9b8;
+      color: #493730;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-submit-exam.ready {
+      background: #ff7e5f;
+      color: #fff;
+      box-shadow: 0 2px 0 #5b4338;
+      animation: pulseDanger 0.8s infinite alternate;
+    }
+
+    .exam-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      padding-top: 6px;
+      overflow: hidden;
+    }
+
+    .q-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .q-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #3b2a22;
+      line-height: 1.35;
+    }
+
+    .q-cheat-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #fff0b8;
+      border: 1.5px solid #c98a18;
+      color: #7c4d00;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .q-cheat-hint.hidden { display: none; }
+
+    .q-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .q-opt-btn {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 2px solid #5b4338;
+      background: #fff;
+      color: #3b2a22;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .q-opt-btn:active { transform: scale(0.98); }
+    .q-opt-btn.selected {
+      background: #dff6e4;
+      border-color: #2c7a47;
+      box-shadow: 0 2px 0 #2c7a47;
+    }
+    .q-opt-letter {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #f3e4c8;
+      border: 1.5px solid #5b4338;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .q-opt-btn.selected .q-opt-letter {
+      background: #2c7a47;
+      color: #fff;
+      border-color: #2c7a47;
+    }
+
+    .exam-nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+    .exam-nav-btn {
+      padding: 5px 12px;
+      border-radius: 9px;
+      border: 2px solid #5b4338;
+      background: #f6eedc;
+      font-size: 12px;
+      font-weight: 900;
+      color: #493730;
+      cursor: pointer;
+    }
+    .exam-nav-btn:disabled { opacity: 0.45; cursor: default; }
+
+    /* Bottom Self-Cheat Dock */
+    .cheat-dock {
+      position: relative;
+      z-index: 4;
+      background: rgba(255, 248, 234, 0.96);
+      border: 2.5px solid #5b4338;
+      border-radius: 14px;
+      padding: 7px 8px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cheat-dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 900;
+      color: #6b5245;
+      padding: 0 2px;
+    }
+
+    .cheat-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .cheat-tool-btn {
+      min-height: 44px;
+      padding: 4px 2px;
+      border-radius: 11px;
+      border: 2px solid #5b4338;
+      background: #fff;
+      color: #493730;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      line-height: 1.1;
+    }
+    .cheat-tool-btn .ico { font-size: 16px; }
+    .cheat-tool-btn.active {
+      background: #ffe7a3;
+      box-shadow: inset 0 0 0 2px #d98218;
+    }
+    .cheat-tool-btn.stow-btn {
+      background: #dceeff;
+      color: #1f4f7a;
+    }
+    .cheat-tool-btn.warn-outline {
+      border-color: #d93829;
+      background: #ffe3df;
+    }
+
+    /* Dropped Eraser Pickup Floating Button */
+    .dropped-item-btn {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 3px solid #5b4338;
+      background: #ffe45e;
+      color: #3d2614;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(0,0,0,0.28);
+      animation: pulseDanger 0.45s infinite alternate;
+    }
+    .dropped-item-btn.show { display: inline-flex; }
+
+    /* Interactive Cheat Gesture Sheet (overlays exam card cleanly, keeps proctor strip visible!) */
+    .overlay-sheet {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 8px;
+      top: 104px;
+      z-index: 18;
+      background: #fffaf0;
+      border: 3px solid #5b4338;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(50, 32, 20, 0.32);
+      display: flex;
+      flex-direction: column;
+      padding: 10px 12px;
+      gap: 7px;
+      overflow: hidden;
+    }
+    .overlay-sheet.hidden { display: none; }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .sheet-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #3b2a22;
+    }
+    .sheet-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #70574a;
+    }
+    .sheet-close-btn {
+      padding: 5px 11px;
+      border-radius: 9px;
+      border: 2px solid #5b4338;
+      background: #f5e6cf;
+      font-size: 12px;
+      font-weight: 900;
+      color: #493730;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .gesture-canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 12px;
+      border: 2px solid #5b4338;
+      background: #f7efe0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #cheatCanvas, #helpPlaneCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .gesture-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .gesture-btn {
+      min-height: 38px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 2px solid #5b4338;
+      background: #fff2cc;
+      color: #493730;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+    }
+    .gesture-btn.primary { background: #ffd166; }
+    .gesture-btn.sky { background: #d4ecff; color: #194d75; }
+    .gesture-btn.danger { background: #ffd6d1; color: #a82218; }
+    .gesture-btn:disabled { opacity: 0.45; cursor: default; }
+
+    /* Help Request Cards */
+    .help-cards-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+      gap: 6px;
+      overflow-y: auto;
+      align-content: start;
+      padding: 2px 0;
+    }
+
+    .help-card {
+      background: #fff;
+      border: 2px solid #5b4338;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+    }
+    .help-card.resolved {
+      opacity: 0.65;
+      background: #f4f1ea;
+    }
+    .help-card.darkened {
+      background: #3b2d36;
+      color: #ffd8d8;
+      border-color: #d9483b;
+    }
+
+    .help-card-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .help-card-top img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid #5b4338;
+      object-fit: cover;
+      background: #f5ebd6;
+      flex-shrink: 0;
+    }
+    .help-card-name {
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .help-card-q {
+      font-size: 12px;
+      font-weight: 800;
+      color: #b84a18;
+      background: #fff3d6;
+      border-radius: 7px;
+      padding: 3px 6px;
+    }
+    .help-card.darkened .help-card-q {
+      background: #592626;
+      color: #ffd2d2;
+    }
+
+    .help-card-ans {
+      font-size: 11px;
+      font-weight: 800;
+      color: #3f6a4b;
+    }
+    .help-card-ans.missing { color: #c43628; }
+
+    .help-card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: auto;
+    }
+    .help-act-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .help-act-btn {
+      min-height: 30px;
+      padding: 4px 5px;
+      border-radius: 8px;
+      border: 1.5px solid #5b4338;
+      background: #fff6dc;
+      color: #493730;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .help-act-btn.refuse {
+      background: #ffe0db;
+      color: #9e2118;
+    }
+    .help-act-btn:disabled { opacity: 0.45; cursor: default; }
+
+    /* Tap Code Panel */
+    .tap-pad-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #f7efe0;
+      border: 2px solid #5b4338;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .tap-legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #493730;
+    }
+    .tap-legend span {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1.5px solid #c9b59c;
+    }
+    .tap-big-btn {
+      width: 150px;
+      height: 82px;
+      border-radius: 18px;
+      border: 3px solid #5b4338;
+      background: #ffd166;
+      color: #3b2614;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #5b4338;
+      touch-action: none;
+      user-select: none;
+    }
+    .tap-big-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #5b4338;
+    }
+    .tap-status {
+      font-size: 15px;
+      font-weight: 900;
+      color: #3b2a22;
+    }
+
+    @font-face {
+      font-family: 'CipherSymbols';
+      src: url('assets/fonts/cipher_symbols.ttf') format('truetype');
+      font-display: block;
+    }
+    .q-title.q7-symbols, .q-opt-btn.q7-symbols span:last-child, .q-cheat-hint, .epi-text, .q-tab {
+      font-family: 'CipherSymbols', 'Noto Sans TC', sans-serif;
+    }
+    #epiClownFig.hidden { display: none; }
+    /* v2: classmate strip (grudge flames) */
+    .mate-strip {
+      position: relative; z-index: 4; flex-shrink: 0;
+      display: flex; align-items: center; gap: 4px;
+      padding: 3px 6px; border-radius: 12px;
+      background: rgba(255, 250, 240, 0.9); border: 2px solid #5b4338;
+    }
+    .mate-strip-label { font-size: 10px; font-weight: 900; color: #6b5245; flex-shrink: 0; }
+    .mate-chip {
+      position: relative; flex: 1; min-width: 0; min-height: 34px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      border-radius: 9px; border: 1.5px solid #c9b59c; background: #fff;
+      font-size: 10px; font-weight: 900; color: #493730; padding: 2px; cursor: default;
+    }
+    .mate-chip img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+    .mate-chip .mate-name { white-space: nowrap; line-height: 1.1; }
+    .mate-chip.grudge { border-color: #d9483b; background: #ffe3d6; cursor: pointer; animation: grudgeGlow 0.7s infinite alternate; }
+    .mate-chip .flame { position: absolute; top: -9px; right: -3px; font-size: 14px; line-height: 1; }
+    .mate-chip .asking { position: absolute; top: -8px; left: -2px; font-size: 12px; }
+    @keyframes grudgeGlow { from { box-shadow: 0 0 0 0 rgba(217,72,59,0.5);} to { box-shadow: 0 0 0 4px rgba(217,72,59,0);} }
+    .mate-chip.shake { animation: deskShake 0.25s 3; }
+    @keyframes deskShake { 0%,100% { transform: translateX(0);} 25% { transform: translateX(-3px);} 75% { transform: translateX(3px);} }
+
+    /* v2: bottom sheets — top proctor strip always stays visible */
+    .overlay-sheet.bottom-sheet {
+      top: auto;
+      bottom: 6px;
+      max-height: calc(100% - var(--top-safe, 150px));
+      border-radius: 18px 18px 14px 14px;
+      animation: sheetSlideUp 0.24s ease-out;
+      box-shadow: 0 -6px 22px rgba(50, 32, 20, 0.28);
+    }
+    @keyframes sheetSlideUp { from { transform: translateY(40px); opacity: 0.2; } to { transform: translateY(0); opacity: 1; } }
+    .overlay-sheet.bottom-sheet .help-cards-grid {
+      display: flex; flex-direction: row; gap: 6px;
+      overflow-x: auto; overflow-y: hidden; align-items: stretch;
+      scroll-snap-type: x proximity;
+    }
+    .overlay-sheet.bottom-sheet .help-card { flex: 1 0 124px; min-width: 124px; scroll-snap-align: start; padding: 6px; }
+    .overlay-sheet.bottom-sheet .help-card.solo { flex-basis: 100%; }
+    .help-countdown { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 900; color: #a8421a; }
+    .help-countdown .bar { flex: 1; height: 6px; border-radius: 999px; background: #f0e2cc; overflow: hidden; border: 1px solid #c9b59c; }
+    .help-countdown .bar i { display: block; height: 100%; background: #f08a24; }
+    .help-card.darkened .help-countdown { color: #ffd2d2; }
+    .help-card.grudge-card { border-color: #d9483b; box-shadow: inset 0 0 0 2px #ffb199; }
+
+    .q7-ask-row { display: flex; justify-content: center; }
+    .q7-ask-row.hidden { display: none; }
+    .q7-ask-btn {
+      min-height: 36px; padding: 5px 16px; border-radius: 10px; border: 2px solid #5b4338;
+      background: #def0e2; color: #1f5a33; font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+    .q-title.q7-symbols, .q-opt-btn.q7-symbols span:last-child { letter-spacing: 1px; }
+    .btn-submit-exam:disabled { opacity: 0.5; cursor: not-allowed; background: #eee3cf; }
+
+    .xueba-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .xueba-method-btn {
+      min-height: 64px; padding: 6px 8px; border-radius: 12px; border: 2px solid #5b4338; background: #fff;
+      color: #3b2a22; font-size: 12px; font-weight: 900; cursor: pointer; text-align: left; line-height: 1.3;
+    }
+    .xueba-method-btn small { display: block; font-weight: 700; color: #70574a; font-size: 10px; margin-top: 2px; }
+    .xueba-stage {
+      flex: 1; min-height: 90px; border-radius: 12px; border: 2px solid #5b4338; background: #f7efe0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      text-align: center; padding: 8px; font-weight: 900; color: #3b2a22;
+    }
+    .xueba-stage img { width: 64px; height: 64px; object-fit: contain; }
+    .xueba-stage .big { font-size: 40px; line-height: 1; }
+    .xueba-stage .look-btn {
+      min-height: 46px; padding: 6px 22px; border-radius: 12px; border: 3px solid #5b4338; background: #ffd166;
+      font-size: 16px; font-weight: 900; cursor: pointer; touch-action: none;
+    }
+    .xueba-msg { font-size: 13px; }
+
+    /* v2: epilogue */
+    .epilogue {
+      position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px; padding: 16px;
+      background: linear-gradient(180deg, #ffe9c4 0%, #fff6e3 60%, #f7e3c0 100%);
+    }
+    .epilogue.hidden { display: none; }
+    .epi-bell { font-size: 14px; font-weight: 900; color: #b85b00; letter-spacing: 2px; }
+    .epi-cast { display: flex; align-items: flex-end; justify-content: center; gap: 18px; }
+    .epi-cast figure { margin: 0; text-align: center; font-size: 11px; font-weight: 900; color: #493730; }
+    .epi-cast img { width: 96px; height: 110px; object-fit: contain; display: block; }
+    .epi-cast .clown-laugh { width: 64px; height: 76px; }
+    .epi-dialog {
+      width: 100%; max-width: 400px; min-height: 120px; background: #fffdf7; border: 3px solid #5b4338;
+      border-radius: 16px; padding: 10px 12px; box-shadow: 0 4px 0 rgba(91,67,56,0.2);
+    }
+    .epi-speaker { font-size: 12px; font-weight: 900; color: #b85b00; margin-bottom: 4px; }
+    .epi-text { font-size: 15px; font-weight: 800; color: #3b2a22; line-height: 1.55; white-space: pre-wrap; word-break: break-all; }
+    .epi-next { min-width: 160px; }
+    .result-breakdown { grid-template-columns: repeat(7, 1fr); }
+
+    /* Setup Modal */
+    .setup-list {
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #493730;
+      background: #fff8eb;
+      border: 2px solid #e0cba8;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 8px 0 14px;
+    }
+    .setup-list li { margin-bottom: 4px; }
+
+    /* Result Breakdown */
+    .result-breakdown {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      margin: 8px 0;
+    }
+    .rb-cell {
+      padding: 4px 2px;
+      border-radius: 8px;
+      border: 1.5px solid #5b4338;
+      font-size: 11px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .rb-cell.ok { background: #daf5e0; color: #1d6b38; }
+    .rb-cell.ng { background: #ffd8d4; color: #a82018; }
+
+    .result-neg-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 4px 0 8px;
+    }
+    .heart-chip.neg {
+      background: #ffe3e0;
+      border-color: #c9352b;
+      color: #a82018;
+    }
+
+    /* Mobile 360x740 compact layout — strict zero scroll */
+    @media (max-width: 520px) {
+      .hud-bar { padding: 4px 6px; gap: 4px; }
+      .hud-pill { padding: 3px 7px; font-size: 11px; }
+      .classroom-stage { padding: 4px 6px 6px; gap: 4px; }
+      .proctor-strip { padding: 4px 6px; gap: 6px; border-radius: 11px; }
+      .proctor-avatar-wrap { width: 42px; height: 42px; }
+      .proctor-avatar-wrap img { width: 40px; height: 40px; }
+      .teacher-eye-badge { font-size: 10px; padding: 1px 7px; }
+      .proctor-speech { font-size: 10px; padding: 2px 6px; }
+      #minimapCanvas { width: 104px; height: 64px; }
+      .minimap-caption { font-size: 9px; }
+      .exam-card { padding: 7px 8px; border-radius: 12px; }
+      .q-tab { min-width: 28px; height: 26px; font-size: 11px; padding: 0 4px; }
+      .btn-submit-exam { padding: 4px 8px; font-size: 11px; }
+      .q-title { font-size: 14px; }
+      .q-options { grid-template-columns: 1fr; gap: 5px; }
+      .q-opt-btn { min-height: 36px; padding: 6px 9px; font-size: 13px; }
+      .cheat-dock { padding: 5px 6px; border-radius: 12px; }
+      .cheat-btn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+      .cheat-tool-btn { min-height: 38px; font-size: 11px; flex-direction: row; gap: 4px; }
+      .cheat-tool-btn .ico { font-size: 14px; }
+      .overlay-sheet { left: 6px; right: 6px; bottom: 6px; top: 82px; padding: 8px; gap: 5px; }
+      .sheet-title { font-size: 13px; }
+      .sheet-sub { font-size: 11px; }
+      .help-cards-grid { grid-template-columns: 1fr; gap: 5px; overflow-y: auto; }
+      .help-card { padding: 6px; gap: 4px; }
+      .help-card-top img { width: 32px; height: 32px; }
+      .tap-big-btn { width: 130px; height: 66px; font-size: 16px; }
+    }
+    @media (max-width: 520px) {
+      .mate-chip { min-height: 30px; font-size: 9px; }
+      .mate-chip img { width: 18px; height: 18px; }
+      .mate-strip-label { display: none; }
+      .overlay-sheet.bottom-sheet .help-card { flex-basis: 150px; }
+      .epi-cast img { width: 78px; height: 92px; }
+      .epi-text { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell game-shell">
+    <!-- Top HUD -->
+    <div class="hud-bar">
+      <button class="hud-icon-btn" id="btnBackHome" title="回首頁">🏠</button>
+      <div class="hud-pill">⏱ <span id="hudTimer">210s</span></div>
+      <div class="hud-pill" id="hudAnsPill">📝 0/7</div>
+      <div class="hud-meters">
+        <div class="meter-box">
+          <div class="meter-label"><span>聲音</span></div>
+          <div class="meter-track"><div class="meter-fill noise" id="meterNoise"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label"><span>警戒</span></div>
+          <div class="meter-track"><div class="meter-fill suspicion" id="meterSusp"></div></div>
+        </div>
+      </div>
+      <button class="hud-icon-btn" id="btnSound" title="音效">🔊</button>
+    </div>
+
+    <!-- Main Classroom Stage -->
+    <main class="classroom-stage" id="classroomStage">
+      <img class="classroom-bg" src="assets/classroom/classroom_bg.webp" alt="教室背景">
+      <div class="danger-vignette" id="dangerVignette"></div>
+      <div class="event-banner" id="eventBanner">📝 隨堂測驗開始！</div>
+
+      <!-- Proctor + Corner Minimap -->
+      <section class="proctor-strip" aria-label="監考老師與巡邏小地圖">
+        <div class="proctor-left">
+          <div class="proctor-avatar-wrap">
+            <img id="teacherSprite" src="assets/characters/teacher_back.webp" alt="監考老師">
+          </div>
+          <div class="proctor-info">
+            <div class="teacher-eye-badge safe" id="teacherEyeBadge"><span>😌</span><span>巡視他處・安全</span></div>
+            <div class="proctor-speech" id="teacherSpeech">「這題段考一定考喔…好好寫考卷，不准交頭接耳！」</div>
+          </div>
+        </div>
+        <div class="minimap-wrap">
+          <canvas id="minimapCanvas" width="264" height="164" aria-label="監考老師位置與視線小地圖"></canvas>
+          <div class="minimap-caption">
+            <span>🗺️ 監考視線</span>
+            <span id="windBadge">🌀 微風→</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inline Warnings (Unclosed Eraser / Minimized Help Request) -->
+      <div class="inline-alerts" id="inlineAlerts"></div>
+
+      <!-- v2: classmates strip (grudge flames, tap to make amends) -->
+      <div class="mate-strip" id="mateStrip" aria-label="同學狀態"></div>
+
+      <!-- Exam Paper -->
+      <section class="exam-card" id="examCard" aria-label="隨堂測驗考卷">
+        <div class="exam-header">
+          <div class="q-tabs" id="qTabs"></div>
+          <button type="button" class="btn-submit-exam" id="btnSubmitExam">📮 交卷</button>
+        </div>
+        <div class="exam-body">
+          <div class="q-meta-row">
+            <div class="q-title" id="qTitle">第 1 題</div>
+            <div class="q-cheat-hint hidden" id="qCheatHint"></div>
+          </div>
+          <div class="q-options" id="qOptions"></div>
+          <div class="q7-ask-row hidden" id="q7AskRow"><button type="button" class="q7-ask-btn" id="btnAskXueba">🤓 問學霸（只有第 7 題可以問）</button></div>
+          <div class="exam-nav-row">
+            <button type="button" class="exam-nav-btn" id="btnPrevQ">◀ 上一題</button>
+            <span style="font-size:11px;font-weight:800;color:#7e6558;" id="qStatusHint">可憑實力作答，或點下方偷看小抄</span>
+            <button type="button" class="exam-nav-btn" id="btnNextQ">下一題 ▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Self-Cheat Dock -->
+      <section class="cheat-dock" id="cheatDock" aria-label="五種自己作弊方式">
+        <div class="cheat-dock-header">
+          <span>🕵️ 本題偷看小抄（隨時可不看，空白鍵快速收好）</span>
+          <span id="cheatExposedBadge" style="color:#2b7a46;">桌面乾淨</span>
+        </div>
+        <div class="cheat-btn-grid">
+          <button type="button" class="cheat-tool-btn" data-cheat="drawer" id="btnCheatDrawer"><span class="ico">📖</span><span>抽屜課本</span></button>
+          <button type="button" class="cheat-tool-btn" data-cheat="sleeve" id="btnCheatSleeve"><span class="ico">👕</span><span>袖口小抄</span></button>
+          <button type="button" class="cheat-tool-btn" data-cheat="pencilcase" id="btnCheatPencil"><span class="ico">✏️</span><span>鉛筆盒</span></button>
+          <button type="button" class="cheat-tool-btn" data-cheat="bottle" id="btnCheatBottle"><span class="ico">🧴</span><span>水瓶標籤</span></button>
+          <button type="button" class="cheat-tool-btn" data-cheat="eraser" id="btnCheatEraser"><span class="ico">🧽</span><span>橡皮擦</span></button>
+          <button type="button" class="cheat-tool-btn stow-btn" id="btnStowAll"><span class="ico">🙈</span><span>收好</span></button>
+        </div>
+      </section>
+
+      <!-- Dropped Eraser Pickup -->
+      <button type="button" class="dropped-item-btn" id="btnPickupEraser">
+        <span>🧽</span><span>橡皮擦滾到走道了！點我撿回</span>
+      </button>
+
+      <!-- Self-Cheat Interactive Gesture Sheet -->
+      <section class="overlay-sheet hidden" id="cheatSheet" aria-label="小抄操作面板">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title" id="cheatSheetTitle">📖 抽屜課本</div>
+            <div class="sheet-sub" id="cheatSheetSub">向下拉開抽屜並翻到指定頁數</div>
+          </div>
+          <button type="button" class="sheet-close-btn" id="btnCloseCheatSheet">收起</button>
+        </div>
+        <div class="gesture-canvas-wrap">
+          <canvas id="cheatCanvas"></canvas>
+        </div>
+        <div class="gesture-controls" id="cheatControls"></div>
+      </section>
+
+      <!-- Classmate Help Request Sheet -->
+      <section class="overlay-sheet bottom-sheet hidden" id="helpSheet" aria-label="同學求救面板">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title" id="helpSheetTitle">🆘 同學偷偷向你求救！</div>
+            <div class="sheet-sub" id="helpSheetSub">8 秒內沒幫也沒拒絕＝視而不見，對方會記仇！拒絕有機率被誣告出局</div>
+          </div>
+          <button type="button" class="sheet-close-btn" id="btnMinimizeHelp">先看考卷</button>
+        </div>
+        <div class="help-cards-grid" id="helpCardsGrid"></div>
+      </section>
+
+      <!-- Help Tool: Slingshot Paper Plane -->
+      <section class="overlay-sheet hidden" id="planeHelpSheet" aria-label="小抄紙飛機發射">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title" id="planeHelpTitle">✈️ 小抄紙飛機</div>
+            <div class="sheet-sub" id="planeHelpSub">按住紙飛機往後拉再放開！小心吊扇把飛機吹進監考老師手裡</div>
+          </div>
+          <button type="button" class="sheet-close-btn" id="btnCancelPlaneHelp">返回</button>
+        </div>
+        <div class="gesture-canvas-wrap">
+          <canvas id="helpPlaneCanvas"></canvas>
+        </div>
+        <div class="gesture-controls">
+          <span id="planeHelpHint" style="font-size:12px;font-weight:900;color:#493730;">往後拉彈弓瞄準同學桌子</span>
+        </div>
+      </section>
+
+      <!-- Help Tool: Mechanical Pencil Tap Code -->
+      <section class="overlay-sheet hidden" id="tapHelpSheet" aria-label="自動鉛筆敲暗號">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title" id="tapHelpTitle">✏️ 自動鉛筆敲暗號</div>
+            <div class="sheet-sub" id="tapHelpSub">輕輕按節奏敲出你的考卷答案，敲太急太大聲會被聽到！</div>
+          </div>
+          <button type="button" class="sheet-close-btn" id="btnCancelTapHelp">返回</button>
+        </div>
+        <div class="tap-pad-wrap">
+          <div class="tap-legend">
+            <span>1 下 = A</span>
+            <span>2 下 = B</span>
+            <span>3 下 = C</span>
+            <span>4 下 = D</span>
+          </div>
+          <div id="tapTargetInfo" style="font-size:13px;font-weight:900;color:#7a4b12;text-align:center;"></div>
+          <button type="button" class="tap-big-btn" id="btnTapCode">✏️ 敲一下</button>
+          <div class="tap-status" id="tapStatusText">已敲：0 下（—）</div>
+        </div>
+        <div class="gesture-controls">
+          <button type="button" class="gesture-btn" id="btnResetTap">↺ 重敲</button>
+          <button type="button" class="gesture-btn primary" id="btnSendTapCode">📤 送出暗號</button>
+        </div>
+      </section>
+      <!-- v2: Ask 學霸 (Q7 only) -->
+      <section class="overlay-sheet bottom-sheet hidden" id="xuebaSheet" aria-label="問學霸第 7 題">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title" id="xuebaTitle">🤓 偷偷問學霸：第 7 題</div>
+            <div class="sheet-sub" id="xuebaSub">選一種請教學霸的方式，每種都有風險</div>
+          </div>
+          <button type="button" class="sheet-close-btn" id="btnCloseXueba">返回</button>
+        </div>
+        <div id="xuebaBody"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Setup Modal -->
+  <div class="modal-backdrop" id="setupModal">
+    <div class="modal-card">
+      <div style="display:inline-block;padding:3px 12px;border-radius:999px;border:2px solid #5b4338;background:#fff1be;font-size:12px;font-weight:900;color:#b85b00;">第六節・隨堂測驗</div>
+      <h2 class="modal-title" style="margin-top:6px;">📝 考試作弊大作戰</h2>
+      <ul class="setup-list">
+        <li><b>7 題選擇題（限時 210 秒）</b>：可憑實力作答，或每題自選 5 種小抄偷看正解。第 7 題是看不懂的符號，只能靠小抄或問學霸；<b>第 7 題沒寫不能交卷</b>。</li>
+        <li><b>監考視線小地圖</b>：右上角即時顯示老師巡邏位置與視線扇形，被看到露餡直接罰站！</li>
+        <li><b>同學求救</b>：考試中同學會偷偷問你<b>你已經寫好的題目</b>（有時 2～3 人同時）。每張求救卡有 <b>8 秒倒數</b>，視而不見對方會記仇🔥，交卷時會舉報你！之後幫他一次就能消氣。用<b>小抄紙飛機</b>或<b>自動鉛筆敲暗號</b>傳你考卷上的答案！給對加好感、給錯扣好感，<b>拒絕則有機率被誣告直接失敗</b>。</li>
+        <li><b>風紀股長</b>：她的求救有時是試探喔，幫了可能被舉報，也可能讓她心動！</li>
+      </ul>
+      <button type="button" class="btn btn-primary" id="btnStartExam" style="width:100%;">📝 拿起考卷開始考試！</button>
+    </div>
+  </div>
+
+  <!-- v2: Epilogue (下課) -->
+  <div class="epilogue hidden" id="epilogue" aria-label="下課後的學霸">
+    <div class="epi-bell" id="epiBell">🔔 叮咚叮咚～下課了</div>
+    <div class="epi-cast">
+      <figure><img id="epiPlayer" src="assets/characters/player_m.webp" alt="你"><figcaption>你</figcaption></figure>
+      <figure><img src="assets/characters/xueba.webp" alt="學霸"><figcaption>學霸</figcaption></figure>
+      <figure id="epiClownFig" class="hidden"><img class="clown-laugh" src="assets/characters/clown.webp" alt="搞笑王"><figcaption>🤣 搞笑王</figcaption></figure>
+    </div>
+    <div class="epi-dialog">
+      <div class="epi-speaker" id="epiSpeaker">你</div>
+      <div class="epi-text" id="epiText"></div>
+    </div>
+    <button type="button" class="btn btn-primary epi-next" id="btnEpiNext">繼續 ▶</button>
+  </div>
+
+  <!-- Shared Result / Punish Modal -->
+  <div class="modal-backdrop hidden" id="resultModal">
+    <div class="modal-card" id="resultCard"></div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="classroom.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const { CAST, Save, SFX, BGM, showToast } = window.Sneaky;
+
+    // ===== Exact 6 Questions (user-approved, keep option order as written) =====
+    const QUESTIONS = [
+      {
+        id: 1,
+        text: '哪一個字，全台灣的人都會念錯？',
+        options: [
+          { key: 'A', label: '錯' },
+          { key: 'B', label: '龜' },
+          { key: 'C', label: '嗯' }
+        ],
+        answer: 'A',
+        bookPage: 18
+      },
+      {
+        id: 2,
+        text: '珍珠奶茶的珍珠主要是什麼做的？',
+        options: [
+          { key: 'A', label: '木薯粉' },
+          { key: 'B', label: '真的珍珠' },
+          { key: 'C', label: '魚卵' }
+        ],
+        answer: 'A',
+        bookPage: 27
+      },
+      {
+        id: 3,
+        text: '班導最常說的口頭禪是？',
+        options: [
+          { key: 'A', label: '這題段考一定考喔' },
+          { key: 'B', label: '我再講最後一次' },
+          { key: 'C', label: '下課鐘響不代表下課' }
+        ],
+        answer: 'A',
+        bookPage: 42
+      },
+      {
+        id: 4,
+        text: '午睡醒來，臉上最可能出現什麼？',
+        options: [
+          { key: 'A', label: '課本的字印' },
+          { key: 'B', label: '袖子的紋路' },
+          { key: 'C', label: '口水地圖' },
+          { key: 'D', label: '以上皆是' }
+        ],
+        answer: 'D',
+        bookPage: 55
+      },
+      {
+        id: 5,
+        text: '根據學霸的研究，紙飛機要怎麼摺才飛得最遠？',
+        options: [
+          { key: 'A', label: '左翼歪一點' },
+          { key: 'B', label: '三摺都要工整' },
+          { key: 'C', label: '對它許願' }
+        ],
+        answer: 'B',
+        bookPage: 63
+      },
+      {
+        id: 6,
+        text: '熱脹冷縮最有名的例子是？',
+        options: [
+          { key: 'A', label: '鐵軌接縫' },
+          { key: 'B', label: '暑假很長，寒假很短' },
+          { key: 'C', label: '氣球曬太陽' }
+        ],
+        answer: 'B',
+        bookPage: 88
+      },
+      {
+        id: 7,
+        text: '⍟⌇⟟⎎ ⏃⊑⟒ ⍀⟒⏃⎅？',
+        options: [
+          { key: 'A', label: '⊑⟒' },
+          { key: 'B', label: '⏁⟟⋏' },
+          { key: 'C', label: '☌⍜⎅' }
+        ],
+        answer: 'A',
+        bookPage: 99,
+        cipher: true
+      }
+    ];
+    const Q7_IDX = 6;
+
+    const EVIDENCE_G6 = {
+      id: 'ev_cheat_wind',
+      title: '被風吹到隔壁班的小抄',
+      desc: '第六節考試的小抄被電風扇吹飛，飄進隔壁班後被老師撿去交給校長了。'
+    };
+
+    // Room normalized coordinates (0..1, 0..1)
+    const SEATS = {
+      xueba:     { x: 0.22, y: 0.34, label: '學霸' },
+      fengji:    { x: 0.50, y: 0.34, label: '風紀' },
+      nushen:    { x: 0.78, y: 0.34, label: '女神' },
+      clown:     { x: 0.22, y: 0.60, label: '搞笑王' },
+      player:    { x: 0.50, y: 0.60, label: '你' },
+      nanshen:   { x: 0.78, y: 0.60, label: '男神' },
+      badminton: { x: 0.50, y: 0.84, label: '羽球' }
+    };
+
+    // Base false-accusation probabilities on refusal (higher affinity reduces this)
+    const REFUSE_ACCUSE_BASE = {
+      fengji: 0.55,
+      nushen: 0.35,
+      xueba: 0.28,
+      badminton: 0.25,
+      nanshen: 0.20,
+      clown: 0.10
+    };
+
+    const PATROL_WAYPOINTS = [
+      { x: 0.20, y: 0.16 },
+      { x: 0.80, y: 0.16 },
+      { x: 0.90, y: 0.48 },
+      { x: 0.90, y: 0.86 },
+      { x: 0.50, y: 0.93 },
+      { x: 0.10, y: 0.86 },
+      { x: 0.10, y: 0.48 }
+    ];
+
+    const PROCTOR_LINES = {
+      safe: [
+        '「這題段考一定考喔…好好寫考卷！」',
+        '「字寫工整一點，不要交白卷喔。」',
+        '「時間還夠，慢慢檢查不要粗心。」'
+      ],
+      warn: [
+        '「嗯？剛剛那邊好像有動靜…」',
+        '「我走過去看看大家寫得怎麼樣～」',
+        '「怎麼有人一直在看桌子下面？」'
+      ],
+      danger: [
+        '「喂！手放在桌面上喔！」',
+        '「我正看著你這邊呢！」',
+        '「不要東張西望！」'
+      ]
+    };
+
+    // ClassroomEngine used for consistent modals/save/buttons (we drive our own 2D proctor patrol)
+    const engine = new ClassroomEngine({
+      gameId: 'game06',
+      duration: 210
+    });
+
+    // ===== Game State =====
+    const S = {
+      started: false,
+      paused: false,
+      ended: false,
+      timeLeft: 210,
+      elapsed: 0,
+      noise: 0,
+      suspicion: 0,
+
+      currentQ: 0,
+      answers: [null, null, null, null, null, null, null],
+      revealed: [false, false, false, false, false, false, false],
+      cheatedAny: false,
+
+      // Proctor 2D Patrol
+      proctor: {
+        x: 0.22,
+        y: 0.16,
+        angle: 0.2, // radians (0 = right, PI/2 = down)
+        wpIdx: 1,
+        pauseTimer: 0,
+        sweepDir: 1,
+        inVisionCone: false,
+        nearVision: false,
+        distToPlayer: 0.5,
+        visionGrace: 0,
+        lineTimer: 0
+      },
+
+      // Ceiling fan wind (for paper plane)
+      wind: { vx: 0.08, vy: 0.02, angle: 0, timer: 4 },
+
+      // Active self-cheat state
+      activeCheat: null, // 'drawer' | 'sleeve' | 'pencilcase' | 'bottle' | 'eraser' | null
+      drawer: { openPct: 0, page: 15, targetPage: 18, flipTimes: [], totalFlips: 0, dragging: false, lastY: 0 },
+      sleeve: { upPct: 0, holding: false },
+      pencilcase: { openPct: 0, dragging: false, lastY: 0, lastT: 0, snapped: false },
+      bottle: {
+        angle: 0, // degrees 0..360
+        targetAngle: 180,
+        dragging: false,
+        lastX: 0,
+        drinking: false,
+        drinkTimer: 0,
+        drinksUsed: 0,
+        maxDrinks: 3,
+        fullCooldown: 0
+      },
+      eraser: {
+        sleevePush: 0, // 0 = covered, 1 = fully pushed aside
+        dragging: false,
+        lastX: 0,
+        lastT: 0,
+        rolledAway: false,
+        exposedTimer: 0
+      },
+
+      // Classmate Help Requests
+      helpWavesTriggered: 0,
+      pendingRequests: [], // [{ uid, mateId, qIdx, status: 'pending'|'helped'|'refused', isFengjiTest: bool, note: string }]
+      helpMinimized: false,
+      activeHelpUid: null,
+      helpStats: { helped: 0, helpedCorrect: 0, helpedWrong: 0, refused: 0 },
+      affinityDeltas: { nanshen: 0, nushen: 0, badminton: 0, xueba: 0, clown: 0, fengji: 0 },
+
+      // Paper plane help physics
+      planeHelp: {
+        pulling: false,
+        pullX: 0,
+        pullY: 0,
+        flying: false,
+        x: 0.5,
+        y: 0.6,
+        vx: 0,
+        vy: 0,
+        flightTime: 0,
+        gustForced: false
+      },
+
+      // Tap code help
+      tapHelp: {
+        count: 0,
+        lastTapTs: 0,
+        loudCount: 0
+      },
+
+      // Test overrides (null in normal play)
+      _forceAccuse: null,       // null | true | false
+      _forceFengjiTest: null,   // null | true | false
+      _forceFanIntercept: false,
+
+      lastResult: null,
+
+      // v2: grudges from ignored requests
+      grudges: {},            // mateId -> true
+      grudgeFxTimer: 4,
+      grudgeEvents: [],       // log of interference events (for tests)
+      deskShakeT: 0,
+
+      // v2: 學霸 Q7 help
+      xueba: { busy: false, method: null, timer: 0, fingersShown: false, looked: false, eraserDropped: false },
+      q7FakeHint: null,       // wrong answer shown as if correct (敲暗號失誤)
+
+      // v2: epilogue
+      epilogueDone: false,
+      pendingFinish: null
+    };
+
+    // ===== DOM Refs =====
+    const elTimer = document.getElementById('hudTimer');
+    const elAnsPill = document.getElementById('hudAnsPill');
+    const elNoise = document.getElementById('meterNoise');
+    const elSusp = document.getElementById('meterSusp');
+    const elTeacherImg = document.getElementById('teacherSprite');
+    const elEyeBadge = document.getElementById('teacherEyeBadge');
+    const elSpeech = document.getElementById('teacherSpeech');
+    const elVignette = document.getElementById('dangerVignette');
+    const elEventBanner = document.getElementById('eventBanner');
+    const elWindBadge = document.getElementById('windBadge');
+    const elInlineAlerts = document.getElementById('inlineAlerts');
+    const elExposedBadge = document.getElementById('cheatExposedBadge');
+
+    const elQTabs = document.getElementById('qTabs');
+    const elQTitle = document.getElementById('qTitle');
+    const elQCheatHint = document.getElementById('qCheatHint');
+    const elQOptions = document.getElementById('qOptions');
+    const elBtnPrevQ = document.getElementById('btnPrevQ');
+    const elBtnNextQ = document.getElementById('btnNextQ');
+    const elBtnSubmit = document.getElementById('btnSubmitExam');
+    const elBtnPickupEraser = document.getElementById('btnPickupEraser');
+
+    const elCheatSheet = document.getElementById('cheatSheet');
+    const elCheatTitle = document.getElementById('cheatSheetTitle');
+    const elCheatSub = document.getElementById('cheatSheetSub');
+    const elCheatControls = document.getElementById('cheatControls');
+    const cheatCanvas = document.getElementById('cheatCanvas');
+    const cheatCtx = cheatCanvas.getContext('2d');
+
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const miniCtx = minimapCanvas.getContext('2d');
+
+    const elHelpSheet = document.getElementById('helpSheet');
+    const elHelpCardsGrid = document.getElementById('helpCardsGrid');
+
+    const elPlaneHelpSheet = document.getElementById('planeHelpSheet');
+    const elPlaneHelpTitle = document.getElementById('planeHelpTitle');
+    const elPlaneHelpHint = document.getElementById('planeHelpHint');
+    const helpPlaneCanvas = document.getElementById('helpPlaneCanvas');
+    const planeCtx = helpPlaneCanvas.getContext('2d');
+
+    const elTapHelpSheet = document.getElementById('tapHelpSheet');
+    const elTapTargetInfo = document.getElementById('tapTargetInfo');
+    const elTapStatusText = document.getElementById('tapStatusText');
+
+    // ===== Helpers =====
+    let bannerTimer = null;
+    function flashBanner(msg) {
+      elEventBanner.textContent = msg;
+      elEventBanner.classList.add('show');
+      if (bannerTimer) clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => elEventBanner.classList.remove('show'), 2400);
+    }
+
+    function addNoise(amount) {
+      S.noise = Math.min(100, S.noise + amount);
+      if (S.noise >= 65) {
+        // Loud noise draws proctor's attention immediately
+        const dx = SEATS.player.x - S.proctor.x;
+        const dy = SEATS.player.y - S.proctor.y;
+        S.proctor.angle = Math.atan2(dy, dx);
+        S.proctor.pauseTimer = 1.5;
+      }
+    }
+
+    function addSuspicion(amount) {
+      S.suspicion = Math.min(100, S.suspicion + amount);
+      if (S.suspicion >= 100 && !S.ended) {
+        catchPlayer('監考老師聽見怪聲又盯上你，當場抓包作弊！');
+      }
+    }
+
+    function isAnyCheatExposed() {
+      if (S.eraser.rolledAway) return { exposed: true, reason: '橡皮擦滾到走道上被監考老師撿個正著！' };
+      if (S.eraser.sleevePush >= 0.25) return { exposed: true, reason: '監考老師看到你桌上的橡皮擦紙套沒推回去，上面的小抄一覽無遺！' };
+      if (S.activeCheat === 'drawer' && S.drawer.openPct >= 0.22) return { exposed: true, reason: '抽屜裡的課本還沒推進去，被監考老師抓個正著！' };
+      if (S.activeCheat === 'sleeve' && S.sleeve.upPct >= 0.22) return { exposed: true, reason: '袖口還捲著偷看小抄，被監考老師當場逮住！' };
+      if (S.activeCheat === 'pencilcase' && S.pencilcase.openPct >= 0.22) return { exposed: true, reason: '鉛筆盒蓋還掀著看裡面小抄，被監考老師一眼識破！' };
+      if (S.activeCheat === 'bottle' && !S.bottle.drinking) return { exposed: true, reason: '沒在喝水卻一直轉水瓶偷看標籤，被監考老師抓包了！' };
+      if (!elPlaneHelpSheet.classList.contains('hidden')) return { exposed: true, reason: '在監考老師視線內射小抄紙飛機，當場被逮！' };
+      if (!elTapHelpSheet.classList.contains('hidden') && S.tapHelp.count > 0) return { exposed: true, reason: '在監考老師眼前狂敲自動鉛筆打暗號，被當場抓包！' };
+      return { exposed: false, reason: '' };
+    }
+
+    function catchPlayer(reason, isJoint) {
+      if (S.ended) return;
+      S.ended = true;
+      S.lastResult = { status: 'caught', reason };
+      engine.triggerCaught(reason, !!isJoint);
+    }
+
+    function revealCurrentQuestion(methodName) {
+      const q = QUESTIONS[S.currentQ];
+      S.cheatedAny = true;
+      if (!S.revealed[S.currentQ]) {
+        S.revealed[S.currentQ] = true;
+        SFX.share();
+        showToast(q.cipher
+          ? '🔍 透過' + methodName + '偷看到第 7 題 正解：A（⊑⟒）'
+          : '🔍 透過' + methodName + '偷看到第 ' + q.id + ' 題正解：' + q.answer);
+        renderExamPaper();
+      }
+    }
+
+    function stowAllCheats(silent) {
+      S.drawer.openPct = 0;
+      S.drawer.dragging = false;
+      S.sleeve.holding = false;
+      S.sleeve.upPct = 0;
+      S.pencilcase.openPct = 0;
+      S.pencilcase.dragging = false;
+      S.pencilcase.snapped = false;
+      S.bottle.dragging = false;
+      if (!S.eraser.rolledAway) {
+        S.eraser.sleevePush = 0;
+        S.eraser.dragging = false;
+      }
+      S.activeCheat = null;
+      elCheatSheet.classList.add('hidden');
+      if (!silent) {
+        SFX.hide();
+        showToast('🙈 迅速收好桌面小抄！');
+      }
+      updateCheatDockButtons();
+      renderInlineAlerts();
+    }
+
+    // ===== Render Exam Paper =====
+    function renderExamPaper() {
+      const q = QUESTIONS[S.currentQ];
+      const ansCount = S.answers.filter(Boolean).length;
+      elAnsPill.textContent = '📝 ' + ansCount + '/7';
+      const q7Done = !!S.answers[Q7_IDX];
+      elBtnSubmit.textContent = !q7Done ? '📮 第7題未答' : ansCount === 7 ? '📮 交卷！' : '📮 交卷 (' + ansCount + '/7)';
+      elBtnSubmit.classList.toggle('ready', ansCount === 7);
+      elBtnSubmit.disabled = !q7Done;
+      elBtnSubmit.title = q7Done ? '' : '第 7 題還沒作答，不能交卷';
+
+      elQTabs.innerHTML = QUESTIONS.map((item, idx) => {
+        const ans = S.answers[idx];
+        const cls = ['q-tab'];
+        if (idx === S.currentQ) cls.push('active');
+        if (ans) cls.push('answered');
+        return '<button type="button" class="' + cls.join(' ') + '" data-qidx="' + idx + '">' +
+          (idx + 1) + (ans ? ':' + ans : '') + (S.revealed[idx] ? '👁' : '') +
+        '</button>';
+      }).join('');
+
+      elQTabs.querySelectorAll('.q-tab').forEach((btn) => {
+        btn.onclick = () => {
+          SFX.click();
+          S.currentQ = Number(btn.dataset.qidx);
+          syncCheatTargetsToCurrentQ();
+          renderExamPaper();
+        };
+      });
+
+      elQTitle.textContent = '第 ' + q.id + ' 題：' + q.text;
+      elQTitle.classList.toggle('q7-symbols', !!q.cipher);
+      document.getElementById('q7AskRow').classList.toggle('hidden', !q.cipher);
+      if (S.revealed[S.currentQ]) {
+        const opt = q.options.find((o) => o.key === q.answer);
+        if (q.cipher) {
+          elQCheatHint.textContent = S.q7FakeHint
+            ? '🔍 學霸的暗號：正解：' + S.q7FakeHint.key + '（' + S.q7FakeHint.label + '）'
+            : '🔍 正解：A（⊑⟒）';
+        } else {
+          elQCheatHint.textContent = '🔍 小抄正解：' + q.answer + '. ' + (opt ? opt.label : '');
+        }
+        elQCheatHint.classList.remove('hidden');
+      } else {
+        elQCheatHint.classList.add('hidden');
+      }
+
+      const curAns = S.answers[S.currentQ];
+      elQOptions.innerHTML = q.options.map((opt) => {
+        const sel = curAns === opt.key ? ' selected' : '';
+        return '<button type="button" class="q-opt-btn' + sel + (q.cipher ? ' q7-symbols' : '') + '" data-opt="' + opt.key + '">' +
+          '<span class="q-opt-letter">' + opt.key + '</span>' +
+          '<span>' + opt.label + '</span>' +
+        '</button>';
+      }).join('');
+
+      elQOptions.querySelectorAll('.q-opt-btn').forEach((btn) => {
+        btn.onclick = () => {
+          if (S.ended) return;
+          SFX.click();
+          S.answers[S.currentQ] = btn.dataset.opt;
+          renderExamPaper();
+          checkHelpWaveTriggers();
+          if (!elHelpSheet.classList.contains('hidden')) renderHelpCards();
+        };
+      });
+
+      elBtnPrevQ.disabled = S.currentQ === 0;
+      elBtnNextQ.disabled = S.currentQ === QUESTIONS.length - 1;
+    }
+
+    function syncCheatTargetsToCurrentQ() {
+      const q = QUESTIONS[S.currentQ];
+      S.drawer.targetPage = q.bookPage;
+      S.drawer.page = Math.max(1, q.bookPage - 3);
+      S.drawer.totalFlips = 0;
+      S.drawer.flipTimes = [];
+      S.bottle.targetAngle = ((S.currentQ * 67 + 150) % 300) + 30;
+    }
+
+    function updateCheatDockButtons() {
+      document.querySelectorAll('.cheat-tool-btn[data-cheat]').forEach((btn) => {
+        const m = btn.dataset.cheat;
+        btn.classList.toggle('active', S.activeCheat === m);
+        btn.classList.toggle('warn-outline', m === 'eraser' && (S.eraser.sleevePush >= 0.25 || S.eraser.rolledAway));
+      });
+      const exp = isAnyCheatExposed();
+      if (exp.exposed) {
+        elExposedBadge.textContent = '⚠️ 露餡風險中！';
+        elExposedBadge.style.color = '#c9352b';
+      } else {
+        elExposedBadge.textContent = '✅ 桌面乾淨';
+        elExposedBadge.style.color = '#2b7a46';
+      }
+    }
+
+    function renderInlineAlerts() {
+      const chips = [];
+      if (S.eraser.sleevePush >= 0.25 && !S.eraser.rolledAway && S.activeCheat !== 'eraser') {
+        chips.push('<button type="button" class="alert-chip eraser-warn" id="chipEraserWarn">⚠️ 橡皮擦紙套沒推回去！點我蓋好</button>');
+      }
+      const pendingCount = S.pendingRequests.filter((r) => r.status === 'pending').length;
+      if (pendingCount > 0 && S.helpMinimized) {
+        chips.push('<button type="button" class="alert-chip help-badge" id="chipHelpBadge">🆘 同學求救中（' + pendingCount + ' 人）點我查看</button>');
+      }
+      elInlineAlerts.innerHTML = chips.join('');
+      const ew = document.getElementById('chipEraserWarn');
+      if (ew) ew.onclick = () => openCheatSheet('eraser');
+      const hb = document.getElementById('chipHelpBadge');
+      if (hb) hb.onclick = () => { S.helpMinimized = false; openHelpSheet(); };
+    }
+
+    // ===== 5 Self-Cheat Methods =====
+    function resizeCanvasToDisplay(cvs) {
+      const rect = cvs.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(100, Math.round(rect.width * dpr));
+      const h = Math.max(100, Math.round(rect.height * dpr));
+      if (cvs.width !== w || cvs.height !== h) {
+        cvs.width = w;
+        cvs.height = h;
+      }
+    }
+
+    function openCheatSheet(method) {
+      if (S.ended) return;
+      if (method === 'eraser' && S.eraser.rolledAway) {
+        showToast('🧽 橡皮擦還在走道上！先點畫面上的按鈕撿回來！');
+        return;
+      }
+      SFX.click();
+      S.activeCheat = method;
+      syncCheatTargetsToCurrentQ();
+      elCheatSheet.classList.remove('hidden');
+
+      if (method === 'drawer') {
+        elCheatTitle.textContent = '📖 抽屜課本';
+        elCheatSub.textContent = '向下拉開抽屜，再翻到第 ' + S.drawer.targetPage + ' 頁（連翻太快會有翻書聲！）';
+        elCheatControls.innerHTML =
+          '<button type="button" class="gesture-btn" id="btnDrawerPrev">◀ 翻上一頁</button>' +
+          '<button type="button" class="gesture-btn primary" id="btnDrawerNext">翻下一頁 ▶</button>' +
+          '<button type="button" class="gesture-btn sky" id="btnDrawerClose">推進抽屜</button>';
+        document.getElementById('btnDrawerPrev').onclick = () => flipDrawerPage(-1);
+        document.getElementById('btnDrawerNext').onclick = () => flipDrawerPage(1);
+        document.getElementById('btnDrawerClose').onclick = () => { S.drawer.openPct = 0; closeCheatSheet(); };
+      } else if (method === 'sleeve') {
+        elCheatTitle.textContent = '👕 袖口小抄';
+        elCheatSub.textContent = '按住捲起袖口看答案，放開手袖子會立刻滑下蓋住！';
+        elCheatControls.innerHTML =
+          '<button type="button" class="gesture-btn primary" id="btnHoldSleeve">✊ 按住捲起袖口</button>';
+        const holdBtn = document.getElementById('btnHoldSleeve');
+        const startHold = (e) => { e.preventDefault(); S.sleeve.holding = true; };
+        const endHold = () => { S.sleeve.holding = false; };
+        holdBtn.addEventListener('pointerdown', startHold);
+        holdBtn.addEventListener('pointerup', endHold);
+        holdBtn.addEventListener('pointercancel', endHold);
+        holdBtn.addEventListener('pointerleave', endHold);
+      } else if (method === 'pencilcase') {
+        S.pencilcase.snapped = false;
+        elCheatTitle.textContent = '✏️ 鉛筆盒小抄';
+        elCheatSub.textContent = '慢慢向上拖曳掀開磁鐵蓋（掀太快會「啪」一聲超大聲！）';
+        elCheatControls.innerHTML =
+          '<button type="button" class="gesture-btn sky" id="btnClosePencil">輕輕蓋上</button>';
+        document.getElementById('btnClosePencil').onclick = () => { S.pencilcase.openPct = 0; closeCheatSheet(); };
+      } else if (method === 'bottle') {
+        elCheatTitle.textContent = '🧴 水瓶標籤';
+        elCheatSub.textContent = '左右滑動轉動水瓶找隱藏標籤，可「假裝喝水」掩護視線！';
+        renderBottleControls();
+      } else if (method === 'eraser') {
+        elCheatTitle.textContent = '🧽 橡皮擦小抄';
+        elCheatSub.textContent = '向右慢推紙套看字（推太快橡皮擦會滾掉！看完記得推回去！）';
+        elCheatControls.innerHTML =
+          '<button type="button" class="gesture-btn sky" id="btnSlideEraserBack">◀ 推回紙套蓋好</button>';
+        document.getElementById('btnSlideEraserBack').onclick = () => {
+          S.eraser.sleevePush = 0;
+          SFX.hide();
+          updateCheatDockButtons();
+          renderInlineAlerts();
+        };
+      }
+
+      updateCheatDockButtons();
+      renderInlineAlerts();
+      requestAnimationFrame(() => {
+        resizeCanvasToDisplay(cheatCanvas);
+        drawCheatCanvas();
+      });
+    }
+
+    function renderBottleControls() {
+      const rem = Math.max(0, S.bottle.maxDrinks - S.bottle.drinksUsed);
+      const isCooling = S.bottle.fullCooldown > 0;
+      const label = S.bottle.drinking
+        ? '💧 喝水掩護中…'
+        : isCooling
+          ? '💦 喝太飽了！冷卻 ' + Math.ceil(S.bottle.fullCooldown) + 's'
+          : '💧 假裝喝水掩護（剩 ' + rem + '/' + S.bottle.maxDrinks + ' 口）';
+      elCheatControls.innerHTML =
+        '<button type="button" class="gesture-btn sky" id="btnDrinkCover"' + (isCooling || S.bottle.drinking ? ' disabled' : '') + '>' + label + '</button>';
+      const btn = document.getElementById('btnDrinkCover');
+      if (btn) {
+        btn.onclick = () => {
+          if (S.bottle.drinking || S.bottle.fullCooldown > 0) return;
+          S.bottle.drinking = true;
+          S.bottle.drinkTimer = 2.4;
+          S.bottle.drinksUsed++;
+          SFX.slurp();
+          showToast('💧 假裝喝水掩護中！趁現在轉瓶子偷看');
+          if (S.bottle.drinksUsed >= S.bottle.maxDrinks) {
+            S.bottle.fullCooldown = 9.0;
+          }
+          renderBottleControls();
+          updateCheatDockButtons();
+        };
+      }
+    }
+
+    function closeCheatSheet() {
+      // Note: eraser sleeve stays open if player forgot to push it back!
+      if (S.activeCheat === 'drawer') S.drawer.openPct = 0;
+      if (S.activeCheat === 'sleeve') { S.sleeve.holding = false; S.sleeve.upPct = 0; }
+      if (S.activeCheat === 'pencilcase') S.pencilcase.openPct = 0;
+      S.activeCheat = null;
+      elCheatSheet.classList.add('hidden');
+      updateCheatDockButtons();
+      renderInlineAlerts();
+      if (S.eraser.sleevePush >= 0.25 && !S.eraser.rolledAway) {
+        showToast('⚠️ 橡皮擦紙套還沒推回去！老師過來會看到喔！');
+      }
+    }
+
+    function flipDrawerPage(delta) {
+      if (S.drawer.openPct < 0.65) {
+        showToast('先把抽屜往下拉開才能翻頁喔！');
+        return;
+      }
+      S.drawer.page = Math.max(1, Math.min(120, S.drawer.page + delta));
+      S.drawer.totalFlips++;
+      const now = performance.now();
+      S.drawer.flipTimes.push(now);
+      S.drawer.flipTimes = S.drawer.flipTimes.filter((t) => now - t < 1300);
+      SFX.rustle();
+
+      // Too many flips or rapid flips -> loud page-flip noise
+      if (S.drawer.flipTimes.length >= 4 || S.drawer.totalFlips >= 7) {
+        addNoise(28);
+        addSuspicion(16);
+        showToast('📢 翻太多頁了！課本「沙沙啪！」超大聲！');
+        S.drawer.flipTimes = [];
+      }
+
+      if (S.drawer.page === S.drawer.targetPage) {
+        revealCurrentQuestion('抽屜課本');
+      }
+      drawCheatCanvas();
+    }
+
+    // Pointer handling on cheatCanvas
+    cheatCanvas.addEventListener('pointerdown', (e) => {
+      if (!S.activeCheat || S.ended) return;
+      cheatCanvas.setPointerCapture(e.pointerId);
+      const rect = cheatCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const now = performance.now();
+
+      if (S.activeCheat === 'drawer') {
+        S.drawer.dragging = true;
+        S.drawer.lastY = y;
+        S.drawer.startX = x;
+      } else if (S.activeCheat === 'sleeve') {
+        S.sleeve.holding = true;
+      } else if (S.activeCheat === 'pencilcase') {
+        S.pencilcase.dragging = true;
+        S.pencilcase.lastY = y;
+        S.pencilcase.lastT = now;
+      } else if (S.activeCheat === 'bottle') {
+        S.bottle.dragging = true;
+        S.bottle.lastX = x;
+      } else if (S.activeCheat === 'eraser') {
+        S.eraser.dragging = true;
+        S.eraser.lastX = x;
+        S.eraser.lastT = now;
+      }
+    });
+
+    cheatCanvas.addEventListener('pointermove', (e) => {
+      if (!S.activeCheat || S.ended) return;
+      const rect = cheatCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const now = performance.now();
+
+      if (S.activeCheat === 'drawer' && S.drawer.dragging) {
+        const dy = y - S.drawer.lastY;
+        S.drawer.lastY = y;
+        S.drawer.openPct = Math.max(0, Math.min(1, S.drawer.openPct + dy / (rect.height * 0.45)));
+        updateCheatDockButtons();
+      } else if (S.activeCheat === 'pencilcase' && S.pencilcase.dragging) {
+        const dy = S.pencilcase.lastY - y; // upward drag opens lid
+        const dt = Math.max(12, now - S.pencilcase.lastT);
+        const speedPct = ((dy / Math.max(120, rect.height)) / dt) * 1000; // canvas-heights/sec upward
+        S.pencilcase.lastY = y;
+        S.pencilcase.lastT = now;
+
+        if (dy > 8 && speedPct > 3.2 * gestureTolerance() && !S.pencilcase.snapped) {
+          S.pencilcase.snapped = true;
+          S.pencilcase.openPct = 1;
+          SFX.bookSlam();
+          addNoise(45);
+          addSuspicion(32);
+          flashBanner('💥 鉛筆盒磁鐵蓋掀太快！「啪」一聲超大聲！');
+          showToast('💥 啪！掀太快發出巨響，監考老師警戒飆升！');
+          revealCurrentQuestion('鉛筆盒小抄');
+        } else {
+          S.pencilcase.openPct = Math.max(0, Math.min(1, S.pencilcase.openPct + dy / (rect.height * 0.55)));
+          if (S.pencilcase.openPct >= 0.85) {
+            revealCurrentQuestion('鉛筆盒小抄');
+          }
+        }
+        updateCheatDockButtons();
+      } else if (S.activeCheat === 'bottle' && S.bottle.dragging) {
+        const dx = x - S.bottle.lastX;
+        S.bottle.lastX = x;
+        S.bottle.angle = (S.bottle.angle + dx * 1.4 + 360) % 360;
+        const diff = Math.abs(((S.bottle.angle - S.bottle.targetAngle + 540) % 360) - 180);
+        if (diff <= 26 * gestureTolerance()) {
+          revealCurrentQuestion('水瓶標籤');
+        }
+        updateCheatDockButtons();
+      } else if (S.activeCheat === 'eraser' && S.eraser.dragging && !S.eraser.rolledAway) {
+        const dx = x - S.eraser.lastX;
+        const dt = Math.max(12, now - S.eraser.lastT);
+        const speedPct = ((dx / Math.max(160, rect.width)) / dt) * 1000; // canvas-widths/sec rightward
+        S.eraser.lastX = x;
+        S.eraser.lastT = now;
+
+        if (dx > 8 && speedPct > 3.4 * gestureTolerance()) {
+          triggerEraserRollAway();
+          return;
+        }
+        S.eraser.sleevePush = Math.max(0, Math.min(1, S.eraser.sleevePush + dx / (rect.width * 0.42)));
+        if (S.eraser.sleevePush >= 0.78) {
+          revealCurrentQuestion('橡皮擦小抄');
+        }
+        updateCheatDockButtons();
+        renderInlineAlerts();
+      }
+    });
+
+    function endCheatDrag(e) {
+      if (S.activeCheat === 'drawer' && S.drawer.dragging) {
+        const rect = cheatCanvas.getBoundingClientRect();
+        const dx = (e.clientX - rect.left) - (S.drawer.startX || 0);
+        if (S.drawer.openPct >= 0.65 && Math.abs(dx) > 36) {
+          flipDrawerPage(dx < 0 ? 1 : -1);
+        }
+        S.drawer.dragging = false;
+      }
+      if (S.activeCheat === 'sleeve') S.sleeve.holding = false;
+      S.pencilcase.dragging = false;
+      S.bottle.dragging = false;
+      S.eraser.dragging = false;
+    }
+    cheatCanvas.addEventListener('pointerup', endCheatDrag);
+    cheatCanvas.addEventListener('pointercancel', endCheatDrag);
+
+    function triggerEraserRollAway() {
+      S.eraser.rolledAway = true;
+      S.eraser.dragging = false;
+      S.eraser.sleevePush = 0.85;
+      S.activeCheat = null;
+      elCheatSheet.classList.add('hidden');
+      SFX.card();
+      addNoise(24);
+      addSuspicion(15);
+      elBtnPickupEraser.classList.add('show');
+      flashBanner('😱 推太快了！橡皮擦滾到走道上了！快撿回來！');
+      updateCheatDockButtons();
+      renderInlineAlerts();
+    }
+
+    elBtnPickupEraser.onclick = () => {
+      if (S.ended) return;
+      if (!S.eraser.rolledAway && S.xueba.eraserDropped) {
+        if (S.proctor.inVisionCone) {
+          catchPlayer('你在監考老師眼皮底下彎腰撿學霸丟來的橡皮擦，當場被抓包！');
+          return;
+        }
+        S.xueba.eraserDropped = false;
+        elBtnPickupEraser.classList.remove('show');
+        SFX.hide();
+        revealQ7FromXueba('撿回學霸的橡皮擦');
+        return;
+      }
+      if (!S.eraser.rolledAway) return;
+      if (S.proctor.inVisionCone) {
+        catchPlayer('你在監考老師眼皮底下彎腰撿小抄橡皮擦，當場被抓包！');
+        return;
+      }
+      S.eraser.rolledAway = false;
+      S.eraser.sleevePush = 0;
+      elBtnPickupEraser.classList.remove('show');
+      SFX.hide();
+      showToast('🧽 驚險撿回橡皮擦並推好紙套！');
+      updateCheatDockButtons();
+      renderInlineAlerts();
+    };
+
+    // ===== Draw Self-Cheat Canvas =====
+    function drawCheatCanvas() {
+      if (!S.activeCheat || elCheatSheet.classList.contains('hidden')) return;
+      resizeCanvasToDisplay(cheatCanvas);
+      const w = cheatCanvas.width;
+      const h = cheatCanvas.height;
+      const ctx = cheatCtx;
+      ctx.clearRect(0, 0, w, h);
+      const q = QUESTIONS[S.currentQ];
+      const opt = q.options.find((o) => o.key === q.answer);
+      const ansFull = q.cipher ? '正解：A（⊑⟒）' : 'Q' + q.id + ' 正解：' + q.answer + '. ' + (opt ? opt.label : '');
+
+      if (S.activeCheat === 'drawer') {
+        // Desk top edge
+        ctx.fillStyle = '#c89b6e';
+        ctx.fillRect(0, 0, w, h * 0.22);
+        ctx.strokeStyle = '#5b4338';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, h * 0.22); ctx.lineTo(w, h * 0.22); ctx.stroke();
+
+        // Drawer sliding out
+        const pull = S.drawer.openPct;
+        const dw = w * 0.78;
+        const dh = h * 0.56;
+        const dx = (w - dw) / 2;
+        const dy = h * 0.14 + pull * (h * 0.22);
+
+        ctx.fillStyle = '#8b5e3c';
+        ctx.fillRect(dx, dy, dw, dh);
+        ctx.strokeRect(dx, dy, dw, dh);
+
+        // Open textbook inside
+        if (pull > 0.2) {
+          ctx.fillStyle = '#fffdf5';
+          const pad = 16;
+          ctx.fillRect(dx + pad, dy + pad, dw - pad * 2, dh - pad * 2.2);
+          ctx.strokeRect(dx + pad, dy + pad, dw - pad * 2, dh - pad * 2.2);
+          ctx.beginPath();
+          ctx.moveTo(w / 2, dy + pad);
+          ctx.lineTo(w / 2, dy + dh - pad * 1.2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#493730';
+          const fBase = Math.round(Math.min(w * 0.044, h * 0.062));
+          ctx.font = 'bold ' + fBase + 'px "CipherSymbols", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('第 ' + S.drawer.page + ' 頁（目標：第 ' + S.drawer.targetPage + ' 頁）', w / 2, dy + dh * 0.36, dw - pad * 2.5);
+
+          if (S.drawer.page === S.drawer.targetPage) {
+            ctx.fillStyle = '#c9352b';
+            ctx.font = '900 ' + Math.round(fBase * 1.15) + 'px "CipherSymbols", sans-serif';
+            ctx.fillText('★ ' + ansFull + ' ★', w / 2, dy + dh * 0.62, dw - pad * 2.5);
+          } else {
+            ctx.fillStyle = '#8a7364';
+            ctx.font = 'bold ' + Math.round(fBase * 0.9) + 'px "CipherSymbols", sans-serif';
+            ctx.fillText('（這裡不是重點，繼續翻頁…）', w / 2, dy + dh * 0.62, dw - pad * 2.5);
+          }
+        }
+
+        // Drawer front handle
+        ctx.fillStyle = '#b47d4f';
+        ctx.fillRect(dx, dy + dh - 26, dw, 26);
+        ctx.strokeRect(dx, dy + dh - 26, dw, 26);
+        ctx.fillStyle = '#fff8eb';
+        ctx.font = 'bold ' + Math.round(Math.min(w * 0.038, h * 0.05)) + 'px "CipherSymbols", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(pull < 0.65 ? '⬇ 往下拉開抽屜' : '左右滑動或點按鈕翻頁', w / 2, dy + dh - 8, dw - 16);
+      } else if (S.activeCheat === 'sleeve') {
+        // Forearm + skin
+        const armW = w * 0.66;
+        const armH = h * 0.44;
+        const ax = (w - armW) / 2;
+        const ay = (h - armH) / 2;
+        ctx.fillStyle = '#f8d8be';
+        ctx.beginPath();
+        ctx.roundRect(ax, ay, armW, armH, 24);
+        ctx.fill();
+        ctx.strokeStyle = '#5b4338';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Crib sheet written on wrist
+        ctx.fillStyle = '#254a8a';
+        ctx.font = '900 ' + Math.round(h * 0.10) + 'px "CipherSymbols", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ansFull, w * 0.54, ay + armH * 0.56);
+
+        // Uniform sleeve covering from left
+        const coverW = armW * (1 - S.sleeve.upPct * 0.78);
+        ctx.fillStyle = '#eef4ff';
+        ctx.beginPath();
+        ctx.roundRect(ax - 8, ay - 6, coverW + 8, armH + 12, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#3b4e6b';
+        ctx.font = 'bold ' + Math.round(h * 0.075) + 'px "CipherSymbols", sans-serif';
+        ctx.fillText(S.sleeve.holding ? '捲起袖口偷看中…放手立即蓋住！' : '✊ 按住畫面或按鈕捲起袖口', w / 2, h * 0.88);
+      } else if (S.activeCheat === 'pencilcase') {
+        const bw = w * 0.68;
+        const bh = h * 0.38;
+        const bx = (w - bw) / 2;
+        const by = h * 0.50;
+
+        // Pencil case body
+        ctx.fillStyle = '#d8e8f8';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#5b4338';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Inside crib note
+        ctx.fillStyle = '#fff9d6';
+        ctx.fillRect(bx + 18, by + 12, bw - 36, bh - 24);
+        ctx.strokeRect(bx + 18, by + 12, bw - 36, bh - 24);
+        ctx.fillStyle = '#b82a1e';
+        ctx.font = '900 ' + Math.round(h * 0.095) + 'px "CipherSymbols", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ansFull, w / 2, by + bh * 0.56);
+
+        // Magnetic lid sliding up
+        const lidH = bh * (1 - S.pencilcase.openPct * 0.92);
+        const lidY = by - S.pencilcase.openPct * (h * 0.28);
+        ctx.fillStyle = S.pencilcase.snapped ? '#ff9f94' : '#7cb0e0';
+        ctx.beginPath();
+        ctx.roundRect(bx - 4, lidY, bw + 8, Math.max(24, lidH), 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold ' + Math.round(h * 0.072) + 'px "CipherSymbols", sans-serif';
+        ctx.fillText(S.pencilcase.openPct < 0.85 ? '⬆ 慢慢往上掀開磁鐵蓋（太快會啪！）' : '已掀開！看完快蓋上', w / 2, lidY + Math.max(18, lidH * 0.55));
+      } else if (S.activeCheat === 'bottle') {
+        const bw = w * 0.34;
+        const bh = h * 0.72;
+        const bx = (w - bw) / 2;
+        const by = (h - bh) / 2 + 8;
+
+        // Bottle cap
+        ctx.fillStyle = '#4aa3df';
+        ctx.fillRect(w / 2 - bw * 0.22, by - 18, bw * 0.44, 18);
+        ctx.strokeStyle = '#5b4338';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(w / 2 - bw * 0.22, by - 18, bw * 0.44, 18);
+
+        // Bottle body
+        ctx.fillStyle = S.bottle.drinking ? '#d4f3ff' : '#eaf7ff';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        // Wrapped label band
+        const ly = by + bh * 0.26;
+        const lh = bh * 0.44;
+        ctx.fillStyle = '#fff6d6';
+        ctx.fillRect(bx, ly, bw, lh);
+        ctx.strokeRect(bx, ly, bw, lh);
+
+        // Check angle closeness
+        const diff = ((S.bottle.angle - S.bottle.targetAngle + 540) % 360) - 180;
+        const visible = Math.abs(diff) <= 55;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(bx + 4, ly + 4, bw - 8, lh - 8);
+        ctx.clip();
+        if (visible) {
+          const offsetX = (diff / 55) * (bw * 0.5);
+          ctx.fillStyle = Math.abs(diff) <= 26 ? '#c9352b' : '#8a6d56';
+          ctx.font = '900 ' + Math.round(h * 0.085) + 'px "CipherSymbols", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ansFull, w / 2 + offsetX, ly + lh * 0.58);
+        } else {
+          ctx.fillStyle = '#7b8c9c';
+          ctx.font = 'bold ' + Math.round(h * 0.072) + 'px "CipherSymbols", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('成分：純水 100%', w / 2, ly + lh * 0.56);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = '#493730';
+        ctx.font = 'bold ' + Math.round(h * 0.068) + 'px "CipherSymbols", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⬅ 左右滑動旋轉水瓶（角度 ' + Math.round(S.bottle.angle) + '°）➡', w / 2, h * 0.94);
+      } else if (S.activeCheat === 'eraser') {
+        const ew = w * 0.58;
+        const eh = h * 0.40;
+        const ex = w * 0.16;
+        const ey = (h - eh) / 2;
+
+        // White eraser body
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(ex, ey, ew, eh, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#5b4338';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Answer written directly on eraser body (progressively uncovered as sleeve pushes right)
+        const fEr = Math.round(Math.min(w * 0.048, h * 0.065));
+        ctx.fillStyle = '#2d4a8a';
+        ctx.font = '900 ' + fEr + 'px "CipherSymbols", sans-serif';
+        ctx.textAlign = 'left';
+        const charsShown = Math.floor(ansFull.length * Math.min(1, S.eraser.sleevePush / 0.8));
+        const shownText = ansFull.slice(0, charsShown);
+        ctx.fillText(shownText, ex + 12, ey + eh * 0.56, ew - 24);
+
+        // Paper sleeve sliding right
+        const sx = ex + S.eraser.sleevePush * (ew * 0.78);
+        ctx.fillStyle = '#4d82c4';
+        ctx.beginPath();
+        ctx.roundRect(sx, ey - 5, ew * 0.76, eh + 10, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx, ey + eh * 0.3, ew * 0.76, eh * 0.4);
+        ctx.fillStyle = '#1e3e6e';
+        ctx.font = '900 ' + Math.round(fEr * 0.85) + 'px "CipherSymbols", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('MONO 紙套', sx + ew * 0.38, ey + eh * 0.56, ew * 0.7);
+
+        ctx.fillStyle = S.eraser.sleevePush >= 0.25 ? '#c9352b' : '#2b7a46';
+        ctx.font = 'bold ' + Math.round(Math.min(w * 0.036, h * 0.048)) + 'px "CipherSymbols", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          S.eraser.sleevePush >= 0.25
+            ? '⚠️ 紙套已推開（露餡中！看完請往左推回）'
+            : '➡ 慢慢往右推開紙套（推太快會滾掉！）',
+          w / 2,
+          h * 0.90,
+          w - 24
+        );
+      }
+    }
+
+    // ===== Classmate Help System =====
+    // v2: 學霸 never asks for help; classmates only ask about questions the player already answered (Q1~Q6).
+    const REQUESTER_POOL = ['clown', 'nanshen', 'nushen', 'badminton', 'fengji'];
+    const HELP_COUNTDOWN = 8;
+
+    let reqUidSeq = 1;
+    function answeredAskableIdx() {
+      const out = [];
+      for (let i = 0; i < Q7_IDX; i++) if (S.answers[i]) out.push(i);
+      return out;
+    }
+
+    function spawnHelpWave(mates, qIndices) {
+      if (S.ended) return;
+      const answered = answeredAskableIdx();
+      if (!answered.length) return; // nobody can ask about a question you haven't answered
+      const busy = new Set(S.pendingRequests.filter((r) => r.status === 'pending').map((r) => r.mateId));
+      const uniqueMates = mates.filter((m) => REQUESTER_POOL.includes(m) && !busy.has(m) && !S.grudges[m]);
+      if (!uniqueMates.length) return;
+      const newReqs = uniqueMates.map((mateId, i) => {
+        let qIdx = qIndices && qIndices.length ? qIndices[i % qIndices.length] : answered[i % answered.length];
+        if (qIdx == null || qIdx >= Q7_IDX || !S.answers[qIdx]) qIdx = answered[i % answered.length];
+        const isTest = mateId === 'fengji'
+          ? (S._forceFengjiTest !== null ? S._forceFengjiTest : Math.random() < 0.5)
+          : false;
+        return {
+          uid: reqUidSeq++,
+          mateId,
+          qIdx,
+          status: 'pending',
+          isFengjiTest: isTest,
+          note: '',
+          timeLeft: HELP_COUNTDOWN,
+          kind: 'request'
+        };
+      });
+      S.pendingRequests.push(...newReqs);
+      S.helpMinimized = false;
+      SFX.alert();
+      flashBanner('🆘 ' + uniqueMates.map((m) => CAST[m].name).join('、') + ' 偷偷向你求救！');
+      openHelpSheet();
+      renderMateStrip();
+    }
+
+    function checkHelpWaveTriggers() {
+      const answeredCount = answeredAskableIdx().length;
+      if (answeredCount < 1) return; // wait until the player has answered something
+      if (S.helpWavesTriggered === 0 && (answeredCount >= 1 || S.elapsed >= 18)) {
+        S.helpWavesTriggered = 1;
+        spawnHelpWave(['clown', 'nanshen'], null);
+      } else if (S.helpWavesTriggered === 1 && (answeredCount >= 3 || S.elapsed >= 52)) {
+        S.helpWavesTriggered = 2;
+        spawnHelpWave(['fengji', 'nushen', 'badminton'], null);
+      }
+    }
+
+    // Countdown: ignoring a request (視而不見) turns into a grudge
+    function updateHelpCountdowns(dt) {
+      const toolOpen = !elPlaneHelpSheet.classList.contains('hidden') || !elTapHelpSheet.classList.contains('hidden');
+      let changed = false;
+      for (const req of S.pendingRequests) {
+        if (req.status !== 'pending' || req.kind !== 'request') continue;
+        if (toolOpen && req.uid === S.activeHelpUid) continue; // busy helping this one
+        req.timeLeft -= dt;
+        if (req.timeLeft <= 0) {
+          req.timeLeft = 0;
+          req.status = 'ignored';
+          req.justResolved = true;
+          req.darkened = true;
+          req.note = '🔥 「……算了。」他記住了這件事';
+          S.grudges[req.mateId] = true;
+          S.helpStats.ignored = (S.helpStats.ignored || 0) + 1;
+          changed = true;
+          flashBanner('🔥 你對' + CAST[req.mateId].name + '視而不見，他記仇了！交卷前幫他一次才能消氣');
+          SFX.fail();
+          const uid = req.uid;
+          setTimeout(() => {
+            const r = S.pendingRequests.find((x) => x.uid === uid);
+            if (r) r.justResolved = false;
+            refreshHelpSheetAfterResolve();
+          }, 1200);
+        }
+      }
+      if (changed) {
+        renderMateStrip();
+        if (!elHelpSheet.classList.contains('hidden')) renderHelpCards();
+      } else if (!elHelpSheet.classList.contains('hidden')) {
+        updateCountdownBars();
+      }
+    }
+
+    function updateCountdownBars() {
+      for (const req of S.pendingRequests) {
+        if (req.status !== 'pending' || req.kind !== 'request') continue;
+        const el = document.querySelector('.help-countdown[data-cd-uid="' + req.uid + '"]');
+        if (!el) continue;
+        el.querySelector('.bar i').style.width = Math.max(0, (req.timeLeft / HELP_COUNTDOWN) * 100) + '%';
+        el.querySelector('.cd-num').textContent = Math.ceil(req.timeLeft) + 's';
+      }
+    }
+
+    function refreshHelpSheetAfterResolve() {
+      if (S.ended) return;
+      if (!S.pendingRequests.some((r) => r.status === 'pending' || r.justResolved)) {
+        elHelpSheet.classList.add('hidden');
+      } else if (!elHelpSheet.classList.contains('hidden')) {
+        renderHelpCards();
+      }
+      renderInlineAlerts();
+      renderMateStrip();
+    }
+
+    // ===== Grudges (記仇) =====
+    const GRUDGE_FX = {
+      clown: '搞笑王一腳踢向你的椅子，順手把橡皮擦丟到你頭上！「叩！」',
+      nushen: '女神和姊妹團交頭接耳：「他好像在作弊喔……」',
+      badminton: '羽球社長用力晃你的桌子！手一抖，小抄動作更容易失誤！',
+      nanshen: '男神冷冷地盯著你……你開始緊張，手勢要更精準才行！',
+      fengji: '風紀股長拿起檢舉單，一直往講台的方向瞄……'
+    };
+
+    function gestureTolerance() {
+      let k = 1;
+      if (S.grudges.badminton) k *= 0.7;
+      if (S.grudges.nanshen) k *= 0.75;
+      return k;
+    }
+
+    // 風紀股長記仇會持續提高警戒，但考場中最多推到 80；正式舉報留到交卷。
+    function pushFengjiAlert(amount) {
+      if (S.suspicion >= 80) return;
+      S.suspicion = Math.min(80, S.suspicion + amount);
+    }
+
+    function updateGrudges(dt) {
+      const list = Object.keys(S.grudges).filter((m) => S.grudges[m]);
+      if (!list.length) return;
+      if (S.grudges.fengji) pushFengjiAlert((S.proctor.inVisionCone ? 2.2 : 8.2) * dt);
+      if (S.deskShakeT > 0) S.deskShakeT -= dt;
+      S.grudgeFxTimer -= dt;
+      if (S.grudgeFxTimer > 0) return;
+      S.grudgeFxTimer = 6 + Math.random() * 3;
+      const m = list[Math.floor(Math.random() * list.length)];
+      triggerGrudgeFx(m);
+    }
+
+    function triggerGrudgeFx(m) {
+      if (!S.grudges[m] || S.ended) return;
+      S.grudgeEvents.push(m);
+      flashBanner('🔥 ' + GRUDGE_FX[m]);
+      const chip = document.querySelector('.mate-chip[data-mate="' + m + '"]');
+      if (chip) { chip.classList.remove('shake'); void chip.offsetWidth; chip.classList.add('shake'); }
+      if (m === 'clown') { SFX.deskBump ? SFX.deskBump() : SFX.bookSlam(); addNoise(38); addSuspicion(8); }
+      else if (m === 'nushen') { addSuspicion(16); }
+      else if (m === 'badminton') { S.deskShakeT = 5; SFX.deskBump ? SFX.deskBump() : SFX.bookSlam(); addNoise(18); }
+      else if (m === 'nanshen') { addSuspicion(4); }
+      else if (m === 'fengji') { pushFengjiAlert(14); }
+    }
+
+    function renderMateStrip() {
+      const strip = document.getElementById('mateStrip');
+      if (!strip) return;
+      const ids = ['xueba', 'fengji', 'nushen', 'clown', 'nanshen', 'badminton'];
+      const asking = new Set(S.pendingRequests.filter((r) => r.status === 'pending').map((r) => r.mateId));
+      strip.innerHTML = '<span class="mate-strip-label">同學</span>' + ids.map((id) => {
+        const c = CAST[id];
+        const g = !!S.grudges[id];
+        return '<button type="button" class="mate-chip' + (g ? ' grudge' : '') + '" data-mate="' + id + '"' + (g ? '' : ' tabindex="-1"') + '>' +
+          (asking.has(id) ? '<span class="asking">🆘</span>' : '') +
+          (g ? '<span class="flame">🔥</span>' : '') +
+          '<img src="' + c.img + '" alt="' + c.name + '"><span class="mate-name">' + c.name + '</span></button>';
+      }).join('');
+      strip.querySelectorAll('.mate-chip.grudge').forEach((btn) => {
+        btn.onclick = () => openGrudgeRemedy(btn.dataset.mate);
+      });
+    }
+
+    function openGrudgeRemedy(mateId) {
+      if (S.ended || !S.grudges[mateId]) return;
+      SFX.click();
+      let req = S.pendingRequests.find((r) => r.kind === 'grudge' && r.mateId === mateId && r.status === 'pending');
+      if (!req) {
+        const answered = answeredAskableIdx();
+        req = {
+          uid: reqUidSeq++,
+          mateId,
+          qIdx: answered.length ? answered[answered.length - 1] : 0,
+          status: 'pending',
+          isFengjiTest: false,
+          note: '',
+          timeLeft: 0,
+          kind: 'grudge'
+        };
+        S.pendingRequests.push(req);
+      }
+      S.helpMinimized = false;
+      openHelpSheet();
+    }
+
+    function openHelpSheet() {
+      if (S.ended) return;
+      // Close self-cheat sheet while choosing whom to help
+      if (S.activeCheat) closeCheatSheet();
+      elHelpSheet.classList.remove('hidden');
+      renderHelpCards();
+      renderInlineAlerts();
+    }
+
+    function renderHelpCards() {
+      const activeList = S.pendingRequests.filter((r) => r.status === 'pending' || r.justResolved);
+      if (!activeList.length) {
+        elHelpSheet.classList.add('hidden');
+        renderInlineAlerts();
+        return;
+      }
+      const anyGrudge = activeList.some((r) => r.kind === 'grudge');
+      document.getElementById('helpSheetTitle').textContent = anyGrudge && !activeList.some((r) => r.kind === 'request')
+        ? '🔥 記仇中的同學' : '🆘 同學偷偷向你求救！';
+
+      const save = Save.load();
+      elHelpCardsGrid.innerHTML = activeList.map((req) => {
+        const c = CAST[req.mateId];
+        const q = QUESTIONS[req.qIdx];
+        const myAns = S.answers[req.qIdx];
+        const aff = (save.affinity[req.mateId] || 0) + (S.affinityDeltas[req.mateId] || 0);
+        const refuseRisk = Math.round(calcAccuseProb(req.mateId, aff) * 100);
+        const cls = ['help-card'];
+        if (activeList.length === 1) cls.push('solo');
+        if (req.status !== 'pending') cls.push('resolved');
+        if (req.darkened) cls.push('darkened');
+        if (req.kind === 'grudge') cls.push('grudge-card');
+
+        const fengjiHint = req.mateId === 'fengji' && req.kind === 'request'
+          ? '<div style="font-size:10px;color:#8e44ad;font-weight:800;">⚠️ 她眼神有點銳利…可能是試探！</div>'
+          : '';
+
+        const ansHtml = myAns
+          ? '<div class="help-card-ans">你考卷第 ' + q.id + ' 題寫：<b>' + myAns + '</b>（將傳此答案）</div>'
+          : '<div class="help-card-ans missing">⚠️ 你還沒寫任何題目</div>';
+
+        let cdHtml = '';
+        if (req.kind === 'request' && req.status === 'pending') {
+          cdHtml = '<div class="help-countdown" data-cd-uid="' + req.uid + '"><span>⏳</span><span class="bar"><i style="width:' +
+            Math.max(0, (req.timeLeft / HELP_COUNTDOWN) * 100) + '%"></i></span><span class="cd-num">' + Math.ceil(req.timeLeft) + 's</span></div>';
+        }
+
+        let actionsHtml;
+        if (req.status !== 'pending') {
+          actionsHtml = '<div style="font-size:12px;font-weight:900;margin-top:4px;">' + req.note + '</div>';
+        } else if (req.kind === 'grudge') {
+          actionsHtml = '<div class="help-card-actions">' +
+              '<div class="help-act-row">' +
+                '<button type="button" class="help-act-btn" data-act="plane" data-uid="' + req.uid + '"' + (!myAns ? ' disabled' : '') + '>✈️ 紙飛機</button>' +
+                '<button type="button" class="help-act-btn" data-act="tap" data-uid="' + req.uid + '"' + (!myAns ? ' disabled' : '') + '>✏️ 敲暗號</button>' +
+              '</div>' +
+            '</div>';
+        } else {
+          actionsHtml = '<div class="help-card-actions">' +
+              '<div class="help-act-row">' +
+                '<button type="button" class="help-act-btn" data-act="plane" data-uid="' + req.uid + '"' + (!myAns ? ' disabled' : '') + '>✈️ 紙飛機</button>' +
+                '<button type="button" class="help-act-btn" data-act="tap" data-uid="' + req.uid + '"' + (!myAns ? ' disabled' : '') + '>✏️ 敲暗號</button>' +
+              '</div>' +
+              '<button type="button" class="help-act-btn refuse" data-act="refuse" data-uid="' + req.uid + '">🙅 拒絕（誣告風險約 ' + refuseRisk + '%）</button>' +
+            '</div>';
+        }
+
+        const qLine = req.kind === 'grudge'
+          ? '<div class="help-card-q">🔥 記仇中！幫他一次（第 ' + q.id + ' 題）就能消氣</div>'
+          : '<div class="help-card-q">「喂～第 ' + q.id + ' 題答案是什麼？」</div>';
+
+        return '<div class="' + cls.join(' ') + '" data-card-uid="' + req.uid + '">' +
+          '<div class="help-card-top">' +
+            '<img src="' + c.img + '" alt="' + c.name + '">' +
+            '<div><div class="help-card-name">' + (req.kind === 'grudge' ? '🔥 ' : '') + c.name + '</div><div style="font-size:10px;opacity:0.75;">' + c.role + '</div></div>' +
+          '</div>' +
+          qLine +
+          cdHtml +
+          fengjiHint +
+          ansHtml +
+          actionsHtml +
+        '</div>';
+      }).join('');
+
+      elHelpCardsGrid.querySelectorAll('button[data-act]').forEach((btn) => {
+        btn.onclick = () => {
+          const act = btn.dataset.act;
+          const uid = Number(btn.dataset.uid);
+          const req = S.pendingRequests.find((r) => r.uid === uid);
+          if (!req || req.status !== 'pending') return;
+          if (act === 'plane') startPlaneHelp(req);
+          else if (act === 'tap') startTapHelp(req);
+          else if (act === 'refuse') handleRefuse(req);
+        };
+      });
+    }
+
+    function calcAccuseProb(mateId, currentAff) {
+      const base = REFUSE_ACCUSE_BASE[mateId] ?? 0.25;
+      return Math.max(0.03, Math.min(0.85, base - Math.max(0, currentAff) * 0.015));
+    }
+
+    function handleRefuse(req) {
+      const c = CAST[req.mateId];
+      const save = Save.load();
+      const aff = (save.affinity[req.mateId] || 0) + (S.affinityDeltas[req.mateId] || 0);
+      const prob = calcAccuseProb(req.mateId, aff);
+      const accused = S._forceAccuse !== null ? S._forceAccuse : (Math.random() < prob);
+
+      req.status = 'refused';
+      req.justResolved = true;
+      req.darkened = true;
+      S.helpStats.refused++;
+
+      if (accused) {
+        req.note = '💢 「哼…你不幫我？老師！他在偷看小抄！」';
+        renderHelpCards();
+        SFX.caught();
+        flashBanner('💢 ' + c.name + '臉色一沉：「老師！他剛剛在作弊！」');
+        setTimeout(() => {
+          catchPlayer('被拒絕的' + c.name + '懷恨在心，當場舉手誣告你作弊！監考老師直接判你出去罰站！');
+        }, 420);
+      } else {
+        req.note = '😒 「切，小氣鬼…」好感 -1';
+        S.affinityDeltas[req.mateId] = (S.affinityDeltas[req.mateId] || 0) - 1;
+        SFX.fail();
+        showToast('😮‍💨 ' + c.name + '臉色一沉但沒舉報你，好險！');
+        renderHelpCards();
+        setTimeout(() => {
+          req.justResolved = false;
+          if (!S.pendingRequests.some((r) => r.status === 'pending')) {
+            elHelpSheet.classList.add('hidden');
+            renderInlineAlerts();
+          } else {
+            renderHelpCards();
+          }
+        }, 900);
+      }
+    }
+
+    function resolveHelpDelivery(req, toolName) {
+      const c = CAST[req.mateId];
+      const q = QUESTIONS[req.qIdx];
+      const givenAns = S.answers[req.qIdx];
+
+      req.status = 'helped';
+      req.justResolved = true;
+      S.helpStats.helped++;
+      const clearedGrudge = !!S.grudges[req.mateId];
+      if (clearedGrudge) {
+        S.grudges[req.mateId] = false;
+        for (const r of S.pendingRequests) if (r.kind === 'grudge' && r.mateId === req.mateId) r.status = 'helped';
+      }
+
+      // Special case: 風紀股長 test! (not when making amends for a grudge)
+      if (req.mateId === 'fengji' && req.isFengjiTest && req.kind !== 'grudge') {
+        req.darkened = true;
+        req.note = '🚨 「果然！老師，他在考試作弊！」';
+        flashBanner('🚨 中計了！風紀股長其實是在試探你！');
+        catchPlayer('風紀股長的求救竟然是試探！你一傳答案給她，她立刻舉手把你舉報給監考老師！');
+        return;
+      }
+
+      const isCorrect = givenAns === q.answer;
+      if (isCorrect) {
+        S.helpStats.helpedCorrect++;
+        if (req.mateId === 'fengji') {
+          // Heart flutter! Big affinity boost!
+          S.affinityDeltas.fengji = (S.affinityDeltas.fengji || 0) + 12;
+          req.note = '💓 「謝、謝謝…你其實人滿好的嘛！」好感 +12';
+          SFX.share();
+          flashBanner('💓 風紀股長臉紅心動了！好感大幅上升 (+12)！');
+        } else {
+          S.affinityDeltas[req.mateId] = (S.affinityDeltas[req.mateId] || 0) + 6;
+          req.note = '💖 「太神啦！謝謝你！」好感 +6';
+          SFX.share();
+          flashBanner('💖 用' + toolName + '傳對答案給' + c.name + '！好感 +6');
+        }
+        if (clearedGrudge) { req.note += '　😊 消氣了，🔥 熄滅'; flashBanner('😊 ' + c.name + '收到你的答案，不記仇了！'); }
+      } else {
+        S.helpStats.helpedWrong++;
+        S.affinityDeltas[req.mateId] = (S.affinityDeltas[req.mateId] || 0) - 6;
+        req.note = '💢 「你害我錯了！」好感 -6';
+        SFX.fail();
+        flashBanner('💢 ' + c.name + '瞪了你一眼：「你害我錯了！」好感 -6');
+        if (clearedGrudge) req.note += '　（但至少你有理他，🔥 熄滅）';
+      }
+
+      elPlaneHelpSheet.classList.add('hidden');
+      elTapHelpSheet.classList.add('hidden');
+      elHelpSheet.classList.remove('hidden');
+      renderHelpCards();
+      updateCheatDockButtons();
+
+      setTimeout(() => {
+        req.justResolved = false;
+        if (!S.pendingRequests.some((r) => r.status === 'pending')) {
+          elHelpSheet.classList.add('hidden');
+          renderInlineAlerts();
+        } else {
+          renderHelpCards();
+        }
+      }, 1100);
+    }
+
+    // ===== Help Tool 1: Slingshot Paper Plane =====
+    function startPlaneHelp(req) {
+      S.activeHelpUid = req.uid;
+      const c = CAST[req.mateId];
+      const q = QUESTIONS[req.qIdx];
+      elHelpSheet.classList.add('hidden');
+      elPlaneHelpSheet.classList.remove('hidden');
+      elPlaneHelpTitle.textContent = '✈️ 小抄紙飛機 → ' + c.name + '（第 ' + q.id + ' 題：' + S.answers[req.qIdx] + '）';
+      elPlaneHelpHint.textContent = '按住你的座位往後拉再放開！吊扇風向會影響軌道';
+      S.planeHelp = {
+        pulling: false,
+        pullX: 0,
+        pullY: 0,
+        flying: false,
+        x: SEATS.player.x,
+        y: SEATS.player.y,
+        vx: 0,
+        vy: 0,
+        flightTime: 0,
+        gustForced: false
+      };
+      updateCheatDockButtons();
+      requestAnimationFrame(() => {
+        resizeCanvasToDisplay(helpPlaneCanvas);
+        drawHelpPlaneCanvas();
+      });
+    }
+
+    helpPlaneCanvas.addEventListener('pointerdown', (e) => {
+      if (S.planeHelp.flying || S.ended) return;
+      helpPlaneCanvas.setPointerCapture(e.pointerId);
+      const rect = helpPlaneCanvas.getBoundingClientRect();
+      S.planeHelp.pulling = true;
+      S.planeHelp.pullX = (e.clientX - rect.left) / rect.width;
+      S.planeHelp.pullY = (e.clientY - rect.top) / rect.height;
+    });
+
+    helpPlaneCanvas.addEventListener('pointermove', (e) => {
+      if (!S.planeHelp.pulling || S.planeHelp.flying) return;
+      const rect = helpPlaneCanvas.getBoundingClientRect();
+      S.planeHelp.pullX = (e.clientX - rect.left) / rect.width;
+      S.planeHelp.pullY = (e.clientY - rect.top) / rect.height;
+    });
+
+    function releasePlaneSlingshot() {
+      if (!S.planeHelp.pulling || S.planeHelp.flying) return;
+      S.planeHelp.pulling = false;
+      const dx = SEATS.player.x - S.planeHelp.pullX;
+      const dy = SEATS.player.y - S.planeHelp.pullY;
+      const mag = Math.hypot(dx, dy);
+      if (mag < 0.04) return;
+      S.planeHelp.flying = true;
+      S.planeHelp.x = SEATS.player.x;
+      S.planeHelp.y = SEATS.player.y;
+      S.planeHelp.vx = dx * 2.4;
+      S.planeHelp.vy = dy * 2.4;
+      S.planeHelp.flightTime = 0;
+      S.planeHelp.gustForced = S._forceFanIntercept === 'never' ? false : (S._forceFanIntercept || (Math.random() < 0.12));
+      SFX.paperPlane();
+      addNoise(14);
+    }
+    helpPlaneCanvas.addEventListener('pointerup', releasePlaneSlingshot);
+    helpPlaneCanvas.addEventListener('pointercancel', releasePlaneSlingshot);
+
+    function updateHelpPlane(dt) {
+      if (!S.planeHelp.flying || S.ended) return;
+      const req = S.pendingRequests.find((r) => r.uid === S.activeHelpUid);
+      if (!req) { S.planeHelp.flying = false; return; }
+
+      S.planeHelp.flightTime += dt;
+      if (S.planeHelp.gustForced) {
+        // Ceiling fan gust curves the plane straight into the proctor's hand!
+        const dx = S.proctor.x - S.planeHelp.x;
+        const dy = S.proctor.y - S.planeHelp.y;
+        const d = Math.max(0.01, Math.hypot(dx, dy));
+        S.planeHelp.vx += (dx / d) * 4.5 * dt;
+        S.planeHelp.vy += (dy / d) * 4.5 * dt;
+      } else {
+        S.planeHelp.vx += S.wind.vx * 0.45 * dt;
+        S.planeHelp.vy += S.wind.vy * 0.45 * dt;
+      }
+
+      S.planeHelp.x += S.planeHelp.vx * dt;
+      S.planeHelp.y += S.planeHelp.vy * dt;
+
+      // Check proctor intercept
+      const distProctor = Math.hypot(S.planeHelp.x - S.proctor.x, S.planeHelp.y - S.proctor.y);
+      if (distProctor < 0.085) {
+        S.planeHelp.flying = false;
+        catchPlayer('吊扇突然一陣怪風，把你的小抄紙飛機直接吹進監考老師手裡！');
+        return;
+      }
+
+      // Check target classmate desk hit
+      const target = SEATS[req.mateId];
+      const distTarget = Math.hypot(S.planeHelp.x - target.x, S.planeHelp.y - target.y);
+      if (distTarget < 0.115) {
+        S.planeHelp.flying = false;
+        resolveHelpDelivery(req, '小抄紙飛機');
+        return;
+      }
+
+      // Out of bounds or timeout
+      if (S.planeHelp.x < 0 || S.planeHelp.x > 1 || S.planeHelp.y < 0 || S.planeHelp.y > 1 || S.planeHelp.flightTime > 2.2) {
+        S.planeHelp.flying = false;
+        S.planeHelp.x = SEATS.player.x;
+        S.planeHelp.y = SEATS.player.y;
+        addNoise(18);
+        addSuspicion(10);
+        elPlaneHelpHint.textContent = '😅 沒飛到目標桌上！再拉一次彈弓試試';
+        showToast('✈️ 紙飛機偏掉了！重新瞄準再射一次');
+      }
+    }
+
+    function drawHelpPlaneCanvas() {
+      if (elPlaneHelpSheet.classList.contains('hidden')) return;
+      resizeCanvasToDisplay(helpPlaneCanvas);
+      const w = helpPlaneCanvas.width;
+      const h = helpPlaneCanvas.height;
+      const ctx = planeCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const req = S.pendingRequests.find((r) => r.uid === S.activeHelpUid);
+      // Floor + blackboard
+      ctx.fillStyle = '#f6eedc';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#2d5a43';
+      ctx.fillRect(w * 0.2, 6, w * 0.6, 16);
+
+      // Ceiling fan wind indicator
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.45);
+      ctx.strokeStyle = 'rgba(70,130,190,0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(S.wind.vx * 260, S.wind.vy * 260);
+      ctx.stroke();
+      ctx.restore();
+
+      // Desks
+      for (const [id, s] of Object.entries(SEATS)) {
+        const sx = s.x * w;
+        const sy = s.y * h;
+        const isTarget = req && req.mateId === id;
+        const isPlayer = id === 'player';
+        ctx.fillStyle = isTarget ? '#ffe07a' : isPlayer ? '#cfe9ff' : '#e6d3b3';
+        ctx.strokeStyle = isTarget ? '#d9483b' : '#5b4338';
+        ctx.lineWidth = isTarget ? 4 : 2;
+        ctx.beginPath();
+        ctx.roundRect(sx - 34, sy - 20, 68, 40, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#3b2a22';
+        ctx.font = 'bold ' + Math.round(h * 0.055) + 'px "CipherSymbols", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isTarget ? '🎯 ' + s.label : s.label, sx, sy + 6);
+      }
+
+      // Proctor
+      const px = S.proctor.x * w;
+      const py = S.proctor.y * h;
+      ctx.fillStyle = '#d9483b';
+      ctx.beginPath();
+      ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px "CipherSymbols", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('師', px, py + 5);
+
+      // Slingshot pull & dotted arc
+      const ox = SEATS.player.x * w;
+      const oy = SEATS.player.y * h;
+      if (S.planeHelp.pulling) {
+        const rx = S.planeHelp.pullX * w;
+        const ry = S.planeHelp.pullY * h;
+        ctx.strokeStyle = '#c9352b';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(rx, ry); ctx.stroke();
+
+        const vx = (SEATS.player.x - S.planeHelp.pullX) * 2.4;
+        const vy = (SEATS.player.y - S.planeHelp.pullY) * 2.4;
+        ctx.fillStyle = 'rgba(217, 72, 59, 0.7)';
+        for (let i = 1; i <= 8; i++) {
+          const t = i * 0.09;
+          const ax = (SEATS.player.x + vx * t + 0.5 * S.wind.vx * 0.45 * t * t) * w;
+          const ay = (SEATS.player.y + vy * t + 0.5 * S.wind.vy * 0.45 * t * t) * h;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Paper plane icon
+      const plX = (S.planeHelp.flying ? S.planeHelp.x : SEATS.player.x) * w;
+      const plY = (S.planeHelp.flying ? S.planeHelp.y : SEATS.player.y) * h;
+      ctx.font = '26px "CipherSymbols", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('✈️', plX, plY + 8);
+    }
+
+    // ===== Help Tool 2: Mechanical Pencil Tap Code =====
+    const LETTER_TO_TAPS = { A: 1, B: 2, C: 3, D: 4 };
+    const TAPS_TO_LETTER = ['', 'A', 'B', 'C', 'D'];
+
+    function startTapHelp(req) {
+      S.activeHelpUid = req.uid;
+      S.tapHelp = { count: 0, lastTapTs: 0, loudCount: 0 };
+      const c = CAST[req.mateId];
+      const q = QUESTIONS[req.qIdx];
+      const myAns = S.answers[req.qIdx];
+      const needed = LETTER_TO_TAPS[myAns] || 1;
+      elHelpSheet.classList.add('hidden');
+      elTapHelpSheet.classList.remove('hidden');
+      elTapTargetInfo.textContent = '傳給 ' + c.name + '（第 ' + q.id + ' 題）｜你考卷寫：' + myAns + ' → 請敲 ' + needed + ' 下';
+      elTapStatusText.textContent = '已敲：0 下（—）';
+      updateCheatDockButtons();
+    }
+
+    document.getElementById('btnTapCode').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (S.ended || elTapHelpSheet.classList.contains('hidden')) return;
+      const now = performance.now();
+      const dt = now - S.tapHelp.lastTapTs;
+      S.tapHelp.lastTapTs = now;
+
+      if (S.tapHelp.count > 0 && dt < 160) {
+        // Tapping too fast/hard -> loud!
+        S.tapHelp.loudCount++;
+        SFX.bookSlam();
+        addNoise(34);
+        addSuspicion(26);
+        flashBanner('💥 敲太急太大聲了！「叩叩叩！」監考老師聽到了！');
+      } else {
+        SFX.click();
+        addNoise(8);
+      }
+
+      S.tapHelp.count = Math.min(4, S.tapHelp.count + 1);
+      elTapStatusText.textContent = '已敲：' + S.tapHelp.count + ' 下（代表 ' + TAPS_TO_LETTER[S.tapHelp.count] + '）';
+      updateCheatDockButtons();
+    });
+
+    document.getElementById('btnResetTap').onclick = () => {
+      SFX.click();
+      S.tapHelp.count = 0;
+      S.tapHelp.lastTapTs = 0;
+      elTapStatusText.textContent = '已敲：0 下（—）';
+    };
+
+    document.getElementById('btnSendTapCode').onclick = () => {
+      const req = S.pendingRequests.find((r) => r.uid === S.activeHelpUid);
+      if (!req || S.ended) return;
+      const myAns = S.answers[req.qIdx];
+      const needed = LETTER_TO_TAPS[myAns] || 1;
+      if (S.tapHelp.count === 0) {
+        showToast('先輕敲至少 1 下再送出喔！');
+        return;
+      }
+      if (S.tapHelp.count !== needed) {
+        showToast('你考卷第 ' + QUESTIONS[req.qIdx].id + ' 題寫的是 ' + myAns + '，請敲 ' + needed + ' 下喔！（可按重敲）');
+        return;
+      }
+      resolveHelpDelivery(req, '自動鉛筆敲暗號');
+    };
+
+    // ===== Proctor 2D Patrol & Vision Cone =====
+    function updateProctor(dt) {
+      const p = S.proctor;
+      if (p.pauseTimer > 0) {
+        p.pauseTimer -= dt;
+        // Gently sweep vision left/right while paused
+        p.angle += p.sweepDir * 0.9 * dt;
+        if (Math.random() < 0.015) p.sweepDir *= -1;
+      } else {
+        const wp = PATROL_WAYPOINTS[p.wpIdx];
+        const dx = wp.x - p.x;
+        const dy = wp.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.025) {
+          p.wpIdx = (p.wpIdx + 1) % PATROL_WAYPOINTS.length;
+          p.pauseTimer = 0.7 + Math.random() * 1.1;
+          // Occasionally glance toward the player!
+          if (Math.random() < 0.45) {
+            p.angle = Math.atan2(SEATS.player.y - p.y, SEATS.player.x - p.x) + (Math.random() - 0.5) * 0.45;
+          }
+        } else {
+          const speed = 0.14;
+          p.x += (dx / dist) * speed * dt;
+          p.y += (dy / dist) * speed * dt;
+          const targetAngle = Math.atan2(dy, dx);
+          // Smoothly rotate facing angle
+          let diff = ((targetAngle - p.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          p.angle += diff * Math.min(1, dt * 4.5);
+        }
+      }
+
+      // Compute vision cone relation to player
+      const dxP = SEATS.player.x - p.x;
+      const dyP = SEATS.player.y - p.y;
+      const distP = Math.hypot(dxP, dyP);
+      const angToP = Math.atan2(dyP, dxP);
+      const angDiff = Math.abs(((angToP - p.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+
+      p.distToPlayer = distP;
+      const coneRange = 0.56;
+      const coneHalfAngle = 0.54; // ~31 degrees
+      p.inVisionCone = distP <= coneRange && angDiff <= coneHalfAngle;
+      p.nearVision = !p.inVisionCone && distP <= 0.72 && angDiff <= 0.92;
+
+      // Update proctor visual + badge + vignette
+      if (p.inVisionCone) {
+        elTeacherImg.src = 'assets/characters/teacher.webp';
+        elEyeBadge.className = 'teacher-eye-badge danger';
+        elEyeBadge.innerHTML = '<span>🚨</span><span>監考盯著你！快收好！</span>';
+        elVignette.classList.add('active');
+      } else if (p.nearVision) {
+        elTeacherImg.src = 'assets/characters/teacher_side.webp';
+        elEyeBadge.className = 'teacher-eye-badge warn';
+        elEyeBadge.innerHTML = '<span>👀</span><span>視線掃過來了…</span>';
+        elVignette.classList.remove('active');
+      } else {
+        elTeacherImg.src = 'assets/characters/teacher_back.webp';
+        elEyeBadge.className = 'teacher-eye-badge safe';
+        elEyeBadge.innerHTML = '<span>😌</span><span>巡視他處・安全</span>';
+        elVignette.classList.remove('active');
+      }
+
+      p.lineTimer -= dt;
+      if (p.lineTimer <= 0) {
+        p.lineTimer = 4.2;
+        const pool = p.inVisionCone ? PROCTOR_LINES.danger : p.nearVision ? PROCTOR_LINES.warn : PROCTOR_LINES.safe;
+        elSpeech.textContent = pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      // Check cheat exposure against proctor vision + proximity
+      const exp = isAnyCheatExposed();
+      if (exp.exposed) {
+        if (p.inVisionCone) {
+          p.visionGrace += dt;
+          const proximityFactor = Math.max(1, (0.6 - distP) * 3.5);
+          addSuspicion(45 * proximityFactor * dt);
+          if (p.visionGrace >= 0.28) {
+            catchPlayer(exp.reason);
+          }
+        } else if (p.nearVision && distP < 0.34) {
+          // Very close proximity while exposed raises suspicion
+          addSuspicion(18 * dt);
+          p.visionGrace = Math.max(0, p.visionGrace - dt);
+        } else {
+          p.visionGrace = Math.max(0, p.visionGrace - dt * 2);
+        }
+      } else {
+        p.visionGrace = 0;
+      }
+    }
+
+    function drawMinimap() {
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      const ctx = miniCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      // Room background & blackboard
+      ctx.fillStyle = '#f8f2e4';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#2d5a43';
+      ctx.fillRect(w * 0.22, 4, w * 0.56, 8);
+
+      // Desks
+      for (const [id, s] of Object.entries(SEATS)) {
+        const x = s.x * w;
+        const y = s.y * h;
+        ctx.fillStyle = id === 'player' ? '#f4b400' : '#d6c1a3';
+        ctx.strokeStyle = '#5b4338';
+        ctx.lineWidth = id === 'player' ? 2.5 : 1.5;
+        ctx.fillRect(x - 13, y - 8, 26, 16);
+        ctx.strokeRect(x - 13, y - 8, 26, 16);
+        if (id === 'player') {
+          ctx.fillStyle = '#3b2410';
+          ctx.font = 'bold 11px "CipherSymbols", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('你', x, y + 4);
+        }
+      }
+
+      // Proctor Vision Cone
+      const px = S.proctor.x * w;
+      const py = S.proctor.y * h;
+      const coneLen = 0.56 * Math.min(w, h) * 1.15;
+      const halfAng = 0.54;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.arc(px, py, coneLen, S.proctor.angle - halfAng, S.proctor.angle + halfAng);
+      ctx.closePath();
+      ctx.fillStyle = S.proctor.inVisionCone
+        ? 'rgba(217, 56, 41, 0.42)'
+        : S.proctor.nearVision
+          ? 'rgba(240, 173, 40, 0.36)'
+          : 'rgba(62, 168, 107, 0.28)';
+      ctx.fill();
+      ctx.restore();
+
+      // Proctor dot
+      ctx.fillStyle = '#c9352b';
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // ===== Submit Exam & Results =====
+    function grudgingMates() {
+      return Object.keys(S.grudges).filter((m) => S.grudges[m]);
+    }
+
+    // Entry point for 交卷 / timeout: grudge report check, then epilogue, then result card
+    function finishExam(isTimeout, opts) {
+      if (S.ended) return;
+      opts = opts || {};
+      if (!isTimeout && !S.answers[Q7_IDX] && !opts.force) {
+        showToast('第 7 題還沒作答，不能交卷！');
+        return;
+      }
+      const grudge = grudgingMates();
+      if (grudge.length && !opts.skipEpilogue) {
+        S.ended = true;
+        S.epilogueDone = true;
+        const names = grudge.map((m) => CAST[m].name).join('、');
+        S.lastResult = { status: 'caught', reason: 'grudge', grudges: grudge };
+        flashBanner('🙋 ' + names + '舉手：「老師！他剛剛在作弊！」');
+        Promise.resolve().then(() => {
+          S.ended = false;
+          catchPlayer('交卷時，記仇的' + names + '舉手向監考老師舉報你作弊！');
+          S.lastResult = { status: 'caught', reason: '交卷時，記仇的' + names + '舉手向監考老師舉報你作弊！', grudges: grudge };
+        });
+        return;
+      }
+      if (!opts.skipEpilogue && !S.epilogueDone) {
+        S.ended = true;
+        runEpilogue(() => { S.ended = false; finishExamCore(isTimeout); });
+        return;
+      }
+      finishExamCore(isTimeout);
+    }
+
+    function finishExamCore(isTimeout) {
+      if (S.ended) return;
+      S.ended = true;
+      saveQ7Confession();
+
+      let correctCount = 0;
+      const breakdown = QUESTIONS.map((q, idx) => {
+        const ok = S.answers[idx] === q.answer;
+        if (ok) correctCount++;
+        return { id: q.id, given: S.answers[idx] || '—', answer: q.answer, ok };
+      });
+
+      const score = Math.round((correctCount / QUESTIONS.length) * 100);
+      const breakdownHtml = '<div class="result-breakdown">' + breakdown.map((b) =>
+        '<div class="rb-cell ' + (b.ok ? 'ok' : 'ng') + '">Q' + b.id + '<br>' + (b.ok ? '✓ ' + b.given : '✗ ' + b.given) + '</div>'
+      ).join('') + '</div>';
+
+      // Negative affinity chips (showVictoryModal only renders positive chips, so we include negative deltas in extraHtml)
+      const negEntries = Object.entries(S.affinityDeltas).filter(([, v]) => v < 0);
+      const negHtml = negEntries.length
+        ? '<div class="result-neg-row">' + negEntries.map(([id, v]) => {
+            const c = CAST[id];
+            return '<div class="heart-chip neg"><img src="' + c.img + '" alt="' + c.name + '"><span>' + c.name + '</span><span>' + v + '💔</span></div>';
+          }).join('') + '</div>'
+        : '';
+
+      if (correctCount <= 2) {
+        // Exam fail!
+        S.lastResult = { status: 'fail', score, correctCount, rank: 'F', affinityGains: { ...S.affinityDeltas } };
+        SFX.fail();
+        const modal = document.getElementById('resultModal');
+        const card = document.getElementById('resultCard');
+        card.innerHTML =
+          '<div style="font-size:12px;font-weight:900;color:#d9483b;">本節失敗</div>' +
+          '<h2 class="modal-title" style="color:#c9352b;">📝 考卷不及格！留堂補考</h2>' +
+          breakdownHtml +
+          '<div style="font-size:26px;font-weight:900;color:#493730;margin:4px 0;">' + score + ' <span style="font-size:14px;">分（答對 ' + correctCount + '/7 題）</span></div>' +
+          '<p class="modal-sub" style="margin-bottom:10px;">' + (isTimeout ? '考試時間到了！只答對 ' + correctCount + ' 題，老師要你放學留下來重考…' : '只答對 ' + correctCount + ' 題，分數太低被留堂補考了！') + '</p>' +
+          negHtml +
+          '<div class="result-actions">' +
+            '<button class="btn btn-primary" id="btnRetryRound">🔄 再考一次</button>' +
+            '<div class="result-actions-row">' +
+              '<button class="btn" id="btnGoHome">🏫 回教室</button>' +
+              '<button class="btn btn-sky" id="btnNextRand">🎲 下一個隨機</button>' +
+            '</div>' +
+          '</div>';
+        modal.classList.remove('hidden');
+        engine._wireResultButtons();
+        return;
+      }
+
+      const rank = correctCount === 7 ? 'S' : correctCount >= 5 ? 'A' : 'B';
+      const rankLabel = rank === 'S' ? '完美 S・考場影帝' : rank === 'A' ? '不錯 A・穩健過關' : '普通 B・低空飛過';
+      const evidence = S.cheatedAny || S.helpStats.helped > 0 ? EVIDENCE_G6 : undefined;
+      const summary = '答對 ' + correctCount + '/7 題！' +
+        (S.helpStats.helped > 0 ? '幫了 ' + S.helpStats.helped + ' 位同學傳答案（對 ' + S.helpStats.helpedCorrect + '／錯 ' + S.helpStats.helpedWrong + '）。' : '靠自己撐完這場隨堂考！');
+
+      S.lastResult = { status: 'clear', score, correctCount, rank, affinityGains: { ...S.affinityDeltas }, evidence };
+
+      engine.showVictoryModal({
+        title: isTimeout ? '🔔 交卷鐘響！考試結束' : '📝 順利交卷！全身而退 🎉',
+        score,
+        rank,
+        rankLabel,
+        summary,
+        extraHtml: breakdownHtml + negHtml,
+        affinityGains: S.affinityDeltas,
+        evidence,
+        retryLabel: '📝 再考一次',
+        emptyHeartsHint: '下次試著幫同學傳正確答案，好感度會上升喔！'
+      });
+    }
+
+    // ===== Main Loop =====
+    let lastTs = performance.now();
+    function tick(ts) {
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (S.started && !S.paused && !S.ended) {
+        S.elapsed += dt;
+        S.timeLeft = Math.max(0, S.timeLeft - dt);
+        elTimer.textContent = Math.ceil(S.timeLeft) + 's';
+
+        // Noise & suspicion natural decay
+        S.noise = Math.max(0, S.noise - 14 * dt);
+        if (!S.proctor.inVisionCone) {
+          S.suspicion = Math.max(0, S.suspicion - 6 * dt);
+        }
+        elNoise.style.width = Math.round(S.noise) + '%';
+        elSusp.style.width = Math.round(S.suspicion) + '%';
+
+        // Sleeve smooth animation
+        if (S.activeCheat === 'sleeve') {
+          if (S.sleeve.holding) {
+            S.sleeve.upPct = Math.min(1, S.sleeve.upPct + dt * 2.2);
+            if (S.sleeve.upPct >= 0.85) revealCurrentQuestion('袖口小抄');
+          } else {
+            S.sleeve.upPct = Math.max(0, S.sleeve.upPct - dt * 5.0);
+          }
+          updateCheatDockButtons();
+        }
+
+        // Bottle drinking cover timer & fullness cooldown
+        if (S.bottle.drinking) {
+          S.bottle.drinkTimer -= dt;
+          if (S.bottle.drinkTimer <= 0) {
+            S.bottle.drinking = false;
+            if (S.activeCheat === 'bottle') renderBottleControls();
+            updateCheatDockButtons();
+          }
+        }
+        if (S.bottle.fullCooldown > 0) {
+          const prevSec = Math.ceil(S.bottle.fullCooldown);
+          S.bottle.fullCooldown = Math.max(0, S.bottle.fullCooldown - dt);
+          if (S.bottle.fullCooldown === 0) S.bottle.drinksUsed = 0;
+          if (S.activeCheat === 'bottle' && Math.ceil(S.bottle.fullCooldown) !== prevSec) {
+            renderBottleControls();
+          }
+        }
+
+        // Ceiling fan wind shift
+        S.wind.timer -= dt;
+        if (S.wind.timer <= 0) {
+          S.wind.timer = 4.5 + Math.random() * 3;
+          const a = Math.random() * Math.PI * 2;
+          const spd = 0.06 + Math.random() * 0.1;
+          S.wind.vx = Math.cos(a) * spd;
+          S.wind.vy = Math.sin(a) * spd;
+          const dirs = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+          const dIdx = Math.round(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8;
+          elWindBadge.textContent = '🌀 風向' + dirs[dIdx];
+        }
+
+        updateProctor(dt);
+        updateHelpPlane(dt);
+        checkHelpWaveTriggers();
+        updateHelpCountdowns(dt);
+        updateGrudges(dt);
+        updateXueba(dt);
+
+        if (S.timeLeft <= 0) {
+          finishExam(true);
+        }
+      }
+
+      drawMinimap();
+      drawCheatCanvas();
+      drawHelpPlaneCanvas();
+      requestAnimationFrame(tick);
+    }
+
+    // ===== Wire UI Controls =====
+    document.getElementById('btnBackHome').onclick = () => { SFX.click(); location.href = 'index.html'; };
+    const elSound = document.getElementById('btnSound');
+    const syncSoundIcon = () => { elSound.textContent = Save.isSoundOn() ? '🔊' : '🔇'; };
+    syncSoundIcon();
+    elSound.onclick = () => {
+      Save.setSound(!Save.isSoundOn());
+      syncSoundIcon();
+      if (Save.isSoundOn()) SFX.click();
+    };
+
+    document.getElementById('btnStartExam').onclick = () => {
+      SFX.click();
+      BGM.init('bgm_game06');
+      document.getElementById('setupModal').classList.add('hidden');
+      S.started = true;
+      flashBanner('📝 隨堂測驗開始！注意右上角監考視線！');
+    };
+
+    elBtnPrevQ.onclick = () => {
+      if (S.currentQ > 0) { SFX.click(); S.currentQ--; syncCheatTargetsToCurrentQ(); renderExamPaper(); }
+    };
+    elBtnNextQ.onclick = () => {
+      if (S.currentQ < QUESTIONS.length - 1) { SFX.click(); S.currentQ++; syncCheatTargetsToCurrentQ(); renderExamPaper(); }
+    };
+    elBtnSubmit.onclick = () => {
+      SFX.click();
+      if (!S.answers[Q7_IDX]) { showToast('第 7 題還沒作答，不能交卷！'); return; }
+      finishExam(false);
+    };
+
+    document.querySelectorAll('.cheat-tool-btn[data-cheat]').forEach((btn) => {
+      btn.onclick = () => openCheatSheet(btn.dataset.cheat);
+    });
+    document.getElementById('btnStowAll').onclick = () => stowAllCheats(false);
+    document.getElementById('btnCloseCheatSheet').onclick = () => { SFX.click(); closeCheatSheet(); };
+
+    document.getElementById('btnMinimizeHelp').onclick = () => {
+      SFX.click();
+      S.helpMinimized = true;
+      elHelpSheet.classList.add('hidden');
+      renderInlineAlerts();
+    };
+    document.getElementById('btnCancelPlaneHelp').onclick = () => {
+      SFX.click();
+      S.planeHelp.flying = false;
+      elPlaneHelpSheet.classList.add('hidden');
+      elHelpSheet.classList.remove('hidden');
+      updateCheatDockButtons();
+    };
+    document.getElementById('btnCancelTapHelp').onclick = () => {
+      SFX.click();
+      elTapHelpSheet.classList.add('hidden');
+      elHelpSheet.classList.remove('hidden');
+      updateCheatDockButtons();
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && S.started && !S.ended) {
+        e.preventDefault();
+        stowAllCheats(false);
+      }
+    });
+
+    function updateTopSafe() {
+      const stage = document.getElementById('classroomStage');
+      const strip = document.querySelector('.proctor-strip');
+      if (!stage || !strip) return;
+      const sr = stage.getBoundingClientRect();
+      const pr = strip.getBoundingClientRect();
+      stage.style.setProperty('--top-safe', Math.ceil(pr.bottom - sr.top + 6) + 'px');
+    }
+    window.addEventListener('resize', updateTopSafe);
+    updateTopSafe();
+    renderMateStrip();
+
+    // Init
+    syncCheatTargetsToCurrentQ();
+    renderExamPaper();
+    updateCheatDockButtons();
+    requestAnimationFrame(tick);
+
+    // ===== v2: 問學霸 (only on Q7) =====
+    const elXuebaSheet = document.getElementById('xuebaSheet');
+    const elXuebaBody = document.getElementById('xuebaBody');
+    const elXuebaSub = document.getElementById('xuebaSub');
+    S._forceXueba = null; // null | 'success' | 'fail'
+
+    function xuebaRoll(failProb) {
+      if (S._forceXueba === 'success') return false;
+      if (S._forceXueba === 'fail') return true;
+      return Math.random() < failProb;
+    }
+
+    function currentAffinity(id) {
+      const save = Save.load();
+      return (save.affinity[id] || 0) + (S.affinityDeltas[id] || 0);
+    }
+
+    function revealQ7FromXueba(methodName, fake) {
+      S.cheatedAny = true;
+      S.revealed[Q7_IDX] = true;
+      S.q7FakeHint = fake || null;
+      SFX.share();
+      showToast(fake
+        ? '🤓 學霸用' + methodName + '告訴你：第 7 題 正解：' + fake.key + '（' + fake.label + '）'
+        : '🤓 學霸用' + methodName + '告訴你：第 7 題 正解：A（⊑⟒）');
+      renderExamPaper();
+    }
+
+    function renderXuebaMenu(msg) {
+      S.xueba.busy = false;
+      S.xueba.method = null;
+      S.xueba.fingersShown = false;
+      elXuebaSub.textContent = '選一種請教學霸的方式，每種都有風險';
+      const aff = currentAffinity('xueba');
+      elXuebaBody.innerHTML =
+        (msg ? '<div class="xueba-msg" style="margin-bottom:6px;color:#a8421a;">' + msg + '</div>' : '') +
+        '<div class="xueba-methods">' +
+          '<button type="button" class="xueba-method-btn" data-xm="push">📄 推考卷<small>假裝伸懶腰把考卷推過來' + (aff < 3 ? '（好感不足 ' + aff + '/3，可能被拒絕）' : '') + '・老師看到就糟了</small></button>' +
+          '<button type="button" class="xueba-method-btn" data-xm="tap">✏️ 敲暗號<small>老師靠近時他會緊張，可能敲錯</small></button>' +
+          '<button type="button" class="xueba-method-btn" data-xm="eraser">🧽 丟橡皮擦<small>答案寫在橡皮擦上丟過來，可能滾到走道</small></button>' +
+          '<button type="button" class="xueba-method-btn" data-xm="fingers">✋ 比手勢<small>最安靜，但一閃即逝，要及時點「看」</small></button>' +
+        '</div>';
+      elXuebaBody.querySelectorAll('button[data-xm]').forEach((b) => { b.onclick = () => useXuebaMethod(b.dataset.xm); });
+    }
+
+    function xuebaStage(html) {
+      elXuebaBody.innerHTML = '<div class="xueba-stage"><img src="' + CAST.xueba.img + '" alt="學霸">' + html + '</div>';
+    }
+
+    function openXuebaSheet() {
+      if (S.ended || !S.started) return;
+      SFX.click();
+      if (S.activeCheat) closeCheatSheet();
+      S.helpMinimized = true;
+      elHelpSheet.classList.add('hidden');
+      elXuebaSheet.classList.remove('hidden');
+      if (!S.xueba.busy) renderXuebaMenu('');
+      renderInlineAlerts();
+    }
+
+    function closeXuebaSheet() {
+      elXuebaSheet.classList.add('hidden');
+    }
+
+    function useXuebaMethod(m) {
+      if (S.ended || S.xueba.busy) return;
+      SFX.click();
+      const p = S.proctor;
+      if (m === 'push') {
+        if (currentAffinity('xueba') < 3) {
+          renderXuebaMenu('🙅 學霸：「……我們沒那麼熟吧。」他不肯把考卷推過來。');
+          return;
+        }
+        S.xueba = { ...S.xueba, busy: true, method: 'push', timer: 1.8 };
+        xuebaStage('<div class="xueba-msg">🙆‍♂️ 學霸假裝伸懶腰，把考卷往你這邊推……</div>');
+      } else if (m === 'tap') {
+        S.xueba = { ...S.xueba, busy: true, method: 'tap', timer: 1.6 };
+        xuebaStage('<div class="xueba-msg">✏️ 學霸用自動鉛筆輕輕敲：「叩…叩…」</div>');
+        addNoise(6);
+      } else if (m === 'eraser') {
+        S.xueba = { ...S.xueba, busy: true, method: 'eraser', timer: 1.0 };
+        xuebaStage('<div class="xueba-msg">🧽 學霸把寫了答案的橡皮擦往你這邊一丟……</div>');
+        addNoise(8);
+      } else if (m === 'fingers') {
+        S.xueba = { ...S.xueba, busy: true, method: 'fingers', timer: 0.9, fingersShown: false, looked: false };
+        xuebaStage('<div class="xueba-msg">學霸把手藏在桌下，準備比手勢……</div>' +
+          '<button type="button" class="look-btn" id="btnXuebaLook">👀 看！</button>');
+        document.getElementById('btnXuebaLook').onpointerdown = (e) => { e.preventDefault(); xuebaLook(); };
+      }
+    }
+
+    function xuebaLook() {
+      if (S.xueba.method !== 'fingers' || !S.xueba.busy) return;
+      if (S.xueba.fingersShown) {
+        S.xueba.looked = true;
+        S.xueba.busy = false;
+        revealQ7FromXueba('比手勢');
+        renderXuebaMenu('✅ 看到了！學霸比了 1 根手指 → 正解：A（⊑⟒）');
+      } else {
+        S.xueba.busy = false;
+        renderXuebaMenu('😅 你太早看了，學霸還沒比出來，他把手縮回去了。');
+      }
+    }
+
+    function updateXueba(dt) {
+      const x = S.xueba;
+      if (!x.busy) return;
+      const p = S.proctor;
+      if (x.method === 'push') {
+        if (p.inVisionCone) {
+          x.busy = false;
+          closeXuebaSheet();
+          catchPlayer('學霸正把考卷推給你，監考老師剛好看過來，兩張考卷的小動作全被看光！');
+          return;
+        }
+        x.timer -= dt;
+        if (x.timer <= 0) {
+          x.busy = false;
+          revealQ7FromXueba('推考卷');
+          renderXuebaMenu('✅ 學霸的考卷推過來了：第 7 題 正解：A（⊑⟒）');
+        }
+      } else if (x.method === 'tap') {
+        x.timer -= dt;
+        if (x.timer <= 0) {
+          x.busy = false;
+          const nervous = p.inVisionCone || p.nearVision || p.distToPlayer < 0.4;
+          const wrong = xuebaRoll(nervous ? 0.6 : 0.15);
+          if (wrong) {
+            const fakeKey = Math.random() < 0.5 ? 'B' : 'C';
+            const fake = QUESTIONS[Q7_IDX].options.find((o) => o.key === fakeKey);
+            revealQ7FromXueba('敲暗號', { key: fake.key, label: fake.label });
+            renderXuebaMenu('🤓 學霸敲完暗號，推了推眼鏡，看起來很有把握。');
+          } else {
+            revealQ7FromXueba('敲暗號');
+            renderXuebaMenu('✅ 學霸敲了 1 下 → 正解：A（⊑⟒）');
+          }
+        }
+      } else if (x.method === 'eraser') {
+        x.timer -= dt;
+        if (x.timer <= 0) {
+          x.busy = false;
+          if (xuebaRoll(0.35)) {
+            x.eraserDropped = true;
+            elBtnPickupEraser.classList.add('show');
+            elBtnPickupEraser.querySelector('span:last-child').textContent = '學霸的橡皮擦滾到走道了！點我撿回';
+            addSuspicion(8);
+            closeXuebaSheet();
+            flashBanner('😱 學霸丟的橡皮擦滾到走道上了！快撿回來！');
+          } else {
+            revealQ7FromXueba('丟橡皮擦');
+            renderXuebaMenu('✅ 橡皮擦準準落在你桌上：第 7 題 正解：A（⊑⟒）');
+          }
+        }
+      } else if (x.method === 'fingers') {
+        x.timer -= dt;
+        if (!x.fingersShown && x.timer <= 0.6) {
+          x.fingersShown = true;
+          xuebaStage('<div class="big">☝️</div><div class="xueba-msg">學霸比出了手勢！快看！</div>' +
+            '<button type="button" class="look-btn" id="btnXuebaLook">👀 看！</button>');
+          document.getElementById('btnXuebaLook').onpointerdown = (e) => { e.preventDefault(); xuebaLook(); };
+        }
+        if (x.timer <= 0) {
+          x.busy = false;
+          renderXuebaMenu('💨 太快了！學霸的手勢一閃就收起來，你沒看到。');
+        }
+      }
+    }
+
+    document.getElementById('btnAskXueba').onclick = () => openXuebaSheet();
+    document.getElementById('btnCloseXueba').onclick = () => { SFX.click(); closeXuebaSheet(); };
+
+    // ===== v2: Epilogue (下課) =====
+    const epi = { step: 0, cb: null, timer: null, typing: false, full: '' };
+    const elEpilogue = document.getElementById('epilogue');
+    const elEpiText = document.getElementById('epiText');
+    const elEpiSpeaker = document.getElementById('epiSpeaker');
+    const elEpiNext = document.getElementById('btnEpiNext');
+    const CIPHER_LINE = '⍟⌇⟟⎎ ⏃⊑⟒ ⍀⟒⏃⎅？　A. ⊑⟒　B. ⏁⟟⋏　C. ☌⍜⎅';
+    const DECODED_LINE = '你有沒有在作弊？　A. 有　B. 沒有　C. 不告訴你';
+    const Q7_CONFESSION = { A: 'yes', B: 'no', C: 'secret' };
+
+    function epiType(speaker, text, done) {
+      elEpiSpeaker.textContent = speaker;
+      epi.full = text;
+      epi.typing = true;
+      let i = 0;
+      elEpiText.textContent = '';
+      clearInterval(epi.timer);
+      epi.timer = setInterval(() => {
+        i++;
+        elEpiText.textContent = text.slice(0, i);
+        if (i >= text.length) { clearInterval(epi.timer); epi.typing = false; if (done) done(); }
+      }, 45);
+    }
+
+    function epiDecode() {
+      epi.typing = true;
+      elEpiSpeaker.textContent = '學霸';
+      const src = Array.from(CIPHER_LINE);
+      const dst = Array.from(DECODED_LINE);
+      const n = Math.max(src.length, dst.length);
+      elEpiText.textContent = CIPHER_LINE;
+      let i = 0;
+      clearInterval(epi.timer);
+      epi.timer = setInterval(() => {
+        i++;
+        const out = [];
+        for (let k = 0; k < n; k++) {
+          if (k < i) { if (k < dst.length) out.push(dst[k]); }
+          else if (k < src.length) out.push(src[k]);
+        }
+        elEpiText.textContent = '「那是加密過的，翻譯過來是『' + out.join('') + '』」';
+        if (i >= n) {
+          clearInterval(epi.timer);
+          epi.typing = false;
+          epi.full = elEpiText.textContent;
+        }
+      }, 70);
+    }
+
+    function epiComment() {
+      const choice = S.answers[Q7_IDX];
+      document.getElementById('epiClownFig').classList.toggle('hidden', choice !== 'C');
+      if (choice === 'A') epiType('學霸', '「……你自己承認了耶。」');
+      else if (choice === 'B') epiType('學霸', '「沒有？你剛剛袖子捲起來三次、抽屜也開開關關的，我都算過了。……騙人可是會被看穿的喔。」');
+      else if (choice === 'C') epiType('學霸', '「不告訴你？呵，保守秘密啊。」\n（旁邊的搞笑王突然「噗哈哈！」笑出來：「這答案也太誠實了吧！」）');
+      else epiType('學霸', '「第 7 題空白？……也好，什麼都沒寫，就什麼都沒承認。」');
+      epi.step = 4;
+      elEpiNext.textContent = '看結果 ▶';
+    }
+
+    function runEpilogue(cb) {
+      epi.cb = cb;
+      epi.step = 1;
+      document.getElementById('epiPlayer').src = Save.getGender() === 'f' ? 'assets/characters/player_f.webp' : 'assets/characters/player_m.webp';
+      document.getElementById('epiClownFig').classList.add('hidden');
+      elEpilogue.classList.remove('hidden');
+      elEpiNext.textContent = '繼續 ▶';
+      ['cheatSheet', 'helpSheet', 'planeHelpSheet', 'tapHelpSheet', 'xuebaSheet'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+      epiType('你', '（下課鐘響，你轉頭看向學霸）\n「第 7 題到底在問什麼？」');
+    }
+
+    function epiAdvance() {
+      if (elEpilogue.classList.contains('hidden')) return;
+      if (epi.typing) {
+        clearInterval(epi.timer);
+        epi.typing = false;
+        if (epi.step === 3) elEpiText.textContent = '「那是加密過的，翻譯過來是『' + DECODED_LINE + '』」';
+        else elEpiText.textContent = epi.full;
+        return;
+      }
+      if (epi.step === 1) {
+        epi.step = 2;
+        epiType('學霸', '（推了推眼鏡）「那是加密過的。」');
+      } else if (epi.step === 2) {
+        epi.step = 3;
+        epiDecode();
+      } else if (epi.step === 3) {
+        epiComment();
+      } else if (epi.step === 4) {
+        epi.step = 5;
+        elEpilogue.classList.add('hidden');
+        S.epilogueDone = true;
+        const cb = epi.cb; epi.cb = null;
+        if (cb) cb();
+      }
+    }
+    elEpiNext.onclick = () => { SFX.click(); epiAdvance(); };
+
+    function saveQ7Confession() {
+      const choice = S.answers[Q7_IDX];
+      const val = Q7_CONFESSION[choice] || null;
+      const d = Save.load();
+      d.q7Confession = val;
+      d.q7Lie = val === 'no';
+      if (val === 'yes') {
+        d.q7Evidence = { id: 'ev_q7_confession', title: '親筆承認作弊的考卷', desc: '第 7 題「你有沒有在作弊？」你選了 A. 有。' };
+      }
+      if (val === 'secret') {
+        d.affinity.clown = Math.max(0, (d.affinity.clown || 0) + 3);
+      }
+      Save.save(d);
+      S.q7Confession = val;
+    }
+
+    // ===== Debug / Verification Hook =====
+    window.__G6_DEBUG__ = {
+      state: S,
+      QUESTIONS,
+      setPaused(v) { S.paused = !!v; },
+      setProctorAt(x, y, angle) {
+        S.proctor.x = x;
+        S.proctor.y = y;
+        S.proctor.angle = angle;
+        S.proctor.pauseTimer = 99;
+        updateProctor(0.05);
+      },
+      triggerProctorLookNow() {
+        const dx = SEATS.player.x - S.proctor.x;
+        const dy = SEATS.player.y - S.proctor.y;
+        S.proctor.x = SEATS.player.x;
+        S.proctor.y = SEATS.player.y - 0.18;
+        S.proctor.angle = Math.PI / 2; // straight down at player
+        S.proctor.pauseTimer = 99;
+        S.proctor.visionGrace = 0.35;
+        updateProctor(0.05);
+      },
+      spawnHelpWave,
+      setForceAccuse(v) { S._forceAccuse = v; },
+      setForceFengjiTest(v) { S._forceFengjiTest = v; },
+      setForceFanIntercept(v) { S._forceFanIntercept = v === 'never' ? 'never' : !!v; },
+      triggerEraserRollAway,
+      openCheatSheet,
+      closeCheatSheet,
+      finishExam,
+      getLastResult: () => S.lastResult,
+      REQUESTER_POOL,
+      checkHelpWaveTriggers,
+      triggerGrudgeFx,
+      openGrudgeRemedy,
+      useXuebaMethod: (m) => useXuebaMethod(m),
+      setForceXueba(v) { S._forceXueba = v; },
+      skipEpilogueNext: false,
+      epiAdvance: () => epiAdvance(),
+      getEpilogue: () => ({ visible: !document.getElementById('epilogue').classList.contains('hidden'), step: epi.step, text: document.getElementById('epiText').textContent, speaker: document.getElementById('epiSpeaker').textContent })
+    };
+  })();
+  </script>
+</body>
+</html>
